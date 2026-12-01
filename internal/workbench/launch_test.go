@@ -272,6 +272,10 @@ func TestASkippedVersionStaysQuietAtStartupButNotWhenAsked(t *testing.T) {
 		return update.Release{Version: version, URL: "https://example.com/r"}, nil
 	}
 	state := New(options)
+	// The automatic check is off until the user turns it on; this test is about
+	// what that check does at startup, so it is turned on and saved first.
+	state.updateAtStart = true
+	state.save()
 	state.Click(hitSettingsUpdateCheck)
 	waitUpdate(t, state, func() bool { return state.modal == modalUpdate })
 	state.Click(hitUpdateSkip)
