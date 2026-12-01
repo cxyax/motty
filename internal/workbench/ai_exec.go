@@ -26,6 +26,10 @@ type aiExec struct {
 	// has returned.
 	consolePrompt string
 	consoleRow    uint64
+	// pending is a wrapper waiting for the shell's prompt to become ready; the
+	// fallback sends it after aiPromptWait even if that signal never arrives.
+	pending    []byte
+	pendingDue time.Duration
 }
 
 // execEnd is why a command stopped being the one the assistant waits on.
@@ -41,6 +45,11 @@ const (
 
 // maxExecOutput bounds the output kept for the model, whatever the terminal shows.
 const maxExecOutput = 64 << 10
+
+// aiPromptWait is how long an assistant command waits for an idle prompt before
+// sending it anyway; a missing or slow shell-integration signal must not hang a
+// tool call forever.
+const aiPromptWait = 2 * time.Second
 
 var (
 	errNoSession  = errors.New("no such session; call list_sessions")
@@ -156,6 +165,15 @@ func (state *State) beginExec(args tools.TerminalExecArgs) (*aiExec, error) {
 	}
 	t.aiFront = t.cursorLine()
 	t.aiGeneration = t.screen.BufferGeneration()
+	if kind != shellkind.Console && t.folderToken != "" &&
+		(t.promptStarted || !t.folderIntegrationSeen) && !t.promptReady {
+		t.exec.pending = append([]byte(nil), wrapped...)
+		t.exec.pendingDue = t.recordingNow() + aiPromptWait
+		time.AfterFunc(aiPromptWait, func() {
+			state.aiPost(func(state *State) { state.flushExpiredPendingExec(t) })
+		})
+		return t.exec, nil
+	}
 	if !t.sendAssistant(wrapped) {
 		delete(t.aiRows, line)
 		t.exec = nil
@@ -168,6 +186,26 @@ func (state *State) beginExec(args tools.TerminalExecArgs) (*aiExec, error) {
 // that survives output and scrolling.
 func (t *terminal) cursorLine() uint64 {
 	return t.screen.LineNumber(t.screen.Cursor().Y)
+}
+
+// flushPendingExec sends a command that waited for the shell's prompt.
+func (state *State) flushPendingExec(t *terminal) {
+	if t == nil || t.exec == nil || len(t.exec.pending) == 0 {
+		return
+	}
+	p := t.exec.pending
+	t.exec.pending = nil
+	if !t.sendAssistant(p) {
+		t.finishExec(endStop)
+	}
+}
+
+// flushExpiredPendingExec is the bounded-wait fallback for flushPendingExec.
+func (state *State) flushExpiredPendingExec(t *terminal) {
+	if t == nil || t.exec == nil || len(t.exec.pending) == 0 || t.recordingNow() < t.exec.pendingDue {
+		return
+	}
+	state.flushPendingExec(t)
 }
 
 // markAIBlock gives the assistant's command and its output rows the AI gutter

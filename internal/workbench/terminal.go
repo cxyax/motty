@@ -613,6 +613,7 @@ func (state *State) configureTerminal(session *Session) {
 			t.keyedSincePrompt = false
 			t.inputLine = false
 			current.outputAlert.promptSeen = true
+			state.flushPendingExec(current.term)
 		}
 	})
 	session.term.screen.SetPromptReady(func() {
@@ -629,6 +630,7 @@ func (state *State) configureTerminal(session *Session) {
 			}
 			t.inputLine = true
 			t.prediction.newPrompt()
+			state.flushPendingExec(t)
 		}
 	})
 	session.term.screen.SetCommandFinished(func(code int) {
