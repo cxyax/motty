@@ -28,6 +28,7 @@ type toolbarSpec struct {
 // available in a particular connection/split/local-files context.
 var toolbarCatalog = [3][]toolbarSpec{
 	toolbarWindow: {
+		{"reconnect", hitWindowReconnect, iconRefresh},
 		{"transfers", hitTransferCenter, iconTransfer}, {"hosts", hitHostsPanel, iconDirectoryTree}, {"assistant", hitAIToggle, iconBot},
 		{"local-terminal", hitWindowLocalTerminal, iconTerminal}, {"terminal-only", hitTerminalOnlyToggle, iconSquareTerminal},
 		{"commands", hitCommandPalette, iconSearch},
@@ -239,6 +240,8 @@ func (prefs *toolbarPreferences) customize(group toolbarGroup) []toolbarEntry {
 func (state *State) toolbarLabel(id gfx.ID) string {
 	m := state.messages
 	switch id {
+	case hitWindowReconnect:
+		return m.MenuReconnect
 	case hitTransferCenter:
 		return m.Transfers.Title
 	case hitHostsPanel:
