@@ -692,7 +692,9 @@ func (state *State) restoreSFTPSettings(saved savedState) {
 	if state.defaultEditor == editorCustom && state.customEditorPath == "" {
 		state.defaultEditor = editorNone
 	}
-	state.updateAtStart = saved.UpdateCheck != "off"
+	// Off unless the user turned it on: README and the website promise the
+	// update check is off by default ("Nothing phones home").
+	state.updateAtStart = saved.UpdateCheck == "on"
 	state.update.source = update.ParseSource(saved.UpdateSource)
 	state.closeAction = closeActionFromString(saved.CloseAction)
 	state.keepWindows = keepWindowsPolicyFromString(saved.KeepWindowsOnExit)
