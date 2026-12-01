@@ -252,6 +252,10 @@ func TestMoveHostGroupKeyboardActionsAndDismissal(t *testing.T) {
 	if state.hostGroupMenu || state.hosts[0].Group != "" {
 		t.Fatal("Home/Enter did not invoke Remove from group")
 	}
+	if len(state.hostSelections) != 0 {
+		t.Fatal("the move left its host checked for the next one")
+	}
+	hostFilterContextClick(t, view, hitHostCheckList.At(int(state.hosts[0].ID)), false)
 	hostFilterContextClick(t, view, hitMoveHostGroup, false)
 	key("End")
 	key("Enter")

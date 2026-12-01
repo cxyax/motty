@@ -252,3 +252,43 @@ func TestAGroupMoveStoresTheFoldedName(t *testing.T) {
 		t.Fatalf("after a restart: %+v", restarted.hosts)
 	}
 }
+
+// Checks scope one batch action. After a move or a copy they clear, as they do
+// after a delete, so a host that moved and is still on show in All does not
+// ride along with the next move (issue #1778).
+func TestAGroupMoveOrCopyClearsTheChecks(t *testing.T) {
+	state := newTestState(t, freshOptions(t))
+	state.hosts = state.hosts[:0]
+	fillHostForm(state, "Alpha", "")
+	fillHostForm(state, "Beta", "")
+	alpha, beta := state.hosts[0].ID, state.hosts[1].ID
+
+	state.hostSelections = []uint32{alpha}
+	state.hostActionIDs = []uint32{alpha}
+	state.hostGroupCopy = false
+	if !state.applyHostGroup("Dev") {
+		t.Fatal("the move was refused")
+	}
+	if len(state.hostSelections) != 0 || len(state.hostActionIDs) != 0 {
+		t.Fatalf("after the move: selections=%v action=%v, want none", state.hostSelections, state.hostActionIDs)
+	}
+
+	state.hostSelections = []uint32{beta}
+	state.hostActionIDs = []uint32{beta}
+	if !state.applyHostGroup("Ops") {
+		t.Fatal("the second move was refused")
+	}
+	if host, _ := state.hostByID(alpha); host.Group != "Dev" {
+		t.Fatalf("the first host rode along with the second move into %q", host.Group)
+	}
+
+	state.hostSelections = []uint32{beta}
+	state.hostActionIDs = []uint32{beta}
+	state.hostGroupCopy = true
+	if !state.applyHostGroup("Lab") {
+		t.Fatal("the copy was refused")
+	}
+	if len(state.hostSelections) != 0 || len(state.hostActionIDs) != 0 {
+		t.Fatalf("after the copy: selections=%v action=%v, want none", state.hostSelections, state.hostActionIDs)
+	}
+}

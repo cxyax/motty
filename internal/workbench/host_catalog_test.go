@@ -48,7 +48,8 @@ func TestHostCatalogTreeFilterSelectionAndBatchMoveCompose(t *testing.T) {
 
 	clickHostAction(state, hitMoveHostGroup)
 	state.Click(hostMoveGroupChoice(t, state, "Network"))
-	if state.hosts[0].Group != "Network" || !state.hostSelected(state.hosts[0].ID) {
+	// The move ends the batch: its host does not stay checked (issue #1778).
+	if state.hosts[0].Group != "Network" || state.hostSelected(state.hosts[0].ID) {
 		t.Fatalf("batch move result host=%+v selection=%v", state.hosts[0], state.hostSelections)
 	}
 	canvas, _ = paintedTexts(state)

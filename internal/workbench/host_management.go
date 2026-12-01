@@ -1063,7 +1063,11 @@ func (state *State) applyHostGroup(group string) bool {
 	group = normalizeHostGroupPath(group)
 	if state.hostGroupCopy {
 		state.hostGroupCopy = false
-		return state.copyHostsToGroup(state.hostActionIDs, group)
+		if !state.copyHostsToGroup(state.hostActionIDs, group) {
+			return false
+		}
+		state.clearHostSelections()
+		return true
 	}
 	// The hosts move together, so the move is checked before any of it is made:
 	// a host the group already holds, or one that repeats another host on its way
@@ -1084,11 +1088,16 @@ func (state *State) applyHostGroup(group string) bool {
 		return false
 	}
 	if len(moving) == 0 {
+		state.clearHostSelections()
 		return true
 	}
 	for _, index := range moving {
 		state.hosts[index].Group = group
 	}
+	// The checks scoped this one move, as they do a delete: a host left checked
+	// after it moved would ride along with the next move unasked.
+	state.hostSelections = state.hostSelections[:0]
+	state.hostActionIDs = state.hostActionIDs[:0]
 	state.hostDataChanged()
 	label := group
 	if label == "" {
@@ -1116,6 +1125,13 @@ func (state *State) hostDataChanged() {
 		state.rebuildHostTreeRows()
 	}
 	state.syncVisible()
+}
+
+// clearHostSelections ends a batch action: nothing stays checked for the next.
+func (state *State) clearHostSelections() {
+	state.hostSelections = state.hostSelections[:0]
+	state.hostActionIDs = state.hostActionIDs[:0]
+	state.refreshHostSelection()
 }
 
 func (state *State) pruneHostSelections() {
