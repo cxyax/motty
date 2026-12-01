@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -216,5 +217,46 @@ func TestCipherRejectedPacketKeepsTheCounter(t *testing.T) {
 		if _, err := receiver.open(packet); err != nil {
 			t.Fatalf("packet %d after a rejected one: %v", i, err)
 		}
+	}
+}
+
+// A file transfer reads the shell on its own goroutine, so the output wake has
+// to reach whoever watches it instead of only the window's Notify, and output
+// already waiting has to be reported when the watch starts.
+func TestWatchOutputTakesTheWakesWhileSet(t *testing.T) {
+	s := newFakeServer(t)
+	var notified, watched atomic.Int32
+	config := s.config()
+	config.Notify = func() { notified.Add(1) }
+	c, err := Dial(context.Background(), config)
+	if err != nil {
+		t.Fatalf("Dial: %v", err)
+	}
+	t.Cleanup(func() { c.finish(nil) })
+
+	s.output("waiting")
+	waitFor(t, "output buffered", c.hasOutput)
+	c.WatchOutput(func() { watched.Add(1) })
+	if watched.Load() == 0 {
+		t.Fatal("output already waiting was not reported when the watch started")
+	}
+	c.Drain(nil)
+	before := notified.Load()
+	s.output("more")
+	waitFor(t, "a watched wake", func() bool { return watched.Load() >= 2 })
+	if notified.Load() != before {
+		t.Fatal("Notify ran while a watch was set")
+	}
+
+	c.WatchOutput(nil)
+	if notified.Load() == before {
+		t.Fatal("output left undrained when the watch ended was not handed back to Notify")
+	}
+	c.Drain(nil)
+	marked := watched.Load()
+	s.output("after")
+	waitFor(t, "Notify again", func() bool { return notified.Load() > before+1 })
+	if watched.Load() != marked {
+		t.Fatal("the cleared watch still received wakes")
 	}
 }

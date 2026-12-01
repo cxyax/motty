@@ -9,6 +9,7 @@ import (
 	"io"
 	"net"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -77,8 +78,10 @@ type Client struct {
 	ctx    context.Context
 	cancel context.CancelFunc
 
-	mu   sync.Mutex
-	cond *sync.Cond
+	// watch, while set, receives output wakes instead of Notify.
+	watch atomic.Pointer[func()]
+	mu    sync.Mutex
+	cond  *sync.Cond
 
 	// conn is the live connection; nil while there is none, including during a
 	// reconnect's handshake, so that writes made then wait in the backup.
@@ -393,9 +396,42 @@ func (c *Client) finish(err error) {
 }
 
 func (c *Client) notify() {
+	if watch := c.watch.Load(); watch != nil && *watch != nil {
+		(*watch)()
+		return
+	}
 	if c.cfg.Notify != nil {
 		c.cfg.Notify()
 	}
+}
+
+// WatchOutput hands output wakes to fn until it is called with nil. fn may run
+// on the reader goroutine and must not block. Bytes already waiting are
+// reported before it returns.
+func (c *Client) WatchOutput(fn func()) {
+	if fn == nil {
+		c.watch.Store(nil)
+		if c.hasOutput() && c.cfg.Notify != nil {
+			c.cfg.Notify()
+		}
+		return
+	}
+	c.watch.Store(&fn)
+	if c.hasOutput() {
+		fn()
+		return
+	}
+	select {
+	case <-c.done:
+		fn()
+	default:
+	}
+}
+
+func (c *Client) hasOutput() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return len(c.output) > 0
 }
 
 // send writes queued packets to the live connection, one goroutine for the
