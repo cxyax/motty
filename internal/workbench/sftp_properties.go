@@ -53,11 +53,21 @@ type sftpSelectionProperties struct {
 	items, folders, files int
 	size                  int64
 	total                 string
+	// fileCount is how many regular files the selection holds, the selected
+	// files and everything inside the selected folders; fileCountKnown turns
+	// false when a folder's count could not be read.
+	fileCount      int64
+	fileCountKnown bool
 }
 
 // addSize folds one measured folder into the selection's running total and
 // reports whether that folder was only partly read.
 func (selection *sftpSelectionProperties) addSize(result sftpSizeResult) bool {
+	if result.files >= 0 {
+		selection.fileCount += result.files
+	} else {
+		selection.fileCountKnown = false
+	}
 	if result.size < 0 {
 		return true
 	}
@@ -158,6 +168,7 @@ func captureSFTPProperties(folder *sftpFolder, local bool) (sftpFileProperties, 
 	// A set of rows has no single name, path or modification time; it has
 	// counts and a total, and only the files in it are already measured.
 	properties.selection.items = len(selected)
+	properties.selection.fileCountKnown = true
 	for _, entry := range selected {
 		// A link that points at a folder is not counted as one, here or in the
 		// measuring below: find does not follow a link as a root where the
@@ -172,6 +183,7 @@ func captureSFTPProperties(folder *sftpFolder, local bool) (sftpFileProperties, 
 		// walk counts only regular files, so summing them would not agree.
 		if entry.Mode.IsRegular() {
 			properties.selection.size += entry.Size
+			properties.selection.fileCount++
 		}
 	}
 	if properties.selection.folders == 0 {
@@ -209,6 +221,7 @@ func (state *State) calculateSFTPPropertiesSize(view *sftpView, folder *sftpFold
 		// under the window, or one that is not ours to open — and the dialog
 		// would sit on "calculating" for ever. Say the size is unknown.
 		properties.selection.total = state.messages.SFTPWindow.PropertiesUnknown
+		properties.selection.fileCountKnown = false
 		return
 	}
 	join := func(dir, name string) string { return path.Join(dir, name) }
@@ -328,9 +341,19 @@ func (state *State) sftpFilePropertiesRows(properties *sftpFileProperties) []sft
 // sits, and how much room it takes, which the server is still measuring.
 func (state *State) sftpSelectionPropertiesRows(properties *sftpFileProperties) []sftpPropertyRow {
 	m, selection := state.messages.SFTPWindow, properties.selection
-	total := selection.total
+	total, fileCount := selection.total, m.CalculatingSize
 	if total == "" {
 		total = m.CalculatingSize
+	} else {
+		// The exact count beside the rounded size (issue #1988). A total that
+		// is not a measured size, such as an unknown one, is left as it is.
+		if total == formatBytes(selection.size) && selection.size >= 1024 {
+			total = fmt.Sprintf(m.PropertiesBytesFmt, total, groupDigits(int(selection.size)))
+		}
+		fileCount = m.PropertiesUnknown
+		if selection.fileCountKnown {
+			fileCount = groupDigits(int(selection.fileCount))
+		}
 	}
 	return []sftpPropertyRow{
 		{label: m.PropertiesPath, value: charset.DecodeFilename(properties.folder, properties.encoding)},
@@ -338,6 +361,7 @@ func (state *State) sftpSelectionPropertiesRows(properties *sftpFileProperties) 
 		{label: m.PropertiesFolder, value: strconv.Itoa(selection.folders)},
 		{label: m.PropertiesFile, value: strconv.Itoa(selection.files)},
 		{label: m.PropertiesTotalSize, value: total},
+		{label: m.PropertiesFileCount, value: fileCount},
 	}
 }
 

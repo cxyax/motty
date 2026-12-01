@@ -28,5 +28,8 @@ type SFTPWindowMessages struct {
 	PropertiesPermissions, PropertiesOwner, PropertiesGroup, PropertiesLinkTarget                           string
 	PropertiesFolder, PropertiesFile, PropertiesSymlink, PropertiesOther, PropertiesUnknown                 string
 	PropertiesItems, PropertiesTotalSize, PropertiesItemsFmt                                                string
-	CloseTitle, CloseDescription, CloseTabDescription, CloseTransfers, Disconnected                         string
+	// PropertiesFileCount labels how many files the selected folders hold;
+	// PropertiesBytesFmt shows a size followed by its exact byte count.
+	PropertiesFileCount, PropertiesBytesFmt                                         string
+	CloseTitle, CloseDescription, CloseTabDescription, CloseTransfers, Disconnected string
 }

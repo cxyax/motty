@@ -30,7 +30,7 @@ func TestSelectionPropertiesCountAndSizeTheSelectedRows(t *testing.T) {
 	state, session, fake, _ := openTestSFTP(t)
 	session.host.System = sshconn.SystemUbuntu
 	fake.exec = func(_ context.Context, command string, _ int) (sshconn.ExecResult, error) {
-		return sshconn.ExecResult{Stdout: []byte("\x1e0 0 370a\n")}, nil
+		return sshconn.ExecResult{Stdout: []byte("\x1e0 0 370a 1\n")}, nil
 	}
 	view := session.files
 	selectSFTPRows(t, view.active(), "docs", "notes.txt")
@@ -57,8 +57,10 @@ func TestSelectionPropertiesCountAndSizeTheSelectedRows(t *testing.T) {
 		t.Fatalf("total = %q, want %q", state.fileProperties.selection.total, want)
 	}
 	rows := state.sftpFilePropertiesRows(&state.fileProperties)
-	if len(rows) != 5 || rows[1].value != "2" || rows[2].value != "1" || rows[3].value != "1" ||
-		rows[0].value != view.active().path {
+	// Files inside counts notes.txt and the one file the server found in docs
+	// (issue #1988).
+	if len(rows) != 6 || rows[1].value != "2" || rows[2].value != "1" || rows[3].value != "1" ||
+		rows[0].value != view.active().path || rows[5].value != "2" {
 		t.Fatalf("selection rows = %+v", rows)
 	}
 	_, texts := paintAt(state, panelWide)

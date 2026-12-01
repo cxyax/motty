@@ -261,3 +261,67 @@ func TestSFTPCancelledSizeDoesNotPublish(t *testing.T) {
 		t.Fatalf("canceled task published %+v", results)
 	}
 }
+
+// The helper reports how many files each folder holds next to its size, so a
+// selection of several folders can say how many files they contain (issue
+// #1988). The count must hold for a folder of one file, whose wc prints no
+// total line, for an empty folder, for names wc would print oddly, and when
+// find splits the files over several wc runs.
+func TestSFTPSizeCommandCountsTheFilesItMeasures(t *testing.T) {
+	root := t.TempDir()
+	write := func(name string, size int) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(name, []byte(strings.Repeat("x", size)), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	single, empty, many := filepath.Join(root, "single"), filepath.Join(root, "empty"), filepath.Join(root, "many")
+	write(filepath.Join(single, "only file"), 5)
+	if err := os.MkdirAll(empty, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// Long names push find past the argument limit so it runs wc more than
+	// once; names with a newline or the word total must not confuse the
+	// count.
+	// 6000 names of about 250 bytes are 1.5 MB of arguments, over the 1 MB
+	// ARG_MAX of macOS and the usual 2 MB less environment of Linux.
+	const manyFiles = 6000
+	long := strings.Repeat("n", 200)
+	for index := 0; index < manyFiles; index++ {
+		write(filepath.Join(many, fmt.Sprintf("%s-%05d", long, index)), 3)
+	}
+	write(filepath.Join(many, "new\nline"), 2)
+	write(filepath.Join(many, "total"), 1)
+
+	output, err := execFindSizeCommand(sftpSizeCommand([]string{single, empty, many}))
+	if err != nil || output.ExitCode != 0 {
+		t.Fatalf("helper failed: %v %+v", err, output)
+	}
+	runs, err := exec.Command("/bin/sh", "-c", "find \"$1\" -type f -exec sh -c 'echo run' x {} + | wc -l", "x", many).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n, _ := strconv.Atoi(strings.TrimSpace(string(runs))); n < 2 {
+		t.Fatalf("find ran wc %d times over %d files; the test needs more than one run", n, manyFiles)
+	}
+	results, err := parseSFTPSizeResults(string(output.Stdout), 3)
+	if err != nil {
+		t.Fatalf("parse %q: %v", output.Stdout, err)
+	}
+	for index, want := range []struct{ size, files int64 }{{5, 1}, {0, 0}, {manyFiles*3 + 2 + 1, manyFiles + 2}} {
+		if results[index].size != want.size || results[index].files != want.files {
+			t.Errorf("root %d = size %d files %d, want size %d files %d", index, results[index].size, results[index].files, want.size, want.files)
+		}
+	}
+}
+
+// An older record without a count leaves the count unknown, not zero.
+func TestParseSFTPSizeResultsWithoutACountLeavesItUnknown(t *testing.T) {
+	results, err := parseSFTPSizeResults(sftpTestSizeRecord(0, 0, "4\n"), 1)
+	if err != nil || results[0].size != 4 || results[0].files != -1 {
+		t.Fatalf("results = %+v, %v", results, err)
+	}
+}

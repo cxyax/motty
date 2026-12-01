@@ -23,19 +23,26 @@ const (
 	sftpSizeWalkThreads = 4
 )
 
-// Each positional root result carries its find status and hexadecimal wc
-// totals. Shell quoting isolates paths from source. od makes packet framing
-// independent of labels; Go sums the batch totals with int64 overflow checks.
-// find and wc remain server-side, avoiding a round trip for every directory.
+// Each positional root result carries its find status, hexadecimal wc totals
+// and the number of files measured. Shell quoting isolates paths from source.
+// od makes packet framing independent of labels; Go sums the batch totals with
+// int64 overflow checks. find and wc remain server-side, avoiding a round trip
+// for every directory.
+//
+// After each wc batch the inner shell prints \037 and the batch's file count,
+// "$#", which is exact whatever the names hold. The marker also closes the
+// batch for awk: a batch of one file has no "total" line, so its single line is
+// its total.
 const sftpSizeScript = `index=0
 for root in "$@"; do
-	report=$(find "$root" -type f -exec sh -c 'wc -c "$@"' marker {} + 2>/dev/null)
+	report=$(find "$root" -type f -exec sh -c 'wc -c "$@"; printf "\037%s\n" "$#"' marker {} + 2>/dev/null)
 	status=$?
-	totals=$(printf '%s\n' "$report" | awk 'NF == 2 && $2 == "total" {print $1; seen=1; next} {single=$1} END {if (!seen && NR == 1 && single ~ /^[0-9]+$/) print single}')
+	totals=$(printf '%s\n' "$report" | awk '/^\037/ {if (seen) print total; else if (lines == 1 && single ~ /^[0-9]+$/) print single; seen=0; lines=0; next} NF == 2 && $2 == "total" {total=$1; seen=1; next} {single=$1; lines++}')
+	files=$(printf '%s\n' "$report" | awk '/^\037/ {n += substr($0, 2)} END {print n + 0}')
 	hex=$(printf '%s' "$totals" | od -An -v -tx1 | tr -d ' \n')
 	if [ -z "$hex" ]; then hex=-; fi
 	if [ -z "$totals" ] && [ -z "$report" ] && [ "$status" -eq 0 ]; then hex=30; fi
-	printf '\036%s %s %s\n' "$index" "$status" "$hex"
+	printf '\036%s %s %s %s\n' "$index" "$status" "$hex" "$files"
 	index=$((index + 1))
 done`
 
@@ -91,8 +98,18 @@ func parseSFTPSizeResults(stdout string, count int) ([]sftpSizeResult, error) {
 			return nil, errors.New("find returned malformed framing")
 		}
 		fields := strings.Fields(line)
-		if len(fields) != 3 || fields[0] != strconv.Itoa(index) {
+		if len(fields) != 3 && len(fields) != 4 || fields[0] != strconv.Itoa(index) {
 			return nil, errors.New("find returned malformed status")
+		}
+		// The file count is the fourth field; a helper without one leaves the
+		// count unknown rather than zero.
+		results[index].files = -1
+		if len(fields) == 4 {
+			files, err := strconv.ParseInt(fields[3], 10, 64)
+			if err != nil || files < 0 {
+				return nil, errors.New("find returned an invalid file count")
+			}
+			results[index].files = files
 		}
 		status, err := strconv.Atoi(fields[1])
 		if err != nil {
@@ -129,7 +146,10 @@ func parseSFTPSizeResults(stdout string, count int) ([]sftpSizeResult, error) {
 
 type sftpSizeResult struct {
 	size int64
-	text string
+	// files is how many regular files the size adds up, or -1 when the helper
+	// did not say.
+	files int64
+	text  string
 	// incomplete says the size is not the folder's whole size, so whoever adds
 	// up several results knows the sum is a partial one.
 	incomplete bool
@@ -213,7 +233,7 @@ func (walker *sftpSizeWalker) walk(ctx context.Context, root string) (result sft
 	if !walker.local {
 		remote, err := walker.open()
 		if err != nil {
-			return sftpSizeResult{text: err.Error(), incomplete: true, textFinal: true}
+			return sftpSizeResult{files: -1, text: err.Error(), incomplete: true, textFinal: true}
 		}
 		reader = remote
 		if sftpclient.IsSCP(remote) {
@@ -226,6 +246,7 @@ func (walker *sftpSizeWalker) walk(ctx context.Context, root string) (result sft
 		for _, item := range found {
 			if item.Entry.Mode.IsRegular() {
 				result.size += item.Entry.Size
+				result.files++
 			}
 		}
 	})
