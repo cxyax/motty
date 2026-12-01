@@ -542,9 +542,11 @@ func (editor *forwardEditor) record(id uint32, host Host) forwardRecord {
 func (state *State) forwardHostChoices() []uint32 {
 	editor := &state.forwardEditor
 	choices := editor.hostChoices[:0]
+	state.resetHostPickerLabels()
 	for _, host := range state.hosts {
 		if host.isSSH() && !host.bootTerminal() {
 			choices = append(choices, host.ID)
+			state.rememberHostPickerLabel(host)
 		}
 	}
 	editor.hostChoices = choices

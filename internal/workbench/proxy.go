@@ -254,9 +254,11 @@ func (editor *proxyEditor) syncChoices() {
 func (state *State) proxyTargetChoices() []uint32 {
 	editor := &state.proxyEditor
 	choices := editor.targetChoices[:0]
+	state.resetHostPickerLabels()
 	for _, host := range state.hosts {
 		if host.isRouteTarget() && !state.proxyTargetConfiguredExcluding(host.ID, editor.routeID) {
 			choices = append(choices, host.ID)
+			state.rememberHostPickerLabel(host)
 		}
 	}
 	editor.targetChoices = choices
@@ -267,9 +269,11 @@ func (state *State) proxyTargetChoices() []uint32 {
 func (state *State) proxyJumpChoices() []uint32 {
 	editor := &state.proxyEditor
 	choices := editor.jumpChoices[:0]
+	state.resetHostPickerLabels()
 	for _, host := range state.hosts {
 		if host.isSSH() {
 			choices = append(choices, host.ID)
+			state.rememberHostPickerLabel(host)
 		}
 	}
 	editor.jumpChoices = choices
@@ -278,11 +282,36 @@ func (state *State) proxyJumpChoices() []uint32 {
 
 // hostPickerName is how a host combobox names a choice: its label, which is
 // what the hand-painted picker showed.
+//
+// A combobox names every choice on every paint. Looking each one up with
+// hostByID walks the whole catalog per choice, which made the route and
+// forward dialogs quadratic in the number of hosts: with 8000 saved hosts a
+// single frame took over half a second (issue #1985). The choice lists are
+// rebuilt each paint by a walk over the hosts anyway, so that walk also
+// records the labels with rememberHostPickerLabel, and the names come from that
+// map.
 func (state *State) hostPickerName(id uint32) string {
+	if label, ok := state.hostPickerLabels[id]; ok {
+		return label
+	}
 	if host, ok := state.hostByID(id); ok {
 		return host.Label
 	}
 	return ""
+}
+
+// resetHostPickerLabels empties the label map before a choice list is rebuilt.
+func (state *State) resetHostPickerLabels() {
+	if state.hostPickerLabels == nil {
+		state.hostPickerLabels = make(map[uint32]string, len(state.hosts))
+		return
+	}
+	clear(state.hostPickerLabels)
+}
+
+// rememberHostPickerLabel records the label of a host a choice list offers.
+func (state *State) rememberHostPickerLabel(host Host) {
+	state.hostPickerLabels[host.ID] = host.Label
 }
 
 func (editor *proxyEditor) relayCommand() string {

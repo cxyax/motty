@@ -569,24 +569,26 @@ type State struct {
 	terminalOnly bool
 	// elevated is set for the window of an elevated copy of the program, and
 	// elevatedShell is the shell its first terminal still has to start (elevated.go).
-	elevated           bool
-	elevatedShell      string
-	sidebarEditor      sidebarSettingsUI
-	verticalTabs       verticalTabs
-	tabMenu            tabMenu
-	hostMenu           hostMenu
-	hostPrivacy        hostPrivacyState
-	localShellPicker   localShellPicker
-	snippetMenu        snippetMenu
-	sftpMenu           sftpMenu
-	sftpHeaderMenu     sftpHeaderMenuRequest
-	fileProperties     sftpFileProperties
-	popups             popupMenus
-	selectedHostID     uint32
-	hostRevealID       uint32
-	activeSessionID    uint32
-	nextSessionID      uint32
-	nextHostID         uint32
+	elevated         bool
+	elevatedShell    string
+	sidebarEditor    sidebarSettingsUI
+	verticalTabs     verticalTabs
+	tabMenu          tabMenu
+	hostMenu         hostMenu
+	hostPrivacy      hostPrivacyState
+	localShellPicker localShellPicker
+	snippetMenu      snippetMenu
+	sftpMenu         sftpMenu
+	sftpHeaderMenu   sftpHeaderMenuRequest
+	fileProperties   sftpFileProperties
+	popups           popupMenus
+	selectedHostID   uint32
+	hostRevealID     uint32
+	activeSessionID  uint32
+	nextSessionID    uint32
+	nextHostID       uint32
+	// hostPickerLabels names hosts for the host comboboxes; see hostPickerName.
+	hostPickerLabels   map[uint32]string
 	nextIdentityID     uint32
 	nextForwardID      uint32
 	nextForwardStartID uint64
