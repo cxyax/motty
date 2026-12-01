@@ -297,6 +297,8 @@ type Messages struct {
 	SettingsIconOrange                     string
 	SettingsIconGraphite                   string
 	SettingsTextSize                       string
+	SettingsFontSmoothing                  string
+	SettingsFontSmoothingDescription       string
 	SettingsInterfaceFont                  string
 	SettingsInterfaceFontDefault           string
 	SettingsInterfaceFontUnsupportedFmt    string

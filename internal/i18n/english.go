@@ -318,6 +318,8 @@ var EnglishMessages = Messages{
 	SettingsIconOrange:                     "Warm orange",
 	SettingsIconGraphite:                   "Graphite",
 	SettingsTextSize:                       "Interface text size",
+	SettingsFontSmoothing:                  "Font smoothing",
+	SettingsFontSmoothingDescription:       "On uses the system's font smoothing, so text looks like the system's own. Off keeps the font's own outlines, which can look thinner. The effect varies by display.",
 	SettingsInterfaceFont:                  "Interface font",
 	SettingsInterfaceFontDefault:           "Default",
 	SettingsInterfaceFontUnsupportedFmt:    "“%s” is not in use: this platform cannot change the interface font.",

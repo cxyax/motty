@@ -185,6 +185,9 @@ func (state *State) eachSettingsEntry(add func(settingsEntry)) {
 	rowSearch(settingsAppearance, m.SettingsCorners, "", "round square rounded corner radius")
 	rowSearch(settingsAppearance, m.SettingsIconColor, m.SettingsIconColorDescription, "logo icon taskbar dock tray")
 	row(settingsAppearance, m.SettingsTextSize, "")
+	if state.fontSmoothingSupported {
+		row(settingsAppearance, m.SettingsFontSmoothing, m.SettingsFontSmoothingDescription)
+	}
 	if state.interfaceFontRowVisible() {
 		row(settingsAppearance, m.SettingsInterfaceFont, "")
 	}

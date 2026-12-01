@@ -78,6 +78,7 @@ type savedState struct {
 	InterfaceFont              string                  `json:"interface_font,omitempty"`
 	InterfaceFontMain          int                     `json:"interface_font_main_weight,omitempty"`
 	InterfaceFontBold          int                     `json:"interface_font_bold_weight,omitempty"`
+	FontSmoothing              string                  `json:"font_smoothing,omitempty"` // "off" only: on is the default
 	TerminalFontFace           string                  `json:"terminal_font_face,omitempty"`
 	TerminalFontFamily         string                  `json:"terminal_font_family,omitempty"`
 	TerminalFontMain           int                     `json:"terminal_font_main_weight,omitempty"`
@@ -642,6 +643,7 @@ func (state *State) snapshot() savedState {
 		InterfaceFont:              state.uiFont.family,
 		InterfaceFontMain:          state.uiFont.main,
 		InterfaceFontBold:          state.uiFont.bold,
+		FontSmoothing:              fontSmoothingString(state.fontSmoothingOff),
 		TerminalFontFace:           terminalFontFaceString(state.fonts.classic),
 		TerminalFontFamily:         state.fonts.family,
 		TerminalFontMain:           state.fonts.main,
@@ -1390,6 +1392,10 @@ func (state *State) restoreShared(saved savedState) {
 	state.terminalScrollbarSize = scrollbarSizeFromString(saved.TerminalScrollbarSize)
 	state.appearanceFollowTerminal = saved.AppearanceFollowTerminal
 	state.rebuildTerminalLook()
+	state.fontSmoothingOff = saved.FontSmoothing == "off"
+	// The smoothing is applied where the saved value lands, so a stored choice draws
+	// at once rather than on the next start.
+	state.applyFontSmoothing()
 	state.notifyOff = saved.TerminalNotifications == "off"
 	state.pasteImageOff = saved.TerminalPasteImage == "off"
 	state.passwordHintOff = saved.TerminalPasswordHint == "off"

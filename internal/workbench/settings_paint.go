@@ -428,6 +428,9 @@ func (state *State) paintAppearanceSettings(page *settingsPage) {
 				components.ButtonAction{ID: hitSettingsTextSizeDown, Label: "−", Variant: components.ButtonOutline},
 				components.ButtonAction{ID: hitSettingsTextSizeReset, Label: state.interfaceTextSizeLabel(), Variant: components.ButtonGhost},
 				components.ButtonAction{ID: hitSettingsTextSizeUp, Label: "+", Variant: components.ButtonOutline})
+			if state.fontSmoothingSupported {
+				page.toggleRow(messages.SettingsFontSmoothing, messages.SettingsFontSmoothingDescription, !state.fontSmoothingOff, hitSettingsFontSmoothing)
+			}
 			if state.interfaceFontRowVisible() {
 				page.valueActionRow(messages.SettingsInterfaceFont, state.interfaceFontDescription(), state.interfaceFontInEffect(), !state.uiFont.supported,
 					components.ButtonAction{ID: hitInterfaceFontChoose, Label: state.messages.Tools.FontChoose, Variant: components.ButtonOutline})

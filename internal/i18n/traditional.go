@@ -318,6 +318,8 @@ var TraditionalMessages = Messages{
 	SettingsIconOrange:                     "暖橙",
 	SettingsIconGraphite:                   "石墨灰",
 	SettingsTextSize:                       "介面文字大小",
+	SettingsFontSmoothing:                  "字型平滑",
+	SettingsFontSmoothingDescription:       "開啟後使用系統字型平滑，文字更接近系統顯示；關閉後保留字型原始筆畫，文字可能顯得更細。效果因顯示器而異。",
 	SettingsInterfaceFont:                  "介面字型",
 	SettingsInterfaceFontDefault:           "預設",
 	SettingsInterfaceFontUnsupportedFmt:    "「%s」未生效：目前平台不支援更改介面字型。",

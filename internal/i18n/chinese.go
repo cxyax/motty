@@ -318,6 +318,8 @@ var ChineseMessages = Messages{
 	SettingsIconOrange:                     "暖橙",
 	SettingsIconGraphite:                   "石墨灰",
 	SettingsTextSize:                       "界面文字大小",
+	SettingsFontSmoothing:                  "字体平滑",
+	SettingsFontSmoothingDescription:       "开启后使用系统字体平滑，文字更接近系统显示；关闭后保留字体原始笔画，文字可能显得更细。效果因显示器而异。",
 	SettingsInterfaceFont:                  "界面字体",
 	SettingsInterfaceFontDefault:           "默认",
 	SettingsInterfaceFontUnsupportedFmt:    "“%s”未生效：当前平台不支持更改界面字体。",
