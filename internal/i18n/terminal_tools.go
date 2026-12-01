@@ -297,6 +297,8 @@ type ToolsMessages struct {
 	LinkPlainClickDescription  string
 	BellRow                    string
 	BellDescription            string
+	ZmodemTraceRow             string
+	ZmodemTraceDescription     string
 	TabTitleConnection         string
 	TabTitleTerminal           string
 	TabTitleDirectory          string
