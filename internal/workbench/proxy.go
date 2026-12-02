@@ -494,6 +494,12 @@ func (state *State) applyProxyJumpChoice(id uint32) {
 
 func (state *State) clickProxyDialog(id gfx.ID) {
 	switch id {
+	case hitHostJumpDirect:
+		if route, ok := state.hostFormJumpRoute(); ok && state.proxyEditor.fromHostForm && route.ID == state.proxyEditor.routeID {
+			// 返回主机表单，解除跳板随外层保存一起生效。
+			state.editor.removeJumpID = route.ID
+			state.closeProxyDialog()
+		}
 	case hitProxyDialogClose, hitProxyDialogCancel:
 		state.closeProxyDialog()
 		state.status = state.messages.StatusEditCanceled
@@ -528,6 +534,9 @@ func (state *State) submitProxyDialog() {
 			state.sshSyncMark()
 			state.refreshProxies()
 			state.status = state.messages.ProxyUpdated + route.label
+			if state.proxyEditor.fromHostForm && route.ID == state.editor.removeJumpID {
+				state.editor.removeJumpID = 0
+			}
 			state.closeProxyDialog()
 			state.save()
 			return
@@ -693,20 +702,24 @@ func (state *State) removeProxyByID(routeID uint32) {
 		}
 		removed := state.proxies[index]
 		state.proxies = slices.Delete(state.proxies, index, index+1)
-		if state.proxyChecked != nil {
-			delete(state.proxyChecked, routeID)
-		}
-		if state.selectedProxyID == routeID {
-			state.selectedProxyID = 0
-			if len(state.proxies) > 0 {
-				state.selectedProxyID = state.proxies[min(index, len(state.proxies)-1)].ID
-			}
-		}
+		state.forgetRemovedProxy(routeID, index)
 		state.sshSyncMark()
 		state.refreshProxies()
 		state.status = state.messages.ProxyRemoved + state.proxyLabel(removed)
 		state.save()
 		return
+	}
+}
+
+// forgetRemovedProxy 在路由已移除后调整列表选区，使批量操作继续指向现存路由。
+func (state *State) forgetRemovedProxy(routeID uint32, index int) {
+	delete(state.proxyChecked, routeID)
+	if state.selectedProxyID == routeID {
+		// 优先选中原位置的下一条路由，末尾则回到上一条。
+		state.selectedProxyID = 0
+		if len(state.proxies) > 0 {
+			state.selectedProxyID = state.proxies[min(index, len(state.proxies)-1)].ID
+		}
 	}
 }
 

@@ -2796,6 +2796,12 @@ func (state *State) clickHostDialog(id gfx.ID) {
 		}
 	case hitHostJumpConfigure:
 		state.openHostJumpRoute()
+	case hitHostJumpDirect:
+		if route, ok := state.hostFormJumpRoute(); ok {
+			state.editor.removeJumpID = route.ID
+		}
+	case hitHostProxyDirect:
+		state.editor.setHostProxyPolicy(false)
 	default:
 		state.clickHostProtocol(id)
 	}

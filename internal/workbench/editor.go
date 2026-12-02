@@ -125,6 +125,8 @@ type hostEditor struct {
 	proxyProfile  string
 	proxyBypass   string
 	proxyPassword string
+	// removeJumpID 保存本次主机编辑待解除的跳板路由，提交前保留原连接配置。
+	removeJumpID uint32
 	// otp is a new one-time code secret to save with the host. A saved one is
 	// never shown again; otpSaved only says there is one.
 	otp                 text.Editor
@@ -431,6 +433,7 @@ func (editor *hostEditor) validate(hosts []Host, ignoreID uint32, messages i18n.
 var serialPorts = serial.Ports
 
 func (editor *hostEditor) load(host Host) {
+	editor.removeJumpID = 0
 	editor.agentAccessChanged = false
 	editor.form = hostFormScroll{}
 	editor.notes = text.Editor{}
@@ -680,7 +683,8 @@ func (editor *hostEditor) reset() {
 	editor.interactiveOnly, editor.deviceConsole = false, false
 	editor.agentAccess = false
 	editor.agentAccessChanged = false
-	editor.proxy, editor.proxyPassword = nil, ""
+	editor.proxy, editor.proxyProfile, editor.proxyBypass, editor.proxyPassword = nil, "", "", ""
+	editor.removeJumpID = 0
 	editor.advancedOpen = false
 	editor.port.Insert(strconv.Itoa(defaultPort))
 	editor.etPort = text.Editor{}

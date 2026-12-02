@@ -596,18 +596,42 @@ func (state *State) saveEditedHost(updated, previous Host, refreshConflict bool)
 	if index < 0 || state.hosts[index].CatalogID != previous.CatalogID {
 		return &hostConfigCommitError{err: errors.New(state.messages.HostSaveMissing)}
 	}
+	if state.editor.removeJumpID != 0 {
+		if route, ok := state.proxyRouteForTarget(updated.ID); ok && route.ID != state.editor.removeJumpID {
+			// 另一窗口已替换此主机的跳板，先让用户确认新的路由再解除。
+			return &hostConfigCommitError{err: configstore.ErrConflict}
+		}
+	}
 	state.replaceHost(index, previous, updated)
+	originalRoutes, base := state.proxies, state.configBase
+	draftRoutes, removed := state.hostDraftRoutes()
+	state.proxies = draftRoutes
 	save := state.saveWithResult
 	if !refreshConflict {
 		save = state.saveWithResultWithoutRefresh
 	}
 	if err := save(); err != nil {
+		// 如保存冲突已载入其他窗口的配置，以载入的路由为准；普通失败恢复原列表。
+		if removed >= 0 && state.configBase == base {
+			state.proxies = originalRoutes
+		}
 		// A conflict recovery may already have replaced this window with what
 		// reached the store first; only the staged host is put back.
 		if at := state.hostIndex(state.hostDialogID); at >= 0 && state.hosts[at].CatalogID == updated.CatalogID && sameHost(state.hosts[at], updated) {
 			state.replaceHost(at, updated, previous)
 		}
 		return &hostConfigCommitError{err: err}
+	}
+	if removed >= 0 {
+		if state.configBase != base {
+			// 通用配置保存可在冲突后只保留窗口状态，主机编辑须确认真实写入结果。
+			if _, present := state.proxyRouteForTarget(updated.ID); present || state.hostDialogCandidateIndex(updated) < 0 {
+				return &hostConfigCommitError{err: configstore.ErrConflict}
+			}
+		} else {
+			state.forgetRemovedProxy(originalRoutes[removed].ID, removed)
+		}
+		state.refreshProxies()
 	}
 	state.status = state.messages.HostUpdated + updated.Label
 	state.hostDataChanged()

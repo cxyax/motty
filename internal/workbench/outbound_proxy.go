@@ -30,6 +30,7 @@ var outboundProxyHits = tree.Feature("outbound-proxy")
 var (
 	hitSettingsProxyConfigure = tree.ID(outboundProxyHits, "settings-proxy-configure")
 	hitHostProxyConfigure     = tree.ID(outboundProxyHits, "host-proxy-configure")
+	hitHostProxyDirect        = tree.ID(outboundProxyHits, "host-proxy-direct")
 	hitOutboundProxyAddress   = tree.ID(outboundProxyHits, "outbound-proxy-address")
 	hitOutboundProxyProfile   = tree.ID(outboundProxyHits, "outbound-proxy-profile")
 	hitOutboundProxyUser      = tree.ID(outboundProxyHits, "outbound-proxy-user")
@@ -95,10 +96,14 @@ const (
 	proxyChoiceSOCKS5
 	proxyChoiceHTTP
 	proxyChoiceCommand
+	proxyChoiceProfile
 )
 
 // selectedChoice derives the switch's value from the form.
 func (form *outboundProxyForm) selectedChoice() outboundProxyChoice {
+	if form.forHost && form.profile != "" {
+		return proxyChoiceProfile
+	}
 	if form.inherit {
 		return proxyChoiceInherit
 	}
@@ -116,6 +121,11 @@ func (form *outboundProxyForm) selectedChoice() outboundProxyChoice {
 // applyProxyChoice writes the switch's value back into the form.
 func (state *State) applyProxyChoice() {
 	form := &state.proxyForm
+	if form.profile != "" && (form.choice == proxyChoiceInherit || form.choice == proxyChoiceNone) {
+		// 只解除当前主机对档案的引用，档案本身及其凭据继续供其他主机使用。
+		form.profile, form.unconfirmed = "", false
+		state.loadProxyForm(outboundProxy{}, "")
+	}
 	switch form.choice {
 	case proxyChoiceInherit:
 		form.inherit, form.kind = true, sshconn.ProxyNone
@@ -434,7 +444,7 @@ func (state *State) openHostProxyDialog() {
 // it is read from the vault when the connection is dialed.
 func (state *State) loadProxyProfileIntoForm(profile proxyProfile) {
 	form := &state.proxyForm
-	form.kind = profile.Kind
+	form.kind, form.inherit, form.unconfirmed = profile.Kind, false, false
 	form.address, form.user, form.password = text.Editor{}, text.Editor{}, text.Editor{}
 	form.address.Insert(profile.Address)
 	form.user.Insert(profile.User)
@@ -529,11 +539,19 @@ func (state *State) proxyFormValue() (outboundProxy, string, bool) {
 	return saved, password, true
 }
 
+// setHostProxyPolicy 把直连或继承全局写入主机草稿，提交主机时统一更新主机私有凭据。
+func (editor *hostEditor) setHostProxyPolicy(inherit bool) {
+	// nil 使用全局策略，显式的空代理代表始终直连。
+	editor.proxy, editor.proxyProfile, editor.proxyBypass, editor.proxyPassword = nil, "", "", ""
+	if !inherit {
+		editor.proxy = &outboundProxy{kind: sshconn.ProxyNone}
+	}
+}
+
 func (state *State) submitOutboundProxy() {
 	form, m := &state.proxyForm, state.messages.Tools
-	if form.forHost && form.inherit && form.profile == "" {
-		state.editor.proxy, state.editor.proxyProfile, state.editor.proxyBypass = nil, "", ""
-		state.editor.proxyPassword = ""
+	if form.forHost && form.profile == "" && (form.inherit || form.kind == sshconn.ProxyNone) {
+		state.editor.setHostProxyPolicy(form.inherit)
 		state.modal = modalNewHost
 		return
 	}
@@ -587,9 +605,7 @@ func (state *State) declareOutboundProxyBody(c ui.C) {
 		if form.forHost {
 			state.declareOutboundProxyProfileSelect(c)
 		}
-		if form.profile == "" {
-			ui.Column(c).Height(34).MarginSides(0, 0, 14, 0).Children(func() { state.declareOutboundProxyKind(c) })
-		}
+		ui.Column(c).Height(34).MarginSides(0, 0, 14, 0).Children(func() { state.declareOutboundProxyKind(c) })
 		state.declareOutboundProxyFields(c)
 		state.problemLineC(c, form.dialogError)
 	})
@@ -598,8 +614,9 @@ func (state *State) declareOutboundProxyBody(c ui.C) {
 var (
 	// The host dialog also offers inheriting the global proxy and a proxy
 	// command; the global dialog offers only the kinds it can carry.
-	outboundProxyHostChoices   = [...]outboundProxyChoice{proxyChoiceInherit, proxyChoiceNone, proxyChoiceSOCKS5, proxyChoiceHTTP, proxyChoiceCommand}
-	outboundProxyGlobalChoices = [...]outboundProxyChoice{proxyChoiceNone, proxyChoiceSOCKS5, proxyChoiceHTTP}
+	outboundProxyHostChoices    = [...]outboundProxyChoice{proxyChoiceInherit, proxyChoiceNone, proxyChoiceSOCKS5, proxyChoiceHTTP, proxyChoiceCommand}
+	outboundProxyGlobalChoices  = [...]outboundProxyChoice{proxyChoiceNone, proxyChoiceSOCKS5, proxyChoiceHTTP}
+	outboundProxyProfileChoices = [...]outboundProxyChoice{proxyChoiceInherit, proxyChoiceNone, proxyChoiceProfile}
 )
 
 func (state *State) outboundProxyChoiceLabel(choice outboundProxyChoice) string {
@@ -613,6 +630,8 @@ func (state *State) outboundProxyChoiceLabel(choice outboundProxyChoice) string 
 		return m.ProxyHTTP
 	case proxyChoiceCommand:
 		return m.ProxyCommand
+	case proxyChoiceProfile:
+		return state.messages.ProxyProfiles.ProfileLabel
 	}
 	if state.proxyForm.forHost {
 		return m.HostProxyDirect
@@ -628,9 +647,10 @@ func (state *State) declareOutboundProxyKind(c ui.C) {
 	choices := outboundProxyHostChoices[:]
 	if !form.forHost {
 		choices = outboundProxyGlobalChoices[:]
+	} else if form.profile != "" {
+		choices = outboundProxyProfileChoices[:]
 	}
-	if ui.Choice(c, &form.choice, choices, state.outboundProxyChoiceLabel).Fill().
-		Disabled(form.profile != "").Changed() {
+	if ui.Choice(c, &form.choice, choices, state.outboundProxyChoiceLabel).Fill().Changed() {
 		state.applyProxyChoice()
 	}
 }
@@ -724,7 +744,7 @@ func (state *State) declareOutboundProxyDialog(c ui.C) {
 	if form.forHost {
 		bodyHeight = withError(374, form.dialogError) // the profile choice above them
 		if form.profile != "" {
-			bodyHeight = withError(280, form.dialogError) // no kind switch while a profile carries it
+			bodyHeight = withError(328, form.dialogError) // profile choice, policy switch and read-only route
 		}
 	}
 	viewport := dialogViewport(c)
@@ -774,6 +794,19 @@ func (state *State) hostProxyDescription() string {
 	return fmt.Sprintf(m.HostProxyDescriptionFmt, state.proxyKindName(proxy.kind), proxy.address)
 }
 
+// hostProxyCanDisconnect 判断当前主机是否通过专属、共享或全局代理连接，以显示直连操作。
+func (state *State) hostProxyCanDisconnect() bool {
+	editor := &state.editor
+	// 显式直连覆盖全局代理，失效的档案引用也允许用户移除。
+	if editor.proxyProfile != "" {
+		return true
+	}
+	if editor.proxy != nil {
+		return editor.proxy.kind != sshconn.ProxyNone
+	}
+	return state.proxy.kind != sshconn.ProxyNone
+}
+
 // declareHostProxyRow declares the host form's Outbound proxy row: a form
 // field whose control is the saved route's summary and its Configure button.
 func (state *State) declareHostProxyRow(c ui.C) ui.Box {
@@ -785,6 +818,9 @@ func (state *State) declareHostProxyRow(c ui.C) ui.Box {
 		form.body.proxyRow = ui.Row(c).Fill().Items(ui.Center).Gap(8).PadSides(0, 4, 0, 12).
 			Background(state.pal.surface).Border(1, state.pal.line).Radius(radius.control).Children(func() {
 			ui.Text(c, state.hostProxyDescription()).FontSize(metrics.FontSizeS).Color(state.pal.muted).Ellipsis().Grow(1)
+			if state.hostProxyCanDisconnect() {
+				form.body.proxyDirect = ui.Button(c, m.HostProxyDirect).XSmall().Ghost().Shrink(0).Hit(hitHostProxyDirect, m.HostProxyDirect)
+			}
 			form.body.proxyAction = ui.Button(c, m.ProxyConfigure).XSmall().Outline().Shrink(0).Hit(hitHostProxyConfigure, m.ProxyConfigure)
 		})
 	})
@@ -794,6 +830,9 @@ func (state *State) declareHostProxyRow(c ui.C) ui.Box {
 // paintHostProxyRow keeps the Configure button in the form's tab ring once the page has
 // laid it out.
 func (state *State) paintHostProxyRow(canvas *gfx.Canvas) {
+	if state.hostProxyCanDisconnect() {
+		state.rememberHostControl(hitHostProxyDirect, state.editor.form.body.proxyDirect.Rect())
+	}
 	state.rememberHostControl(hitHostProxyConfigure, state.editor.form.body.proxyAction.Rect())
 }
 

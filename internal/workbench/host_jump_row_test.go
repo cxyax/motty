@@ -146,6 +146,21 @@ func TestHostFormJumpRouteRowOpensPresetRouteAndReturns(t *testing.T) {
 	if state.modal != modalNewProxy || !state.proxyEditor.editing || state.proxyEditor.targetID != production.ID {
 		t.Fatalf("editing route: modal=%d editing=%v target=%d", state.modal, state.proxyEditor.editing, state.proxyEditor.targetID)
 	}
+	// 解除先回到主机草稿；取消外层编辑保留原路由，保存才移除。
+	state.Click(hitHostJumpDirect)
+	if state.modal != modalNewHost || state.hostJumpDescription() != state.messages.Tools.HostJumpDescriptionDirect || len(state.proxies) != 1 {
+		t.Fatal("choosing direct should only stage the jump removal")
+	}
+	state.Click(hitDialogCancel)
+	state.openEditHostID(production.ID)
+	if state.hostJumpDescription() != want {
+		t.Fatal("canceling the host edit should keep its jump")
+	}
+	state.Click(hitHostJumpDirect)
+	state.Click(hitDialogSubmit)
+	if state.modal != modalNone || len(state.proxies) != 0 {
+		t.Fatalf("saving direct kept a jump: routes=%v error=%v", state.proxies, state.dialogError)
+	}
 }
 
 // An unsaved host cannot own a route yet: the row says so and its button does

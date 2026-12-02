@@ -142,6 +142,8 @@ type hostFormBody struct {
 	// and proxyAction and jumpAction the slots their buttons are painted in.
 	proxyRow, jumpRow       ui.Box
 	proxyAction, jumpAction ui.Box
+	// proxyDirect、jumpDirect 记录当前主机两项直连操作在键盘焦点序列中的位置。
+	proxyDirect, jumpDirect ui.Box
 	// endpointSlots are the rows the endpoint block declared for its fields.
 	endpointSlots hostEndpointSlots
 	// advancedHeader and advancedHeaderIcon are the row that opens the Advanced

@@ -437,6 +437,11 @@ func (state *State) declareProxyDialog(c ui.C) {
 	})
 	dialog.Body(func() { state.declareProxyDialogBody(c) })
 	dialog.Footer(func() {
+		if state.proxyEditor.fromHostForm && state.proxyEditor.editing {
+			if dialogButton(c, messages.Tools.HostProxyDirect, components.ButtonOutline, false).Clicked() {
+				c.After(func() { state.clickProxyDialog(hitHostJumpDirect) })
+			}
+		}
 		if dialogButton(c, messages.Cancel, components.ButtonSecondary, false).Clicked() {
 			c.After(func() { state.clickProxyDialog(hitProxyDialogCancel) })
 		}

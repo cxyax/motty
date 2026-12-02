@@ -98,6 +98,39 @@ func TestProxyProfileCarriesHostsAndEditsReachTheNextConnection(t *testing.T) {
 	}
 }
 
+// TestDetachHostProxyProfile 检查共享档案可以切回直连或继承，以及取消不会清除原绑定。
+func TestDetachHostProxyProfile(t *testing.T) {
+	_, options := proxyWorld(t)
+	state := newTestState(t, options)
+	id := addProxyProfile(t, state, "Office", "127.0.0.1:1080", "", "")
+	for _, inherit := range []bool{false, true} {
+		useProxyProfile(t, state, 0, id)
+		state.openEditHostID(state.hosts[0].ID)
+		state.Click(hitHostProxyDirect)
+		state.Click(hitDialogCancel)
+		if state.hosts[0].ProxyProfile != id {
+			t.Fatal("canceling the draft should keep the profile")
+		}
+		// 从已绑定档案的配置弹窗直接提交，两种策略分别保留其持久化含义。
+		state.openEditHostID(state.hosts[0].ID)
+		state.Click(hitHostProxyConfigure)
+		choice := state.messages.Tools.HostProxyDirect
+		if inherit {
+			choice = state.messages.Tools.HostProxyInherit
+		}
+		clickSettingsChoice(t, state, choice)
+		state.Click(hitOutboundProxySubmit)
+		state.Click(hitDialogSubmit)
+		host := state.hosts[0]
+		if state.modal != modalNone || host.ProxyProfile != "" || (host.Proxy == nil) != inherit || host.Proxy != nil && host.Proxy.kind != sshconn.ProxyNone {
+			t.Fatalf("inherit=%t host proxy=%v profile=%q modal=%v", inherit, host.Proxy, host.ProxyProfile, state.modal)
+		}
+		if _, ok := state.proxyProfileByID(id); !ok {
+			t.Fatal("detaching a host removed its shared proxy profile")
+		}
+	}
+}
+
 func TestDeletingAProxyProfileLeavesItsHostsDirect(t *testing.T) {
 	_, options := proxyWorld(t)
 	state := newTestState(t, options)
