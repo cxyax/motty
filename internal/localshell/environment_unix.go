@@ -4,6 +4,39 @@ package localshell
 
 import "strings"
 
+// unixTerminalDefaults 声明本机 PTY 的颜色能力，并在 macOS 未指定颜色策略时开启 ls 的文件类型配色。
+func unixTerminalDefaults(goos string, inherited, overrides []string) []string {
+	defaults := []string{"TERM=xterm-256color", "COLORTERM=truecolor"}
+	if goos != "darwin" {
+		return defaults
+	}
+	// 会话配置优先于继承的终端类型；已存在的颜色策略（包括显式空值）由用户掌控。
+	var term string
+	hasColorPolicy := false
+	for _, source := range [...][]string{inherited, overrides} {
+		for _, entry := range source {
+			name, value, ok := strings.Cut(entry, "=")
+			if !ok {
+				continue
+			}
+			switch name {
+			case "TERM":
+				term = value
+			case "CLICOLOR", "NO_COLOR":
+				hasColorPolicy = true
+			}
+		}
+	}
+	if term == "dumb" {
+		return nil
+	}
+	if hasColorPolicy {
+		return defaults
+	}
+	// CLICOLOR 让 BSD ls 仅在输出到终端时发出颜色，不向管道和文件强制写入转义序列。
+	return append(defaults, "CLICOLOR=1")
+}
+
 // shellLocale is the locale a local shell starts in when the environment it
 // inherits names none. It changes the character type only: messages, collation
 // and number and date formatting stay those of the C locale, which is what the

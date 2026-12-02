@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"runtime"
 	"slices"
 	"syscall"
 
@@ -40,7 +41,8 @@ func startBackend(config Config) (backend, error) {
 			cmd.Dir = home
 		}
 	}
-	cmd.Env = append(os.Environ(), "TERM=xterm-256color", "COLORTERM=truecolor")
+	inherited := os.Environ()
+	cmd.Env = append(inherited, unixTerminalDefaults(runtime.GOOS, inherited, config.Env)...)
 	cmd.Env = append(cmd.Env, config.Env...)
 	cmd.Env = withUTF8Locale(cmd.Env)
 	size := &pty.Winsize{

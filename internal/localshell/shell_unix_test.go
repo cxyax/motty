@@ -63,6 +63,8 @@ func TestShellEchoesInputAndRunsCommands(t *testing.T) {
 }
 
 func TestShellStartsInTheRequestedDirectoryWithTheTerminalType(t *testing.T) {
+	// 固定默认场景，避免运行用例的终端显式禁用终端能力。
+	t.Setenv("TERM", "")
 	dir := t.TempDir()
 	shell, wakes := start(t, Config{Dir: dir})
 	shell.Write([]byte("pwd; echo term=$TERM\n"))

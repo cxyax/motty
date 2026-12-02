@@ -1,8 +1,3 @@
-// Package localshell runs the user's login shell on a pseudo-terminal of this
-// machine. It has the shape of a remote shell (see sshconn.Shell): output is
-// drained by the window thread, input is queued without blocking it, and the
-// owner is woken when something arrives. The pseudo-terminal itself is a small
-// per-platform backend: a pty on Unix, ConPTY on Windows.
 package localshell
 
 import (

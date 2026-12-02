@@ -9,6 +9,42 @@ import (
 	"time"
 )
 
+// TestUnixTerminalColorDefaults 覆盖 macOS 文件类型着色的默认值及用户显式环境的优先级。
+func TestUnixTerminalColorDefaults(t *testing.T) {
+	standard := []string{"TERM=xterm-256color", "COLORTERM=truecolor"}
+	mac := []string{"TERM=xterm-256color", "COLORTERM=truecolor", "CLICOLOR=1"}
+	for _, tc := range []struct {
+		// name 区分平台与颜色策略的来源。
+		name string
+		// goos 为创建本机 PTY 的平台。
+		goos string
+		// inherited 是父进程已经指定的设置。
+		inherited []string
+		// overrides 是调用方为会话单独提供的设置。
+		overrides []string
+		// want 列出应用在这两层配置之间应插入的默认环境。
+		want []string
+	}{
+		{"default Darwin PTY", "darwin", nil, nil, mac},
+		{"custom file colors", "darwin", []string{"LSCOLORS=exfxcxdx"}, nil, mac},
+		{"inherited color policy", "darwin", []string{"CLICOLOR=0"}, nil, standard},
+		{"explicit empty setting", "darwin", nil, []string{"CLICOLOR="}, standard},
+		{"no color requested", "darwin", []string{"NO_COLOR=1"}, nil, standard},
+		{"no color in session", "darwin", nil, []string{"NO_COLOR=1"}, standard},
+		{"inherited dumb terminal", "darwin", []string{"TERM=dumb"}, nil, nil},
+		{"session dumb terminal", "darwin", []string{"TERM=xterm"}, []string{"TERM=dumb"}, nil},
+		{"session restores color terminal", "darwin", []string{"TERM=dumb"}, []string{"TERM=xterm"}, mac},
+		{"other Unix", "linux", nil, nil, standard},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// 仅允许添加列明的默认值，避免将强制颜色传给管道。
+			if got := unixTerminalDefaults(tc.goos, tc.inherited, tc.overrides); !slices.Equal(got, tc.want) {
+				t.Fatalf("terminal defaults = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestShellLocaleFillsOnlyAnEnvironmentThatNamesNoLocale(t *testing.T) {
 	for _, test := range []struct {
 		name string
