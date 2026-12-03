@@ -153,6 +153,10 @@ func (s *Store) apply(operation Operation) error {
 		return s.Clear(operation.IncludeFavorites)
 	case OpDeleteSelection:
 		return s.DeleteSelection(operation.IDs, operation.IncludeFavorites)
+	case OpWorkspace:
+		return s.appendWorkspace(operation.Workspace)
+	case OpRedactWorkspaceCommands:
+		return s.redactWorkspaceCommands()
 	default:
 		return fmt.Errorf("%w: operation kind %d", ErrInvalidRecord, operation.Kind)
 	}

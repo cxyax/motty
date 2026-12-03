@@ -123,7 +123,7 @@ func TestMigrateV1ToV2PreservesRecords(t *testing.T) {
 	}
 	defer s.Close()
 	var version int
-	if err := s.db.QueryRow(`PRAGMA user_version`).Scan(&version); err != nil || version != 2 {
+	if err := s.db.QueryRow(`PRAGMA user_version`).Scan(&version); err != nil || version != schemaVersion {
 		t.Fatalf("schema version=%d, %v", version, err)
 	}
 	var host, catalog string

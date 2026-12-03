@@ -34,6 +34,7 @@ func TestWorkspaceModalEscapePrecedenceAndDraftSemantics(t *testing.T) {
 	state := newTestState(t, options)
 	state.activeSection = sectionWorkspaces
 	state.Click(hitWorkspaceNew)
+	state.Click(workspaceDraftKindHits.At(0))
 
 	var canvas gfx.Canvas
 	state.Paint(&canvas, gfx.Size{Width: 1400, Height: 900})

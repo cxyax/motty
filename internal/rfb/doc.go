@@ -19,6 +19,7 @@
 // framebuffer), the extended clipboard's other formats (RTF, HTML, images,
 // files), Tight and the other encodings, audio.
 //
+// Manual full refreshes share the update-request sequence with quality changes.
 // An SSH greeting on a VNC connection is reported separately for port diagnostics.
 // A server is not trusted. Every length it sends is checked against a limit
 // before memory is allocated for it, every rectangle against the framebuffer,

@@ -38,6 +38,7 @@ func (state *State) openConnectPicker() {
 	if localShellSettingVisible() {
 		state.refreshLocalShells()
 	}
+	state.commandPalette.choices = nil
 	state.commandPalette.connect, state.commandPalette.snippets = true, false
 	state.commandPalette.workspaces = false
 	// The shells list opens the way the user left it: expanding it is a choice
@@ -201,7 +202,7 @@ func (state *State) startElevatedFromPicker(id gfx.ID) bool {
 func (state *State) clickConnectPick(id gfx.ID) bool {
 	switch {
 	case id == hitConnectPickWorkspaceNew:
-		state.openWorkspaceDraft(workspaceDraftTemporary)
+		state.chooseWorkspaceDraftKind()
 	case id.Scope() == hitConnectPickWorkspaces:
 		index, ok := id.In(hitConnectPickWorkspaces)
 		if !ok || index >= len(state.templates) {

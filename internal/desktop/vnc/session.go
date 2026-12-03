@@ -1,4 +1,3 @@
-// Package vnc implements desktop.Session over the RFB protocol of package rfb.
 package vnc
 
 import (
@@ -239,6 +238,13 @@ func (session *Session) SetClipboard(text string) error {
 		return nil
 	}
 	return session.client.SendClipboard(text)
+}
+
+// RefreshFrame 预约下一次完整帧，避免与正在接收的 VNC 像素格式变更交错。
+func (session *Session) RefreshFrame() error {
+	// 请求的发送顺序由 RFB 读取循环维护。
+	session.client.RefreshFrame()
+	return nil
 }
 
 // RFB pointer button bits: the three buttons, then the wheel as button presses.

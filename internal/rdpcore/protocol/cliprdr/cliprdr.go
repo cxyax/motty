@@ -1,9 +1,3 @@
-// Package cliprdr implements the MS-RDPECLIP (Remote Desktop Protocol:
-// Clipboard Virtual Channel Extension) for bidirectional clipboard
-// support over the "cliprdr" static virtual channel.
-//
-// Supports CF_UNICODETEXT (format ID 13), CF_DIB (format ID 8) and files in
-// both directions (FileGroupDescriptorW and FileContents).
 package cliprdr
 
 import (
@@ -229,6 +223,11 @@ type Handler struct {
 	// the capabilities first and the lists in the order the clipboard changed.
 	// It is taken before mu and is held while those PDUs are sent.
 	offerMu sync.Mutex
+
+	// localOfferSeq 和 localReplySeq 按发送顺序匹配不带标识的远端格式列表回执，均受 mu 保护。
+	localOfferSeq, localReplySeq uint64
+	// pasteReceipt 是正在等待远端接受指定文件列表的分发请求。
+	pasteReceipt *filePasteReceipt
 
 	mu                 sync.Mutex
 	serverCaps         uint32                   // generalFlags from server
@@ -646,6 +645,8 @@ func (h *Handler) sendFormatList() {
 
 // encodeFormatListLocked encodes using long or short format names based on negotiation.
 func (h *Handler) encodeFormatListLocked(formats []FormatListEntry) []byte {
+	// 所有本地格式列表均在 offerMu 内编码并发出，回执也按同样顺序到达。
+	h.localOfferSeq++
 	if h.useLongFormatNames {
 		return encodeFormatListLong(formats)
 	}
@@ -725,6 +726,16 @@ func (h *Handler) handleFormatList(payload []byte) {
 }
 
 func (h *Handler) handleFormatListResponse(flags uint16) {
+	h.mu.Lock()
+	if h.localReplySeq < h.localOfferSeq {
+		h.localReplySeq++
+		if receipt := h.pasteReceipt; receipt != nil && receipt.seq == h.localReplySeq {
+			// 只有本次文件公告得到正面回执，才允许随后请求粘贴。
+			receipt.accepted <- flags&CBResponseOK != 0
+			h.pasteReceipt = nil
+		}
+	}
+	h.mu.Unlock()
 	if flags&CBResponseOK == 0 {
 		h.log.LogAttrs(context.Background(), slog.LevelWarn, "server rejected our format list")
 	}

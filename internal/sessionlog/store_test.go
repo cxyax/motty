@@ -211,11 +211,11 @@ func TestOpenCreatesPrivateVersionedDatabase(t *testing.T) {
 	if err := store.db.QueryRow(`PRAGMA user_version`).Scan(&version); err != nil {
 		t.Fatalf("read user_version: %v", err)
 	}
-	if version != 2 {
-		t.Fatalf("user_version = %d, want 2", version)
+	if version != schemaVersion {
+		t.Fatalf("user_version = %d, want %d", version, schemaVersion)
 	}
 
-	for _, table := range []string{"session_logs", "session_log_events"} {
+	for _, table := range []string{"session_logs", "session_log_events", "workspace_operations"} {
 		var name string
 		err := store.db.QueryRow(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?`, table).Scan(&name)
 		if err != nil || name != table {
@@ -973,8 +973,8 @@ func TestClearRespectsFavorites(t *testing.T) {
 	}
 	// VACUUM must not lose the schema version or leave an unusable file.
 	var version int
-	if err := store.db.QueryRow(`PRAGMA user_version`).Scan(&version); err != nil || version != 2 {
-		t.Fatalf("user_version after Clear(true) = %d, err = %v; want 2", version, err)
+	if err := store.db.QueryRow(`PRAGMA user_version`).Scan(&version); err != nil || version != schemaVersion {
+		t.Fatalf("user_version after Clear(true) = %d, err = %v; want %d", version, err, schemaVersion)
 	}
 	if err := store.Close(); err != nil {
 		t.Fatalf("Close: %v", err)

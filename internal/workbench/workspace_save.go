@@ -71,6 +71,7 @@ func (state *State) submitWorkspaceSave() {
 		save.error = state.workspaceSaveTemplateError(err)
 		return
 	}
+	template.Mode = state.workspaceModeOf(save.workspace)
 	template.Commands = make(map[string]WorkspaceCommand)
 	for _, pane := range state.deck.Panes(save.workspace, nil) {
 		if session, ok := state.sessionByIDPointer(uint32(pane.SessionID)); ok && workspaceCommandHost(session.host) && session.workspaceCommand.Command != "" {
@@ -86,11 +87,15 @@ func (state *State) submitWorkspaceSave() {
 	state.templates = append(state.templates, template)
 	state.selectedWorkspaceTemplateID = template.ID
 	state.workspaceLibraryExpanded = true
+	previousHistoryKey := state.workspaceAudit.keys[save.workspace]
+	state.bindWorkspaceHistory(save.workspace, template.ID)
 	delete(state.temporaryWorkspaceLayouts, save.workspace)
 	previousBroadcast := state.broadcastScope()
 	previousStatus := state.status
 	state.clearBroadcast()
 	state.status = state.messages.Tools.StatusBroadcastOff
+	previousFilter := state.workspaceLibraryFilter
+	state.revealWorkspaceMode(template.Mode)
 	previousSection := state.activeSection
 	state.setActiveSection(sectionWorkspaces)
 	if !state.saveResult() {
@@ -98,8 +103,10 @@ func (state *State) submitWorkspaceSave() {
 		state.selectedWorkspaceTemplateID = previousSelected
 		state.workspaceLibraryExpanded = previousExpanded
 		state.temporaryWorkspaceLayouts[save.workspace] = save.layout
+		state.workspaceAudit.keys[save.workspace] = previousHistoryKey
 		state.restoreBroadcast(previousBroadcast)
 		state.status = previousStatus
+		state.workspaceLibraryFilter = previousFilter
 		state.setActiveSection(previousSection)
 		save.error = state.messages.WorkspaceSaveFailed
 		return

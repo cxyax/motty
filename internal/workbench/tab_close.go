@@ -79,6 +79,13 @@ func (state *State) runningSessions(ids []layoutcore.WorkspaceID) []string {
 // requestCloseSession closes one pane's session on the user's word, asking first
 // when it is still running. A locked tab's only pane keeps the lock's question.
 func (state *State) requestCloseSession(id uint32) {
+	// 控制标签的关闭按钮和窗格快捷键只摘除视图；连接仍归总览。
+	if workspace, _, ok := state.deck.PaneForSession(layoutcore.SessionID(id)); ok {
+		if tab, control := state.desktopControlTabs[workspace]; control && tab.presentation == layoutcore.SessionID(id) {
+			state.closeWorkspace(workspace)
+			return
+		}
+	}
 	session, ok := state.sessionByIDPointer(id)
 	if !ok {
 		return

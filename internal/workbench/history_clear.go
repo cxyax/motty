@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"motty/internal/cmdhistory"
+	"motty/internal/sessionlog"
 )
 
 // historyClearJob is shared by windows using one history file. The worker owns
@@ -87,11 +88,16 @@ func (state *State) startHistoryClear(store *cmdhistory.Queue) {
 	}
 	peers := state.historyPeers()
 	queues := make([]*cmdhistory.Queue, 0, len(peers))
+	var redactions []<-chan error
 
 	for _, peer := range peers {
 		peer.history.clear = job
 		peer.resetHistorySuggestions()
 		peer.status = peer.messages.History.StatusClearing
+		if peer.sessionLogs.queue != nil {
+			// 各窗口按已提交投递的顺序抹除历史正文，新的命令在清除期间只留元信息。
+			redactions = append(redactions, peer.sessionLogs.queue.Submit(sessionlog.Operation{Kind: sessionlog.OpRedactWorkspaceCommands}))
+		}
 		if peer.history.store != nil {
 			queues = append(queues, peer.history.store)
 		}
@@ -109,6 +115,11 @@ func (state *State) startHistoryClear(store *cmdhistory.Queue) {
 		}
 		if job.err == nil {
 			job.err = store.Clear()
+		}
+		for _, ack := range redactions {
+			if err := <-ack; err != nil && job.err == nil {
+				job.err = err
+			}
 		}
 		job.finish()
 	}()

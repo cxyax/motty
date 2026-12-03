@@ -1,8 +1,3 @@
-// Package desktop is what a remote-desktop protocol offers the workbench,
-// whichever protocol it is: a picture that changes in rectangles, and a way to
-// send the pointer, keys and clipboard back. A backend (package vnc today, RDP
-// next) implements Session; the workbench shows any Session in the same tab, with
-// no knowledge of the protocol under it. See docs/remote-desktop.md.
 package desktop
 
 import (
@@ -194,6 +189,12 @@ type Session interface {
 	Close() error
 }
 
+// FrameRefresher 请求后端通过当前连接重新交付完整桌面，支持用户手动刷新总览。
+type FrameRefresher interface {
+	// RefreshFrame 在当前协议允许的时机发起整屏刷新。
+	RefreshFrame() error
+}
+
 // FileClipboard is a Session that can give files from this computer to the
 // remote system's clipboard, so that the remote user pastes them: RDP does, as
 // a clipboard file transfer; VNC has no such transfer and does not implement it.
@@ -206,6 +207,12 @@ type FileClipboard interface {
 	// Err values below or a failure of the connection; the FileOffer comes back
 	// with it so the path that caused it can be named.
 	SetClipboardFiles(paths []string) (FileOffer, error)
+}
+
+// FilePaster 支持向用户选定的远程文件夹投递文件，并区分粘贴请求与远端落盘结果。
+type FilePaster interface {
+	// PasteClipboardFiles 等待远端接受文件列表后请求粘贴；ctx 取消后不再发起按键。
+	PasteClipboardFiles(ctx context.Context, paths []string) (FileOffer, error)
 }
 
 // ImageClipboard is a Session that can give the picture on this computer's

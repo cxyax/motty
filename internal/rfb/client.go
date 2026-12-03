@@ -529,6 +529,14 @@ func (client *Client) SetActive(active bool) {
 	}
 }
 
+// RefreshFrame 将下一个帧请求升级为整屏刷新，保留同一时刻只有一个在途请求的协议约定。
+func (client *Client) RefreshFrame() {
+	client.mu.Lock()
+	// 未发生画面变化时继续展示已有完整缓冲，下次合法的请求将重新取得所有像素。
+	client.refresh = true
+	client.mu.Unlock()
+}
+
 type qualityChange struct {
 	format    PixelFormat
 	encodings []int32

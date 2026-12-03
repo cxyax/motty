@@ -24,6 +24,10 @@ const (
 )
 
 type workspaceDraft struct {
+	// choosingKind 标识新建流程的第一步，仅在确认协议后准备主机列表。
+	choosingKind bool
+	// kind 决定当前主机选择器所接受的协议。
+	kind           workspaceMode
 	commandHost    uint32
 	commandEditors map[string]*text.Editor
 	mode           workspaceDraftMode
@@ -64,8 +68,93 @@ func (draft *workspaceDraft) reset() {
 	*draft = workspaceDraft{}
 }
 
+var workspaceDraftKindHits = tree.Sub(workspaceHits, tree.Name("draft-protocol"))
+
+// workspaceDraftKindKeys 按协议按钮顺序保存直选键，供快捷键处理和底部提示共用。
+var workspaceDraftKindKeys = [...]string{"1", "2"}
+
+// chooseWorkspaceDraftKind 从工作区主页或连接选择器进入独立的协议选择步骤。
+func (state *State) chooseWorkspaceDraftKind() {
+	// 尚未选择协议时，不枚举本地 shell 或准备连接。
+	state.workspaceDraft = workspaceDraft{choosingKind: true}
+	state.modal = modalWorkspaceDraft
+}
+
+// declareWorkspaceDraftKinds 并排显示 SSH 与远程桌面入口，选择后沿用原有主机选择器。
+func (state *State) declareWorkspaceDraftKinds(c ui.C) {
+	m, pal := state.messages, state.pal
+	const width = 408
+	padding := c.Theme().Metrics.PadSurface + c.Theme().Metrics.GapItem
+	contentWidth := max(0, min(width, c.Bounds().Width-32)-2*padding)
+	dialog := ui.Dialog(c, ui.DialogSpec{Title: m.WorkspaceNew, Width: width, Scope: dialogScope, Layer: dialogLayer,
+		DismissID: hitWorkspaceDraftDismiss, CloseID: hitWorkspaceDraftCancel, InitialFocusID: workspaceDraftKindHits.At(0)})
+	dialog.Body(func() {
+		// 两个入口等宽居中，窄窗口同时收紧按钮与间距。
+		gap := min(float32(36), contentWidth/8)
+		size := min(float32(128), (contentWidth-gap)/2)
+		ui.Row(c).FillWidth().MarginTop(16).Justify(ui.Center).Gap(gap).Children(func() {
+			for index, label := range [...]string{m.WorkspaceSSHMode, m.WorkspaceRDPMode} {
+				id := workspaceDraftKindHits.At(index)
+				glyph := iconTerminal
+				if index == 1 {
+					glyph = iconDesktop
+				}
+				card := ui.ButtonBase(c.KeyInt(index), label).Column().Size(size, size).Center().Gap(10).
+					Radius(radius.control).Border(1, pal.line).Background(pal.surface).
+					Hover(ui.Look{}.Background(pal.surfaceHot)).Focus(ui.Look{}.Ring(2, pal.focus)).Hit(id, label)
+				card.Children(func() {
+					ui.Icon(c, lucideIcons[glyph]).Size(32, 32).Color(pal.accent)
+					ui.Text(c, label).Bold().Ellipsis()
+				})
+				if card.Clicked() {
+					c.After(func() { state.clickWorkspaceDraft(id) })
+				}
+			}
+		})
+	})
+	dialog.Footer(func() {
+		// 页脚使用项目键帽组件，优先为窄窗口保留两个直选键与取消提示。
+		ui.Row(c).FillWidth().Items(ui.Center).Justify(ui.Between).Children(func() {
+			hint := func(key, label string) {
+				ui.Row(c).Items(ui.Center).Gap(4).Children(func() {
+					ui.Kbd(c, key)
+					ui.Text(c, label).FontSize(metrics.FontSizeS).Color(pal.muted)
+				})
+			}
+			hint(workspaceDraftKindKeys[0], "SSH")
+			hint(workspaceDraftKindKeys[1], "RDP")
+			if contentWidth >= 330 {
+				hint("←→", m.Autofill.PickSelect)
+				hint("↵", m.ColorPickerApply)
+			}
+			hint("Esc", m.Cancel)
+		})
+	})
+	if dialog.Dismissed() {
+		state.clickWorkspaceDraft(hitWorkspaceDraftDismiss)
+	}
+}
+
+// workspaceDraftKindShortcut 在选择协议时直接进入对应的主机列表，并将焦点交给搜索框。
+func (state *State) workspaceDraftKindShortcut(event gfx.KeyEvent) gfx.EventResult {
+	if state.modal != modalWorkspaceDraft || !state.workspaceDraft.choosingKind || event.Modifiers != 0 || event.Release {
+		return gfx.EventResult{}
+	}
+	index := slices.Index(workspaceDraftKindKeys[:], event.Text)
+	if index < 0 {
+		return gfx.EventResult{}
+	}
+	// 复用点击入口，使键盘选择与点击同一按钮得到相同的主机筛选和草稿。
+	if event.Repeat {
+		return gfx.EventResult{Handled: true}
+	}
+	state.clickWorkspaceDraft(workspaceDraftKindHits.At(index))
+	return gfx.EventResult{Handled: true, Repaint: true, Focus: hitWorkspaceDraftSearch}
+}
+
 func (state *State) openWorkspaceDraft(mode workspaceDraftMode) {
 	state.workspaceDraft = workspaceDraft{
+		kind:     workspaceSSH,
 		mode:     mode,
 		selected: make(map[string]bool, maxWorkspaceTemplateHosts),
 		layout:   layoutcore.GridSpec(1),
@@ -84,6 +173,7 @@ func (state *State) openWorkspaceDraftEdit(templateID string) {
 	}
 	template := state.templates[index]
 	draft := workspaceDraft{
+		kind:          template.Mode,
 		mode:          workspaceDraftEdit,
 		editID:        template.ID,
 		selected:      make(map[string]bool, len(template.HostIDs)),
@@ -109,6 +199,18 @@ func (state *State) openWorkspaceDraftEdit(templateID string) {
 
 func (state *State) clickWorkspaceDraft(id gfx.ID) {
 	draft := &state.workspaceDraft
+	if draft.choosingKind {
+		// 该步骤只接受协议选择和取消，其他草稿按钮尚未生效。
+		if index, ok := id.In(workspaceDraftKindHits); ok && index < 2 {
+			state.openWorkspaceDraft(workspaceDraftTemporary)
+			if index == 1 {
+				state.workspaceDraft.kind = workspaceRDP
+			}
+		} else if id == hitWorkspaceDraftCancel || id == hitWorkspaceDraftDismiss {
+			state.closeModal()
+		}
+		return
+	}
 	switch {
 	case id.Scope() == hitWorkspaceCommandEdit:
 		if index, ok := id.In(hitWorkspaceCommandEdit); ok {
@@ -199,7 +301,7 @@ func (state *State) submitWorkspaceDraft() {
 		return
 	}
 
-	plan, err := PlanWorkspaceLaunch(state.workspaceHosts(), hostIDs, draft.layout)
+	plan, err := PlanWorkspaceLaunch(draft.kind.catalog(state.workspaceHosts()), hostIDs, draft.layout)
 	if err != nil {
 		draft.error = state.messages.WorkspaceDraftHostsRequired
 		return
@@ -230,7 +332,9 @@ func (state *State) submitWorkspaceDraft() {
 		draft.error = state.messages.WorkspaceDraftNameRequired
 		return
 	}
-	template.Commands = commands
+	template.Mode, template.Commands = draft.kind, commands
+	previousFilter := state.workspaceLibraryFilter
+	state.revealWorkspaceMode(template.Mode)
 	previousSelected := state.selectedWorkspaceTemplateID
 	previousExpanded := state.workspaceLibraryExpanded
 	state.templates = append(state.templates, template)
@@ -238,6 +342,7 @@ func (state *State) submitWorkspaceDraft() {
 	state.workspaceLibraryExpanded = true
 	if !state.saveResult() {
 		state.templates = state.templates[:len(state.templates)-1]
+		state.workspaceLibraryFilter = previousFilter
 		state.selectedWorkspaceTemplateID = previousSelected
 		state.workspaceLibraryExpanded = previousExpanded
 		draft.error = state.messages.WorkspaceSaveFailed
@@ -260,7 +365,7 @@ func (state *State) submitWorkspaceDraftEdit(name string, hostIDs []string, comm
 		return
 	}
 	template := WorkspaceTemplate{
-		ID: draft.editID, Name: name, HostIDs: slices.Clone(hostIDs), Layout: draft.layout,
+		Mode: draft.kind, ID: draft.editID, Name: name, HostIDs: slices.Clone(hostIDs), Layout: draft.layout,
 		Commands: commands,
 	}
 	if err := template.validate(); err != nil {
@@ -293,7 +398,7 @@ func (state *State) submitWorkspaceDraftEdit(name string, hostIDs []string, comm
 func (state *State) workspaceDraftSelectedCatalogIDs() []string {
 	ids := make([]string, 0, len(state.workspaceDraft.selected))
 	for _, host := range state.workspaceHosts() {
-		if state.workspaceDraft.selected[host.CatalogID] {
+		if state.workspaceDraft.kind.accepts(host) && state.workspaceDraft.selected[host.CatalogID] {
 			ids = append(ids, host.CatalogID)
 		}
 	}
@@ -411,7 +516,7 @@ func (state *State) workspaceDraftHosts() []Host {
 	query := strings.ToLower(strings.TrimSpace(state.workspaceDraft.query.String()))
 	hosts := make([]Host, 0, len(state.hosts)+1)
 	for _, host := range state.workspaceHosts() {
-		if !workspaceHostEligible(host) {
+		if !state.workspaceDraft.kind.accepts(host) {
 			continue
 		}
 		search := host.Label + " " + host.Address + " " + host.User + " " + host.Group + " " + host.Tags
@@ -682,13 +787,17 @@ func (state *State) declareWorkspaceDraft(c ui.C) {
 	if state.modal != modalWorkspaceDraft {
 		return
 	}
+	if state.workspaceDraft.choosingKind {
+		state.declareWorkspaceDraftKinds(c)
+		return
+	}
 	draft, m := &state.workspaceDraft, state.messages
 	// The mode switch writes the new mode during this paint. The dialog was
 	// laid out from the mode at the start of the paint, so the rest of the paint
 	// reads that same mode; the next paint shows the new one.
 	mode := draft.mode
 	title, submit := m.WorkspaceDraftTitleTemporary, m.WorkspaceDraftLaunch
-	var initial gfx.ID
+	initial := hitWorkspaceDraftSearch
 	description := m.WorkspaceDraftDescription
 	if mode == workspaceDraftFixed {
 		title, submit, initial = m.WorkspaceDraftTitleFixed, m.WorkspaceDraftSave, hitWorkspaceDraftName
@@ -1092,6 +1201,13 @@ func (state *State) workspaceDraftKey(event gfx.KeyEvent) gfx.EventResult {
 		}
 		state.closeModal()
 		return gfx.EventResult{Handled: true, Repaint: true}
+	}
+	if state.workspaceDraft.choosingKind {
+		// 让原生按钮处理空格和回车，左右键可在两个分类间移动焦点。
+		if index, ok := event.Target.In(workspaceDraftKindHits); ok && (event.Key == gfx.KeyLeft || event.Key == gfx.KeyRight) && event.Modifiers == 0 {
+			return gfx.EventResult{Handled: true, Repaint: true, Focus: workspaceDraftKindHits.At(1 - index), FocusVisible: true}
+		}
+		return gfx.EventResult{}
 	}
 	if (event.Key == gfx.KeyEnter && event.Modifiers&^gfx.ModifierShift == 0 && !event.Repeat) &&
 		(state.EditorFor(event.Target) != nil || event.Target == hitWorkspaceDraftSubmit) {

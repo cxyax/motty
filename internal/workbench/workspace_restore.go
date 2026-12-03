@@ -13,6 +13,8 @@ type savedWorkspaceLayout struct {
 	Layout    layoutcore.LayoutSpec `json:"layout,omitzero"`
 	Columns   uint8                 `json:"columns,omitempty"`
 	Temporary bool                  `json:"temporary,omitempty"`
+	// HistoryKey 仅保存工作区身份，操作内容保留于本机日志库。
+	HistoryKey string `json:"history_key,omitempty"`
 }
 
 func (state *State) savedWorkspaceLayouts() []savedWorkspaceLayout {
@@ -22,7 +24,7 @@ func (state *State) savedWorkspaceLayouts() []savedWorkspaceLayout {
 			continue
 		}
 		_, temporary := state.temporaryWorkspaceLayouts[workspace.ID]
-		layouts = append(layouts, savedWorkspaceLayout{ID: workspace.ID, Layout: state.workspaceLayoutSpec(workspace.ID), Temporary: temporary})
+		layouts = append(layouts, savedWorkspaceLayout{ID: workspace.ID, Layout: state.workspaceLayoutSpec(workspace.ID), Temporary: temporary, HistoryKey: state.workspaceAudit.keys[workspace.ID]})
 	}
 	return layouts
 }
@@ -30,6 +32,7 @@ func (state *State) savedWorkspaceLayouts() []savedWorkspaceLayout {
 func (state *State) restoreWorkspaceLayouts(layouts []savedWorkspaceLayout) {
 	clear(state.managedWorkspaceLayouts)
 	clear(state.temporaryWorkspaceLayouts)
+	clear(state.workspaceAudit.keys)
 	if layouts == nil {
 		state.restoreLegacyWorkspaceLayouts()
 		return
@@ -44,6 +47,7 @@ func (state *State) restoreWorkspaceLayouts(layouts []savedWorkspaceLayout) {
 			continue
 		}
 		state.managedWorkspaceLayouts[layout.ID] = spec
+		state.setWorkspaceHistoryKey(layout.ID, layout.HistoryKey)
 		if layout.Temporary {
 			state.temporaryWorkspaceLayouts[layout.ID] = spec
 		}

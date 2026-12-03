@@ -160,6 +160,6 @@ func (state *State) tabSession(workspace layoutcore.WorkspaceInfo) *Session {
 	if !ok || pane.SessionID == 0 {
 		return nil
 	}
-	session, _ := state.sessionByIDPointer(uint32(pane.SessionID))
+	session, _ := state.sessionByIDPointer(state.displayedSessionID(workspace.ID, pane.SessionID))
 	return session
 }

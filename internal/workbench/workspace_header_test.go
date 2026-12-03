@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
+	"github.com/vivaui/viva/style"
 	"motty/internal/sshconn"
 	layoutcore "motty/internal/workspace"
 )
@@ -28,12 +29,19 @@ func TestWorkspaceHeaderAppearsOnlyForManagedWorkspaces(t *testing.T) {
 
 	workspaceID := launchTemporaryWorkspace(t, state, 0, 1)
 	canvas, texts := paintAt(state, gfx.Size{Width: 1400, Height: 900})
-	for _, id := range []gfx.ID{
-		hitWorkspaceHeaderBack,
-		hitWorkspaceHeaderBroadcast,
-		hitWorkspaceHeaderLayout,
+	panelHit(t, canvas, hitWorkspaceHeaderBack)
+	// 有文字的按钮必须容纳完整图标和标签，单纯检查点击区存在无法发现两端裁切。
+	_, padding, _, _ := style.ButtonGeometry(state.Theme().Metrics, style.SizeSmall)
+	for id, label := range map[gfx.ID]string{
+		hitWorkspaceHeaderSave:      state.messages.WorkspaceDraftSave,
+		hitWorkspaceHeaderBroadcast: state.messages.WorkspaceHeaderBroadcast,
+		hitWorkspaceHeaderLayout:    state.messages.WorkspaceHeaderLayout,
 	} {
-		panelHit(t, canvas, id)
+		bounds := panelHit(t, canvas, id).Bounds
+		content := style.ButtonIconExtent(bounds.Height) + style.ButtonIconGap + canvas.TextWidthWeight(label, workspaceHeaderLabelSize, gfx.WeightMedium)
+		if bounds.Width+0.5 < content+2*padding {
+			t.Errorf("workspace header button %q has width %.1f, needs %.1f", label, bounds.Width, content+2*padding)
+		}
 	}
 	if !hasText(texts, fmt.Sprintf(state.messages.WorkspaceHeaderPendingFmt, 2)) ||
 		!hasText(texts, state.workspaceTitle(workspaceID)) {
@@ -166,6 +174,7 @@ func TestWorkspaceHeaderNarrowWindowKeepsControlsInsideBounds(t *testing.T) {
 	canvas, _ := paintAt(state, size)
 	for _, id := range []gfx.ID{
 		hitWorkspaceHeaderBack,
+		hitWorkspaceHeaderSave,
 		hitWorkspaceHeaderBroadcast,
 		hitWorkspaceHeaderLayout,
 	} {

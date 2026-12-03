@@ -167,6 +167,9 @@ func (state *State) adoptHistoryClear() {
 		h.clear = nil
 		h.lastClear = job
 		state.resetHistorySuggestions()
+		if state.modal == modalWorkspaceHistory {
+			state.loadWorkspaceHistory()
+		}
 		if job.err != nil {
 			state.status = fmt.Sprintf(state.messages.History.StatusClearFailedFmt, job.err)
 		} else {

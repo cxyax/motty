@@ -1039,6 +1039,13 @@ func (state *State) setActiveSection(section uint8) {
 		state.leaveSnippetsSection()
 	}
 	returning := section == sectionTerminal && state.activeSection != sectionTerminal
+	if section != sectionTerminal {
+		state.desktopOverview.clickWorkspace = 0
+		state.desktopOverview.selection = overviewSelection{}
+	}
+	if state.modal == modalDesktopBroadcast && section != sectionTerminal {
+		state.closeModal()
+	}
 	state.activeSection = section
 	if section == sectionRemotePair && !state.pairOpened {
 		state.pairOpened = true

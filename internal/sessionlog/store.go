@@ -15,7 +15,7 @@ import (
 
 // schemaVersion is the schema this build writes. A file with a newer one is
 // ErrTooNew. The version lives in PRAGMA user_version.
-const schemaVersion = 2
+const schemaVersion = 3
 
 const schemaV2 = `
 ALTER TABLE session_logs ADD COLUMN catalog_id TEXT NOT NULL DEFAULT '';
@@ -152,6 +152,12 @@ func (s *Store) migrate() error {
 	if version < 2 {
 		if _, err := tx.Exec(schemaV2); err != nil {
 			return fmt.Errorf("sessionlog: migrate: %w", err)
+		}
+	}
+	if version < 3 {
+		// 老会话库原地新增独立的工作区操作表。
+		if _, err := tx.Exec(schemaWorkspace); err != nil {
+			return fmt.Errorf("sessionlog: migrate workspace operations: %w", err)
 		}
 	}
 	if _, err := tx.Exec(fmt.Sprintf("PRAGMA user_version = %d", schemaVersion)); err != nil {

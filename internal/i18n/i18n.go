@@ -58,6 +58,68 @@ func ChineseVariant(tag string) Language {
 // Messages is the complete set of user-visible workbench strings. Adding a
 // language means adding one field initialization, not touching call sites.
 type Messages struct {
+	// WorkspaceSSHMode 标识使用 SSH 与本机终端的工作区模式。
+	WorkspaceSSHMode string
+	// WorkspaceRDPMode 标识使用远程桌面连接的工作区模式。
+	WorkspaceRDPMode string
+	// OverviewClicks 启用在所选实时桌面间同步单击。
+	OverviewClicks string
+	// OverviewPreviewHint 说明预览选择与进入远端的手势。
+	OverviewPreviewHint string
+	// OverviewClickHint 提示下一次单击会投递至选中的桌面。
+	OverviewClickHint string
+	// OverviewCommands 标识广播命令编辑区。
+	OverviewCommands string
+	// OverviewApps 标识软件启动与关闭操作区。
+	OverviewApps string
+	// OverviewFiles 标识工作区文件下发操作。
+	OverviewFiles string
+	// OverviewHistory 打开按目标机器查看的工作区历史。
+	OverviewHistory string
+	// OverviewNewline 在本地广播草稿光标处换行。
+	OverviewNewline string
+	// OverviewReturn 向选中远端发送独立回车键。
+	OverviewReturn string
+	// OverviewShellClose 关闭本次连接通过广播启动的命令行。
+	OverviewShellClose string
+	// OverviewAppName 提示输入远端应用名称或可执行文件路径。
+	OverviewAppName string
+	// OverviewPrepare 打开每台目标机器上的运行窗口。
+	OverviewPrepare string
+	// OverviewFileFolder 标识批量派送的远端目标目录。
+	OverviewFileFolder string
+	// OverviewFileCurrent 说明使用每台远端当前打开的目录。
+	OverviewFileCurrent string
+	// OverviewFileOpen 打开文件派送的目标目录。
+	OverviewFileOpen string
+	// OverviewFileConfirmOpen 确认运行窗口准备就绪。
+	OverviewFileConfirmOpen string
+	// OverviewFileChoose 选择本次下发的本地文件。
+	OverviewFileChoose string
+	// OverviewFileConfirmPaste 确认远端目录就绪并发送文件粘贴请求。
+	OverviewFileConfirmPaste string
+	// OverviewFileHint 提示文件请求需要由就绪的资源管理器接收。
+	OverviewFileHint string
+	// OverviewFileSent 显示已接收文件粘贴请求的机器数。
+	OverviewFileSent string
+	// OverviewFileFolderInvalid 解释批量打开目标目录所支持的路径。
+	OverviewFileFolderInvalid string
+	// OverviewFileBusy 提示上次文件操作仍在进行。
+	OverviewFileBusy string
+	// DesktopOverview 显示远程桌面总览。
+	DesktopOverview string
+	// OverviewTargets 显示已选广播目标数量。
+	OverviewTargets string
+	// OverviewCommand 标识将输入到所选桌面的文本。
+	OverviewCommand string
+	// OverviewType 将输入原样交给所选桌面。
+	OverviewType string
+	// OverviewSubmit 输入文本并发送回车。
+	OverviewSubmit string
+	// OverviewRun 提示用户在所选桌面出现运行框后继续。
+	OverviewRun string
+	// OverviewSent 显示输入已送达的会话数量。
+	OverviewSent string
 	// PairConnectionFields 供用户切换至分项填写的 SFTP 表单。
 	PairConnectionFields string
 	// PairDisconnectBusy 说明暂时占用文件连接的任务或文档。

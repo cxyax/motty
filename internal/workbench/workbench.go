@@ -467,8 +467,14 @@ const (
 // Paint reads it synchronously and never starts work or allocates background
 // resources.
 type State struct {
+	// workspaceLibraryFilter 控制主页展示全部、SSH 或 RDP 模板，与新建时选择的协议独立。
+	workspaceLibraryFilter workspaceFilter
 	// pairQuick 是侧栏文件传输正在编辑的连接草稿，空值表示连接栏已收起。
 	pairQuick *sftpConnectionForm
+	// desktopOverview 保存本轮远程桌面广播的目标及草稿。
+	desktopOverview    desktopOverviewState
+	// desktopControlTabs 将临时控制标签关联到当前窗口已有的真实 RDP 会话。
+	desktopControlTabs map[layoutcore.WorkspaceID]desktopControlTab
 	lockUI             appLockUI
 	cancelLockAction   context.CancelFunc
 	cancelSync         context.CancelFunc
@@ -775,6 +781,8 @@ type State struct {
 	// workspaceHeaderPlan and workspaceHeaderSlots are what the managed
 	// workspace's header declaration leaves for its painter.
 	workspaceHeaderPlan  workspaceHeaderPlan
+	// workspaceAudit 管理各工作区的稳定日志范围和当前打开的操作历史。
+	workspaceAudit workspaceHistoryView
 	workspaceHeaderSlots workspaceHeaderPaint
 	workspaceHeaderMenu  workspaceHeaderMenuState
 	workspacePaneTools   workspacePaneTools
@@ -1324,7 +1332,7 @@ type State struct {
 	pairMenu pairFileMenu
 	// pairEdit 指向从双栏菜单发起的输入或确认，左右栏同一时间只显示一份。
 	pairEdit       pairFileTarget
-	commandPalette   commandPalette
+	commandPalette commandPalette
 	// sessionLogs is this window's local connection journal; it is off only
 	// when the user disabled metadata capture in the settings.
 	sessionLogs    sessionLogs
@@ -2296,6 +2304,22 @@ func (state *State) click(id gfx.ID, feedback bool) {
 	case modalWorkspaceDraft:
 		state.clickWorkspaceDraft(id)
 		return
+	case modalDesktopBroadcast:
+		if id == hitDesktopBroadcastClose || id == hitDesktopBroadcastDismiss {
+			state.closeModal()
+		}
+		return
+	case modalWorkspaceHistory:
+		if id == hitWorkspaceHistoryClose || id == hitWorkspaceHistoryDismiss {
+			state.closeModal()
+		} else if index, ok := id.In(hitWorkspaceHistoryDetail); ok && index < len(state.workspaceAudit.rows) {
+			if state.workspaceAudit.expanded == index+1 {
+				state.workspaceAudit.expanded = 0
+			} else {
+				state.workspaceAudit.expanded = index+1
+			}
+		}
+		return
 	case modalWorkspaceSave:
 		state.clickWorkspaceSave(id)
 		return
@@ -2645,6 +2669,7 @@ func (state *State) closeSession(id uint32) {
 	defer state.save()
 	defer memoryTrim.request()
 	session := &state.sessions[index]
+	state.removeSourceControlTab(id)
 	session.closeSSHBrowser()
 	session.stopRemoteLogs()
 	state.leaveLocalProxy(session)
@@ -2683,6 +2708,7 @@ func (state *State) closeSession(id uint32) {
 			_, _ = state.deck.RemoveWorkspace(workspaceID, nil)
 			delete(state.temporaryWorkspaceLayouts, workspaceID)
 			delete(state.managedWorkspaceLayouts, workspaceID)
+			delete(state.workspaceAudit.keys, workspaceID)
 		}
 	}
 	// Delete rather than truncating an append: the vacated slot must not keep
@@ -2781,13 +2807,24 @@ func (state *State) closeWorkspace(id layoutcore.WorkspaceID) {
 
 // closeWorkspaceNow releases a tab after the caller has handled confirmation.
 func (state *State) closeWorkspaceNow(id layoutcore.WorkspaceID) {
+	// 关闭当前控制标签时优先回到它的总览，保留拥有连接的会话。
+	control, isControl := state.desktopControlTabs[id]
+	returnToOverview := isControl && state.deck.ActiveWorkspace() == id
+	state.releaseControlInput(id)
 	sessions, err := state.deck.RemoveWorkspace(id, nil)
 	if err != nil {
 		return
 	}
+	delete(state.desktopControlTabs, id)
+	if returnToOverview {
+		if owner, _, ok := state.deck.PaneForSession(layoutcore.SessionID(control.source)); ok {
+			state.deck.ActivateWorkspace(owner)
+		}
+	}
 	state.closeNoteSidebar(id)
 	delete(state.temporaryWorkspaceLayouts, id)
 	delete(state.managedWorkspaceLayouts, id)
+	delete(state.workspaceAudit.keys, id)
 	state.clearWorkspaceBroadcast(id)
 	for _, sessionID := range sessions {
 		state.closeSession(uint32(sessionID))
@@ -3063,6 +3100,9 @@ func (state *State) Pointer(event gfx.PointerEvent) (outcome gfx.EventResult) {
 	}
 	if state.modal == modalPasteReview {
 		return state.pasteReview.code.Pointer(event)
+	}
+	if state.overviewPointer(event) {
+		return gfx.EventResult{Handled: true, Repaint: true}
 	}
 	if state.trackHostListBar(event) {
 		defer func() { outcome.Repaint = true }()
@@ -3459,6 +3499,9 @@ func (state *State) Key(event gfx.KeyEvent) (outcome gfx.EventResult) {
 		return state.noteExitKey(event)
 	}
 	defer state.afterEvent(&outcome)
+	if result := state.overviewPreviewKey(event); result.Handled {
+		return result
+	}
 	// The resource monitor's process details are layered over the terminal page
 	// without a modal behind them: take the keys the dialog owns, and nothing
 	// else, so the shell underneath does not read them.
@@ -3660,6 +3703,10 @@ func (state *State) key(event gfx.KeyEvent) gfx.EventResult {
 	// A tooltip is the topmost transient thing when no popup menu is open:
 	// Escape hides it before it can reach a dialog or the page.
 	if event.Key == gfx.KeyEscape && state.openMenuScroll() == nil && state.tooltip.Dismiss() {
+		return gfx.EventResult{Handled: true, Repaint: true}
+	}
+	if (state.modal == modalDesktopBroadcast || state.modal == modalWorkspaceHistory) && event.Key == gfx.KeyEscape && !event.Release && !event.Repeat {
+		state.closeModal()
 		return gfx.EventResult{Handled: true, Repaint: true}
 	}
 	if result, handled := state.workspaceTemplateDeleteKey(event); handled {

@@ -1,19 +1,3 @@
-// Package sessionlog keeps a local, bounded journal of connection lifecycles:
-// when a session started, which host and account it was opened for, how it
-// ended, and which lifecycle events happened in between.
-//
-// Privacy is the point of the package. The database is a separate SQLite file
-// (0600 inside a 0700 directory) that is never part of a backup or a sync. Only
-// typed, bounded display snapshots and known enum values are stored: there is no
-// column for terminal bytes, credentials, authentication answers or arbitrary
-// error text, and the write methods reject strings that hold control characters.
-// Callers must pass the host/account they are willing to show on screen, never a
-// raw server response.
-//
-// The store is local-only. It is safe for concurrent use: every method takes a
-// mutex and the database uses a single connection. A broken or read-only file
-// makes Open and the write methods return an error; callers must not treat that
-// as fatal for the connection itself.
 package sessionlog
 
 import (
@@ -244,10 +228,16 @@ const (
 	// OpWait orders writes after a previous window's journal queue when a tab moves.
 	OpWait
 	OpDeleteSelection
+	// OpWorkspace 通过同一个有序写入队列保存工作区投递记录。
+	OpWorkspace
+	// OpRedactWorkspaceCommands 随命令历史清除已保存的广播命令正文。
+	OpRedactWorkspaceCommands
 )
 
 // Operation is one queued write. Only the fields of its Kind are read.
 type Operation struct {
+	// Workspace 携带工作区日志动作的一条目标设备快照。
+	Workspace WorkspaceOperation
 	Kind             OperationKind
 	Record           Record
 	Event            Event

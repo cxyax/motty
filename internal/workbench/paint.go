@@ -848,6 +848,8 @@ func (state *State) declareShell(c ui.C) {
 	state.declareDevelopmentImport(c)
 	state.declareWorkspaceDraft(c)
 	state.declareWorkspaceSave(c)
+	state.declareDesktopBroadcastDialog(c)
+	state.declareWorkspaceHistory(c)
 	// The modal dialogs of the form family are page dialogs too: their bodies,
 	// fields and buttons keep the application's identities, and the page owns
 	// them.
@@ -1794,7 +1796,11 @@ func (state *State) hostsHeaderPlan(canvas *gfx.Canvas, layout hostsLayout) host
 			case hitHostPairTransfer:
 				_, _, plan.actions[i].enabled = state.selectedPairHosts()
 			case hitConnectSelectedHosts:
-				plan.actions[i].enabled = state.selectedHostsWorkspaceEligible()
+				if state.selectedDesktopHosts() {
+					plan.actions[i].label, plan.actions[i].icon, plan.actions[i].enabled = m.WorkspaceRDPMode, iconDesktop, state.selectedHostsWorkspaceEligible()
+				} else {
+					plan.actions[i].enabled = state.selectedHostsWorkspaceEligible()
+				}
 			case hitEditHost, hitCopyHost:
 				plan.actions[i].enabled = single
 			case hitMoveHostGroup, hitDeleteHost:

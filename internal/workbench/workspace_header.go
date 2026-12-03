@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
+	"github.com/vivaui/viva/style"
 	"github.com/vivaui/viva/ui"
 	layoutcore "motty/internal/workspace"
 )
@@ -12,6 +14,9 @@ import (
 // workspaceHeaderLabelSize is the size of the header buttons' labels, one for all
 // three so the bar reads as a row.
 const workspaceHeaderLabelSize = float32(13)
+
+// workspaceHeaderButtonHeight 统一标题栏按钮的绘制高度和图标尺寸计算依据。
+const workspaceHeaderButtonHeight = float32(30)
 
 const workspaceHeaderHeight = float32(38)
 
@@ -49,10 +54,12 @@ type workspaceHeaderPlan struct {
 	saveWidth      float32
 	compact        bool
 	temporary      bool
-	broadcasting   bool
-	status         workspaceConnectionState
-	light          lightKind
-	color          gfx.Color
+	// rdp 表示广播需要显式弹窗确认，并提供桌面刷新。
+	rdp          bool
+	broadcasting bool
+	status       workspaceConnectionState
+	light        lightKind
+	color        gfx.Color
 }
 
 func (state *State) workspaceManaged(workspaceID layoutcore.WorkspaceID) bool {
@@ -70,6 +77,7 @@ func (state *State) planWorkspaceHeader(canvas *gfx.Canvas, size gfx.Size) (work
 	m := state.messages
 	frame := state.workspacePixelBoundsFor(workspaceID, size)
 	var plan workspaceHeaderPlan
+	plan.rdp = state.workspaceModeOf(workspaceID) == workspaceRDP
 	plan.workspaceID = workspaceID
 	plan.bounds = gfx.Rect{X: frame.X, Y: windowBarHeight, Width: frame.Width, Height: workspaceHeaderHeight}
 	plan.title = state.workspaceTitle(workspaceID)
@@ -79,7 +87,7 @@ func (state *State) planWorkspaceHeader(canvas *gfx.Canvas, size gfx.Size) (work
 		plan.connection = fmt.Sprintf(m.WorkspaceHeaderPendingFmt, plan.status.Pending)
 	} else if plan.status.Empty > 0 {
 		plan.connection = fmt.Sprintf(m.WorkspaceHeaderEmptyFmt, plan.status.Empty)
-	} else if plan.status.Panes >= 2 && plan.status.Connected < 2 {
+	} else if !plan.rdp && plan.status.Panes >= 2 && plan.status.Connected < 2 {
 		plan.connection = m.WorkspaceHeaderNeedsTwo
 	}
 	plan.light, plan.color = state.workspaceConnectionLight(plan.status)
@@ -94,18 +102,24 @@ func (state *State) planWorkspaceHeader(canvas *gfx.Canvas, size gfx.Size) (work
 		}
 		plan.broadcastLabel = fmt.Sprintf(m.WorkspaceHeaderBroadcastingFmt, connected)
 	}
-	plan.broadcastWidth = canvas.TextWidthWeight(plan.broadcastLabel, workspaceHeaderLabelSize, gfx.WeightMedium) + 36
+	// 使用按钮组件的图标、间距和内边距计算宽度，避免实际绘制时裁掉两端。
+	button := components.BeginButton(canvas, state.Theme(), gfx.ID{}, gfx.Rect{}).
+		Small().Height(workspaceHeaderButtonHeight).FontSize(workspaceHeaderLabelSize)
+	plan.broadcastWidth = button.WithIcon(lucideIcons[iconRadio]).SizeToFit(plan.broadcastLabel).BoundsWidth()
 	plan.layoutLabel = m.WorkspaceHeaderLayout
-	plan.layoutWidth = canvas.TextWidthWeight(plan.layoutLabel, workspaceHeaderLabelSize, gfx.WeightMedium) + 36
+	plan.layoutWidth = button.WithIcon(lucideIcons[iconColumns2]).SizeToFit(plan.layoutLabel).BoundsWidth()
 	_, plan.temporary = state.temporaryWorkspaceLayouts[workspaceID]
-	plan.saveWidth = canvas.TextWidthWeight(m.WorkspaceDraftSave, workspaceHeaderLabelSize, gfx.WeightMedium) + 36
 	compactWidth := float32(640)
 	if plan.temporary {
+		plan.saveWidth = button.WithIcon(lucideIcons[iconFolderPlus]).SizeToFit(m.WorkspaceDraftSave).BoundsWidth()
 		compactWidth = max(compactWidth, connectionWidth+plan.broadcastWidth+plan.layoutWidth+plan.saveWidth+180)
 	}
-	plan.compact = plan.bounds.Width < compactWidth
+	if plan.rdp {
+		compactWidth += 2 * (workspaceHeaderButtonHeight + 6)
+	}
+	plan.compact = plan.bounds.Width < compactWidth+workspaceHeaderButtonHeight+6
 	if plan.compact {
-		plan.layoutWidth, plan.saveWidth = 30, 30
+		plan.layoutWidth, plan.saveWidth = workspaceHeaderButtonHeight, workspaceHeaderButtonHeight
 	}
 	return plan, true
 }
@@ -141,18 +155,54 @@ func (state *State) declareWorkspaceHeader(c ui.C, size gfx.Size) {
 			}
 			if plan.temporary {
 				if plan.compact {
-					slots.save = state.declareIconButton(c, hitWorkspaceHeaderSave, iconFolderPlus, m.WorkspaceSaveMenu, false, iconButtonQuiet).Size(plan.saveWidth, 30).Shrink(0)
+					slots.save = state.declareIconButton(c, hitWorkspaceHeaderSave, iconFolderPlus, m.WorkspaceSaveMenu, false, iconButtonQuiet).Size(plan.saveWidth, workspaceHeaderButtonHeight).Shrink(0)
 				} else {
 					slots.save = ui.Button(c, m.WorkspaceDraftSave).Small().Ghost().Icon(lucideIcons[iconFolderPlus]).FontSize(workspaceHeaderLabelSize).
-						Hit(hitWorkspaceHeaderSave, m.WorkspaceDraftSave).Size(plan.saveWidth, 30).Shrink(0)
+						Hit(hitWorkspaceHeaderSave, m.WorkspaceDraftSave).Size(plan.saveWidth, workspaceHeaderButtonHeight).Shrink(0)
 				}
 			}
-			slots.broadcast = ui.Slot(c).Size(plan.broadcastWidth, 30).Shrink(0)
+			if state.declareIconButton(c, tree.ID(workspaceHeaderHits, "history"), iconHistory, m.OverviewHistory, false, iconButtonQuiet).Size(30, 30).Clicked() {
+				c.After(state.openWorkspaceHistory)
+			}
+			if plan.rdp {
+				armed := state.desktopOverview.clickWorkspace == plan.workspaceID
+				style := iconButtonQuiet
+				hint := m.OverviewClicks
+				if armed {
+					style, hint = iconButtonActive, m.OverviewClickHint
+				}
+				selected := false
+				for _, s := range state.overviewSessions() {
+					if s.desk != nil && !s.desk.ended && s.desk.overviewTarget {
+						selected = true
+						break
+					}
+				}
+				if state.declareIconButtonWithOptions(c, tree.ID(workspaceHeaderHits, "sync-click"), iconFollowFolder, hint,
+					state.desktopOverview.busy || !selected && !armed, style, 0, gfx.HitOptions{Checked: armed}).Size(30, 30).Clicked() {
+					c.After(func() {
+						state.desktopOverview.clickWorkspace = 0
+						if !armed {
+							state.desktopOverview.clickWorkspace = plan.workspaceID
+						}
+					})
+				}
+				if state.declareIconButton(c, tree.ID(workspaceHeaderHits, "refresh-desktops"), iconRefresh, m.SFTPRefresh, state.desktopOverview.refreshing > 0, iconButtonQuiet).Size(30, 30).Clicked() {
+					c.After(state.refreshDesktopOverview)
+				}
+				if plan.compact {
+					state.declareIconButton(c, hitWorkspaceHeaderBroadcast, iconRadio, m.WorkspaceHeaderBroadcast, false, iconButtonQuiet).Size(30, 30)
+				} else {
+					ui.Button(c, m.WorkspaceHeaderBroadcast).Small().Ghost().Icon(lucideIcons[iconRadio]).Hit(hitWorkspaceHeaderBroadcast, m.WorkspaceHeaderBroadcast).Width(plan.broadcastWidth)
+				}
+			} else {
+				slots.broadcast = ui.Slot(c).Size(plan.broadcastWidth, workspaceHeaderButtonHeight).Shrink(0)
+			}
 			if plan.compact {
-				slots.layout = state.declareIconButton(c, hitWorkspaceHeaderLayout, iconColumns2, m.WorkspaceHeaderLayout, false, iconButtonQuiet).Size(plan.layoutWidth, 30).Shrink(0)
+				slots.layout = state.declareIconButton(c, hitWorkspaceHeaderLayout, iconColumns2, m.WorkspaceHeaderLayout, false, iconButtonQuiet).Size(plan.layoutWidth, workspaceHeaderButtonHeight).Shrink(0)
 			} else {
 				slots.layout = ui.Button(c, plan.layoutLabel).Small().Ghost().Icon(lucideIcons[iconColumns2]).FontSize(workspaceHeaderLabelSize).
-					Hit(hitWorkspaceHeaderLayout, plan.layoutLabel).Size(plan.layoutWidth, 30).Shrink(0)
+					Hit(hitWorkspaceHeaderLayout, plan.layoutLabel).Size(plan.layoutWidth, workspaceHeaderButtonHeight).Shrink(0)
 			}
 		})
 		if state.workspaceHeaderMenu == workspaceHeaderMenuLayout {
@@ -177,7 +227,9 @@ func (state *State) paintWorkspaceHeader(canvas *gfx.Canvas, size gfx.Size) (ope
 		canvas.Label(plan.connection, gfx.Rect{X: box.X + 20, Y: box.Y, Width: box.Width - 20, Height: box.Height},
 			gfx.TextStyle{Size: metrics.FontSizeS, Weight: gfx.WeightMedium, Color: plan.color})
 	}
-	state.paintWorkspaceBroadcast(canvas, slots.broadcast.Rect(), plan.broadcastLabel, plan.status, plan.broadcasting)
+	if !plan.rdp {
+		state.paintWorkspaceBroadcast(canvas, slots.broadcast.Rect(), plan.broadcastLabel, plan.status, plan.broadcasting)
+	}
 
 	// The layout popover is part of the page; the header only reports the menus
 	// it still owns so a window that stops managing the workspace drops them.
@@ -214,9 +266,11 @@ func (state *State) paintWorkspaceBroadcast(canvas *gfx.Canvas, bounds gfx.Rect,
 	if canvas.FocusVisible() == hitWorkspaceHeaderBroadcast {
 		canvas.RoundedBorder(bounds, radius.control, 1.5, pal.focus, background)
 	}
-	canvas.DrawIcon(lucideIcons[iconRadio], gfx.Rect{X: bounds.X + 9, Y: bounds.Y + 7, Width: 16, Height: 16}, foreground)
-	canvas.Label(label, gfx.Rect{X: bounds.X + 30, Y: bounds.Y, Width: max(0, bounds.Width-36), Height: bounds.Height},
-		gfx.TextStyle{Size: workspaceHeaderLabelSize, Weight: gfx.WeightMedium, Color: foreground})
+	// 广播开关保留自己的状态配色，图标和文字与相邻按钮按同一规则居中。
+	components.PaintButtonContent(canvas, bounds, components.ButtonContent{
+		Label: label, Icon: lucideIcons[iconRadio], FontSize: workspaceHeaderLabelSize,
+		Weight: gfx.WeightMedium, Color: foreground, Gap: style.ButtonIconGap, Height: bounds.Height,
+	})
 	canvas.HitWithOptions(hitWorkspaceHeaderBroadcast, bounds, hint, gfx.HitOptions{
 		Role: gfx.RoleSwitch, Checked: enabled, Disabled: !available, Hint: hint,
 		Description: label,
@@ -289,6 +343,7 @@ func (state *State) clickWorkspaceHeader(id gfx.ID) bool {
 }
 
 func (state *State) leaveWorkspaceForLibrary() {
+	state.revealWorkspaceMode(state.workspaceModeOf(state.deck.ActiveWorkspace()))
 	state.clearBroadcast()
 	state.status = state.messages.Tools.StatusBroadcastOff
 	if session, ok := state.sessionByIDPointer(state.activeSessionID); ok {

@@ -163,6 +163,10 @@ func (state *State) declareWorkspacePanes(c ui.C) {
 	}
 	frame := state.workspacePixelBounds(state.viewport)
 	state.declareWorkspaceHeader(c, state.viewport)
+	if state.rdpPreviewVisible() {
+		state.declareOverviewBoard(c, frame)
+		return
+	}
 	state.declareWorkspacePaneTabs(c, frame)
 	state.declareWorkspaceFocusTabs(c, frame)
 	c.Part(terminalWorkspacePart)
@@ -245,6 +249,18 @@ func (state *State) paintWorkspacePanes(canvas *gfx.Canvas, size gfx.Size) {
 	headerOpen := state.paintWorkspaceHeader(canvas, size)
 	if !headerOpen {
 		state.workspaceHeaderMenu = workspaceHeaderMenuNone
+	}
+	if state.rdpPreviewVisible() {
+		// 框选反馈绘制在只读预览上，不挂载可以收发键鼠事件的桌面区域。
+		if drag := state.desktopOverview.selection; drag.dragging && drag.workspace == state.deck.ActiveWorkspace() && state.modal == modalNone {
+			canvas.Clip(frame)
+			// 分开绘制透明底色和轮廓，让选框内的桌面预览透出。
+			box := drag.bounds()
+			canvas.Fill(box, withAlpha(state.pal.accent, .12))
+			canvas.RoundedOutline(box, 0, 1, state.pal.accent)
+			canvas.Unclip()
+		}
+		return
 	}
 	if len(state.panes) == 0 {
 		state.paintEmptyWorkspace(canvas, frame)
@@ -915,7 +931,7 @@ func (state *State) activePaneSplitBounds(axis layoutcore.Axis) (gfx.Rect, bool)
 	state.refreshWorkspaceViews()
 	workspaceID := state.deck.ActiveWorkspace()
 	activePane := state.deck.ActivePane(workspaceID)
-	if workspaceID == 0 || activePane == 0 || len(state.panes) >= layoutcore.MaxPanes {
+	if _, control := state.desktopControlTabs[workspaceID]; control || workspaceID == 0 || activePane == 0 || len(state.panes) >= layoutcore.MaxPanes {
 		return gfx.Rect{}, false
 	}
 	var active Pane
@@ -983,7 +999,7 @@ func (state *State) splitToOtherHost(axis layoutcore.Axis) {
 // Such panes connect behind their terminals: a whole connection card in each of
 // several panes is noise, and the shell simply appears when it is ready.
 func (state *State) paneInSplit(sessionID uint32) bool {
-	workspaceID, _, ok := state.deck.PaneForSession(layoutcore.SessionID(sessionID))
+	workspaceID, _, ok := state.visibleDesktopPane(sessionID)
 	if !ok {
 		return false
 	}
@@ -1062,7 +1078,7 @@ func (state *State) paneForSession(sessionID uint32) (Pane, bool) {
 // false for a session not in the active workspace, or whose pane the deck cannot
 // place.
 func (state *State) paneWindowBounds(sessionID uint32, size gfx.Size) (gfx.Rect, bool) {
-	workspaceID, paneID, ok := state.deck.PaneForSession(layoutcore.SessionID(sessionID))
+	workspaceID, paneID, ok := state.visibleDesktopPane(sessionID)
 	if !ok || workspaceID != state.deck.ActiveWorkspace() ||
 		(state.workspaceSinglePaneView(workspaceID) && paneID != state.deck.ActivePane(workspaceID)) {
 		return gfx.Rect{}, false

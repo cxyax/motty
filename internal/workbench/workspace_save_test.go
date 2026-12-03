@@ -21,6 +21,7 @@ func launchTemporaryWorkspaceWithColumns(t testing.TB, state *State, columns uin
 	t.Helper()
 	state.activeSection = sectionWorkspaces
 	state.Click(hitWorkspaceNew)
+	state.Click(workspaceDraftKindHits.At(0))
 	for _, index := range hostIndexes {
 		state.Click(workspaceDraftHostID(index))
 	}

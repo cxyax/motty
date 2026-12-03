@@ -472,6 +472,13 @@ func (state *State) tabDropAt(at gfx.Point, source layoutcore.WorkspaceID, panes
 	if state.activeSection != sectionTerminal || workspaceID == 0 || workspaceID == source {
 		return tabDrop{}
 	}
+	// 顶层控制视图只参与标签栏排序，本地与跨窗口投放都不显示分屏落点。
+	if _, control := state.desktopControlTabs[workspaceID]; control {
+		return tabDrop{}
+	}
+	if _, control := state.desktopControlTabs[source]; control {
+		return tabDrop{}
+	}
 	if source != 0 && !state.deck.CanDock(workspaceID, source) ||
 		source == 0 && len(state.deck.Panes(workspaceID, nil))+panes > layoutcore.MaxPanes {
 		return tabDrop{}
@@ -681,7 +688,10 @@ func (state *State) closeIfEmptied() {
 // show, on the side edge names, and removes the src tab.
 func (state *State) dockWorkspace(src layoutcore.WorkspaceID, target layoutcore.PaneID, edge dockEdge) bool {
 	dst := state.deck.ActiveWorkspace()
-	if dst == 0 || edge == dockNone {
+	// 控制标签独占其视口，可以在标签栏排序，分屏仍在拥有连接的工作区中管理。
+	_, fromControl := state.desktopControlTabs[src]
+	_, intoControl := state.desktopControlTabs[dst]
+	if dst == 0 || edge == dockNone || fromControl || intoControl {
 		return false
 	}
 	sourceIdentity := state.workspaceIdentity(src)

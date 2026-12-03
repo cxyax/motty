@@ -1519,6 +1519,12 @@ func (state *State) workspaceName() string {
 	}
 	switch state.activeSection {
 	case sectionWorkspaces:
+		if state.workspaceLibraryFilter == workspaceFilterSSH {
+			return "ssh-workspaces"
+		}
+		if state.workspaceLibraryFilter == workspaceFilterRDP {
+			return "rdp-workspaces"
+		}
 		return "workspaces"
 	case sectionRemotePair:
 		return navPageSFTP.key()
@@ -1604,7 +1610,11 @@ func (state *State) restoreWorkspace(workspace string) {
 	}
 	switch workspace {
 	case "workspaces":
-		state.activeSection = sectionWorkspaces
+		state.activeSection, state.workspaceLibraryFilter = sectionWorkspaces, workspaceFilterAll
+	case "ssh-workspaces":
+		state.activeSection, state.workspaceLibraryFilter = sectionWorkspaces, workspaceFilterSSH
+	case "desktop-overview", "rdp-workspaces":
+		state.activeSection, state.workspaceLibraryFilter = sectionWorkspaces, workspaceFilterRDP
 	case navPageSFTP.key():
 		state.setActiveSection(sectionRemotePair)
 	case "monitor":

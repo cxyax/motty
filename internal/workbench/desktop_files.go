@@ -135,6 +135,14 @@ func (state *State) syncClipboardFiles(view *desktopView) bool {
 // was just dropped with a clipboard the user copied before: that changes the
 // remote only once the user copies something new.
 func (state *State) dropDesktopFiles(view *desktopView, paths []string) {
+	state.rememberClipboardBeforeFileOffer(view)
+	// No key: what the clipboard sync last saw stays what it saw, so a click does
+	// not offer the clipboard's own files over the dropped ones.
+	state.offerDesktopFiles(view, fileOfferRequest{paths: paths, explicit: true, dropped: true})
+}
+
+// rememberClipboardBeforeFileOffer 记录本机剪贴板现状，避免下一次焦点变化用旧内容替换主动下发的文件。
+func (state *State) rememberClipboardBeforeFileOffer(view *desktopView) {
 	if text, err := state.options.ClipboardText(); err == nil {
 		view.sentClip = text
 	}
@@ -150,9 +158,6 @@ func (state *State) dropDesktopFiles(view *desktopView, paths []string) {
 		_, view.sentImage, _ = state.clipboardImage()
 	}
 	view.files.dropped = false
-	// No key: what the clipboard sync last saw stays what it saw, so a click does
-	// not offer the clipboard's own files over the dropped ones.
-	state.offerDesktopFiles(view, fileOfferRequest{paths: paths, explicit: true, dropped: true})
 }
 
 // pasteFiles handles a paste shortcut when files are what should be pasted: the
@@ -280,7 +285,7 @@ func (state *State) finishFileOffers(view *desktopView) {
 	}
 	if files.pasteAfter && len(results) > 0 {
 		files.pasteAfter = false
-		if pasted {
+		if pasted && !state.rdpPreviewVisible() {
 			view.pasteChord()
 		}
 	}
@@ -725,6 +730,10 @@ func (state *State) desktopFilesError(err error, offer desktop.FileOffer) string
 // desktopDropAt is the desktop a file dropped at a window point would be offered
 // to, with the pane it fills: the picture of a session that is showing.
 func (state *State) desktopDropAt(x, y float32) (*Session, gfx.Rect, bool) {
+	// 工作区预览仅通过明确的批量下发操作发送文件。
+	if state.rdpPreviewVisible() {
+		return nil, gfx.Rect{}, false
+	}
 	session, bounds, ok := state.paneAt(x, y)
 	if !ok || session.desk == nil || session.desk.ended {
 		return nil, gfx.Rect{}, false

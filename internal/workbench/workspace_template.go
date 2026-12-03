@@ -42,11 +42,53 @@ func (command WorkspaceCommand) normalized() WorkspaceCommand {
 	return command
 }
 
+// workspaceMode 区分采用终端输入或远程桌面输入的工作区，旧模板默认为 SSH。
+type workspaceMode string
+
+const (
+	workspaceSSH workspaceMode = ""
+	workspaceRDP workspaceMode = "rdp"
+)
+
+// accepts 按工作区协议筛选可持久化的主机引用。
+func (mode workspaceMode) accepts(host Host) bool {
+	// 本地终端和命名 shell 继续走原有 SSH 工作区规则。
+	if mode == workspaceRDP {
+		return host.Protocol == protocolRDP && host.CatalogID != "" && validCatalogID(host.CatalogID)
+	}
+	return mode == workspaceSSH && workspaceHostEligible(host)
+}
+
+// catalog 返回此模式可启动的设备，保留调用方目录的原始顺序。
+func (mode workspaceMode) catalog(hosts []Host) []Host {
+	// 在副本上过滤，避免修改主机目录。
+	return slices.DeleteFunc(slices.Clone(hosts), func(host Host) bool { return !mode.accepts(host) })
+}
+
+// workspaceModeOf 根据绑定会话识别现有工作区，也适用于重启恢复后的窗格。
+func (state *State) workspaceModeOf(id layoutcore.WorkspaceID) workspaceMode {
+	// 空窗格不决定协议，混合或纯终端工作区保持终端操作。
+	mode := workspaceSSH
+	for _, pane := range state.deck.Panes(id, nil) {
+		if pane.SessionID == 0 {
+			continue
+		}
+		s, ok := state.sessionByIDPointer(uint32(pane.SessionID))
+		if !ok || s.host.Protocol != protocolRDP {
+			return workspaceSSH
+		}
+		mode = workspaceRDP
+	}
+	return mode
+}
+
 // WorkspaceTemplate is the small, shareable definition of a saved workspace.
 // It references catalog hosts, this computer's default local terminal, or one
 // named local shell, and never contains credentials, sessions, or terminal
 // state.
 type WorkspaceTemplate struct {
+	// Mode 决定恢复时使用的设备协议及广播界面。
+	Mode     workspaceMode               `json:"mode,omitempty"`
 	Commands map[string]WorkspaceCommand `json:"commands,omitempty"`
 	ID       string                      `json:"id"`
 	Name     string                      `json:"name"`
@@ -79,6 +121,12 @@ func NewWorkspaceTemplate(name string, hostIDs []string, layout layoutcore.Layou
 
 // validate normalizes and checks every field except the id.
 func (template *WorkspaceTemplate) validate() error {
+	if template.Mode != workspaceSSH && template.Mode != workspaceRDP {
+		return ErrWorkspaceTemplateHosts
+	}
+	if template.Mode == workspaceRDP {
+		template.Commands = nil
+	}
 	template.Name = strings.TrimSpace(template.Name)
 	if !validWorkspaceTemplateName(template.Name) {
 		return ErrWorkspaceTemplateName

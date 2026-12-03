@@ -310,6 +310,8 @@ func (state *State) SetShortcutCapture(capture func(bool) error) {
 // and the live sessions in them. Nothing in it is closed or copied; the sessions
 // are the ones the user was working in.
 type tabPayload struct {
+	// historyKey 随标签跨窗口搬移，维持同一工作区的操作记录。
+	historyKey string
 	title           string
 	dto             layoutcore.WorkspaceDTO
 	sessions        []Session
@@ -322,6 +324,10 @@ type tabPayload struct {
 
 // detachWorkspace takes a tab out of this window without ending its sessions.
 func (state *State) detachWorkspace(id layoutcore.WorkspaceID) (*tabPayload, bool) {
+	// 控制标签引用本窗口的已认证连接，跨窗口移动以拥有连接的工作区为单位。
+	if _, localView := state.desktopControlTabs[id]; localView {
+		return nil, false
+	}
 	// Sessions may leave this window with the tab; the watcher follows what is
 	// left here.
 	defer state.syncLinkWatch()
@@ -338,6 +344,7 @@ func (state *State) detachWorkspace(id layoutcore.WorkspaceID) (*tabPayload, boo
 		}
 	}
 	payload := &tabPayload{title: dto.Title, dto: dto}
+	payload.historyKey = state.workspaceAudit.keys[id]
 	payload.managedLayout, payload.managed = state.managedWorkspaceLayouts[id]
 	payload.temporaryLayout, payload.temporary = state.temporaryWorkspaceLayouts[id]
 	for _, pane := range dto.Panes {
@@ -352,6 +359,7 @@ func (state *State) detachWorkspace(id layoutcore.WorkspaceID) (*tabPayload, boo
 	}
 	for index := range payload.sessions {
 		session := &payload.sessions[index]
+		state.removeSourceControlTab(session.ID)
 		payload.transfers = state.detachTransfers(session.files, payload.transfers)
 		// What belongs to this window rather than to the session ends here: the
 		// reconnect timer, the port forwards that were opened through it, the
@@ -378,6 +386,7 @@ func (state *State) detachWorkspace(id layoutcore.WorkspaceID) (*tabPayload, boo
 	_, _ = state.deck.RemoveWorkspace(id, nil)
 	delete(state.temporaryWorkspaceLayouts, id)
 	delete(state.managedWorkspaceLayouts, id)
+	delete(state.workspaceAudit.keys, id)
 	kept := state.sessions[:0]
 	for _, session := range state.sessions {
 		if !payloadHolds(payload, session.ID) {
@@ -486,6 +495,7 @@ func (state *State) attachPayload(payload *tabPayload, drop tabDrop) bool {
 	if docking {
 		destinationIdentity := state.workspaceIdentity(dockInto)
 		sourceIdentity := workspaceIdentity{
+			historyKey: payload.historyKey,
 			managed:         payload.managed,
 			managedLayout:   payload.managedLayout,
 			temporary:       payload.temporary,
@@ -506,6 +516,7 @@ func (state *State) attachPayload(payload *tabPayload, drop tabDrop) bool {
 		id = dockInto
 	} else {
 		state.restoreWorkspaceIdentity(id, workspaceIdentity{
+			historyKey: payload.historyKey,
 			managed:         payload.managed,
 			managedLayout:   payload.managedLayout,
 			temporary:       payload.temporary,
@@ -536,6 +547,8 @@ func (state *State) attachPayload(payload *tabPayload, drop tabDrop) bool {
 
 // workspaceIdentity is the in-memory metadata attached to one workspace tab.
 type workspaceIdentity struct {
+	// historyKey 是停靠和还原工作区时使用的日志范围。
+	historyKey string
 	managed         bool
 	managedLayout   layoutcore.LayoutSpec
 	temporary       bool
@@ -546,12 +559,14 @@ func (state *State) workspaceIdentity(id layoutcore.WorkspaceID) workspaceIdenti
 	layout, managed := state.managedWorkspaceLayouts[id]
 	temporaryLayout, temporary := state.temporaryWorkspaceLayouts[id]
 	return workspaceIdentity{
+		historyKey: state.workspaceAudit.keys[id],
 		managed: managed, managedLayout: layout,
 		temporary: temporary, temporaryLayout: temporaryLayout,
 	}
 }
 
 func (state *State) restoreWorkspaceIdentity(id layoutcore.WorkspaceID, identity workspaceIdentity) {
+	state.setWorkspaceHistoryKey(id, identity.historyKey)
 	delete(state.managedWorkspaceLayouts, id)
 	delete(state.temporaryWorkspaceLayouts, id)
 	if identity.managed {
@@ -568,6 +583,7 @@ func mergeWorkspaceIdentities(destination, source workspaceIdentity) workspaceId
 	result := destination
 	if !result.managed && source.managed {
 		result.managed, result.managedLayout = true, source.managedLayout
+		result.historyKey = source.historyKey
 	}
 	if source.temporary || destination.temporary {
 		result.temporary = true

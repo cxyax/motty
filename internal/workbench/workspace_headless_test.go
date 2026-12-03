@@ -81,6 +81,7 @@ func TestHeadlessWorkspaceLaunchAndExplicitBroadcastFlow(t *testing.T) {
 
 	click(hitWorkspaces)
 	click(hitWorkspaceNew)
+	click(workspaceDraftKindHits.At(0))
 	click(workspaceDraftHostID(1))
 	click(workspaceDraftHostID(0))
 	workspaceEditorClickLabel(t, view, state.messages.WorkspaceDraftLaunch)

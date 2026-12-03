@@ -1,27 +1,3 @@
-// Package rdp provides a pure Go implementation of the Microsoft Remote Desktop Protocol client.
-//
-// This package implements MS-RDPBCGR (Remote Desktop Protocol: Basic Connectivity and Graphics Remoting)
-// and related specifications to enable connecting to Windows Remote Desktop servers.
-//
-// Basic usage:
-//
-//	client, err := rdp.NewClient(&rdp.Options{
-//	    Host:     "192.168.1.100",
-//	    Username: "admin",
-//	    Password: "secret",
-//	})
-//	if err != nil {
-//	    log.Fatal(err)
-//	}
-//	defer client.Close()
-//
-//	client.OnBitmap(func(update *rdp.BitmapUpdate) {
-//	    // Handle bitmap
-//	})
-//
-//	if err := client.Connect(); err != nil {
-//	    log.Fatal(err)
-//	}
 package rdp
 
 import (
@@ -5956,6 +5932,15 @@ func (c *Client) SetClipboardFiles(paths []string) (ClipboardFileOffer, error) {
 		return ClipboardFileOffer{}, ErrNotConnected
 	}
 	return handler.SetLocalFiles(paths)
+}
+
+// PasteClipboardFiles 在同一条已连接的 RDP 通道确认文件列表后，才投递调用方的粘贴操作。
+func (c *Client) PasteClipboardFiles(ctx context.Context, paths []string, paste func() error) (ClipboardFileOffer, error) {
+	// 尚未建立虚拟通道时不应向远端发送任何按键。
+	if c.clipHandler == nil {
+		return ClipboardFileOffer{}, ErrNotConnected
+	}
+	return c.clipHandler.PasteLocalFiles(ctx, paths, paste)
 }
 
 // ClipboardFilesInForce reports whether the server negotiated file transfer.

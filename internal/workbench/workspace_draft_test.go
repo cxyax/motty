@@ -22,6 +22,7 @@ func TestWorkspaceDraftCreatesTemporaryAndFixedWorkspaces(t *testing.T) {
 		canvas, _ := paintAt(state, gfx.Size{Width: 1400, Height: 900})
 		panelHit(t, canvas, hitWorkspaceNew)
 		state.Click(hitWorkspaceNew)
+		state.Click(workspaceDraftKindHits.At(0))
 		if state.modal != modalWorkspaceDraft || state.workspaceDraft.mode != workspaceDraftTemporary {
 			t.Fatalf("new workspace opened modal=%d mode=%d", state.modal, state.workspaceDraft.mode)
 		}
@@ -49,6 +50,7 @@ func TestWorkspaceDraftCreatesTemporaryAndFixedWorkspaces(t *testing.T) {
 		state := newTestState(t, options)
 		state.activeSection = sectionWorkspaces
 		state.Click(hitWorkspaceNew)
+		state.Click(workspaceDraftKindHits.At(0))
 		clickSettingsChoice(t, state, state.messages.WorkspaceDraftFixed)
 		state.workspaceDraft.name.Insert("Production pair")
 		state.Click(workspaceDraftHostID(1))
@@ -77,6 +79,7 @@ func TestWorkspaceDraftSavesAndReappliesACompositionOnlyTemplate(t *testing.T) {
 	state := newTestState(t, options)
 	state.activeSection = sectionWorkspaces
 	state.Click(hitWorkspaceNew)
+	state.Click(workspaceDraftKindHits.At(0))
 	clickSettingsChoice(t, state, state.messages.WorkspaceDraftFixed)
 	state.workspaceDraft.name.Insert("Production pair")
 	state.Click(workspaceDraftHostID(1))
@@ -133,6 +136,7 @@ func TestWorkspaceDraftSwitchingModesKeepsTheSharedSelection(t *testing.T) {
 	state := newTestState(t, testOptions(t))
 	state.activeSection = sectionWorkspaces
 	state.Click(hitWorkspaceNew)
+	state.Click(workspaceDraftKindHits.At(0))
 	state.Click(workspaceDraftHostID(1))
 	state.Click(workspaceDraftHostID(0))
 	state.Click(hitWorkspaceDraftPresets.At(2))
@@ -160,6 +164,7 @@ func TestWorkspaceDraftSearchAndClicksStillUseHostListOrder(t *testing.T) {
 	state := newTestState(t, options)
 	state.activeSection = sectionWorkspaces
 	state.Click(hitWorkspaceNew)
+	state.Click(workspaceDraftKindHits.At(0))
 	state.EditorFor(hitWorkspaceDraftSearch).Insert("example.com")
 	paintAt(state, gfx.Size{Width: 1400, Height: 900})
 	state.Click(hitWorkspaceDraftHostList.At(1))
@@ -208,6 +213,7 @@ func TestWorkspaceDraftOffersThisComputerAndOnlyEligibleSSHHosts(t *testing.T) {
 
 	state.activeSection = sectionWorkspaces
 	state.Click(hitWorkspaceNew)
+	state.Click(workspaceDraftKindHits.At(0))
 	state.workspaceDraft.query.Insert("desktop")
 	if got := state.workspaceDraftHosts(); len(got) != 0 {
 		t.Fatalf("draft search offered a VNC host: %+v", got)
@@ -232,6 +238,7 @@ func TestWorkspaceDraftEnforcesTheTwelveHostLimitAndCatalogOrder(t *testing.T) {
 		state.hosts = append(state.hosts, host)
 	}
 	state.Click(hitWorkspaceNew)
+	state.Click(workspaceDraftKindHits.At(0))
 	for index := 0; index < maxWorkspaceTemplateHosts; index++ {
 		state.Click(workspaceDraftHostID(index))
 	}
@@ -252,6 +259,7 @@ func TestWorkspaceDraftRequiresAtLeastOneHost(t *testing.T) {
 	state := newTestState(t, options)
 	state.activeSection = sectionWorkspaces
 	state.Click(hitWorkspaceNew)
+	state.Click(workspaceDraftKindHits.At(0))
 	state.Click(hitWorkspaceDraftSubmit)
 	if state.modal != modalWorkspaceDraft || state.workspaceDraft.error != state.messages.WorkspaceDraftHostsRequired {
 		t.Fatalf("modal=%d error=%q", state.modal, state.workspaceDraft.error)
@@ -511,6 +519,7 @@ func TestWorkspaceDraftRejectsAnEmptyNameWithoutClosing(t *testing.T) {
 	state := newTestState(t, testOptions(t))
 	state.activeSection = sectionWorkspaces
 	state.Click(hitWorkspaceNew)
+	state.Click(workspaceDraftKindHits.At(0))
 	state.Click(workspaceDraftHostID(0))
 	clickSettingsChoice(t, state, state.messages.WorkspaceDraftFixed)
 	state.Click(hitWorkspaceDraftSubmit)
@@ -523,6 +532,7 @@ func TestWorkspaceDraftDefaultColumnsFollowSelectionUntilChosen(t *testing.T) {
 	state := manyHostsState(t, 5)
 	state.activeSection = sectionWorkspaces
 	state.Click(hitWorkspaceNew)
+	state.Click(workspaceDraftKindHits.At(0))
 	for index := 0; index < 4; index++ {
 		state.Click(workspaceDraftHostID(index))
 		want := DefaultWorkspaceLayout(index + 1)
@@ -548,6 +558,15 @@ func TestWorkspaceLibraryOffersBothCreationModes(t *testing.T) {
 	panelHit(t, canvas, hitWorkspaceNew)
 	state.Click(hitWorkspaceNew)
 	canvas, _ = paintAt(state, gfx.Size{Width: 1400, Height: 900})
+	panelHit(t, canvas, workspaceDraftKindHits.At(0))
+	panelHit(t, canvas, workspaceDraftKindHits.At(1))
+	if result := state.Shortcut(gfx.KeyEvent{Text: "1"}); !result.Handled || result.Focus != hitWorkspaceDraftSearch || state.workspaceDraft.kind != workspaceSSH {
+		t.Fatal("1 should open the SSH host picker and focus its search field")
+	}
+	if state.Shortcut(gfx.KeyEvent{Text: "2", Target: hitWorkspaceDraftSearch}).Handled {
+		t.Fatal("the host search field should accept digits after the protocol is chosen")
+	}
+	canvas, _ = paintAt(state, gfx.Size{Width: 1400, Height: 900})
 	if _, ok := settingsChoiceIn(canvas, state.messages.WorkspaceDraftTemporary); !ok {
 		t.Fatal("the draft dialog offers no temporary mode")
 	}
@@ -560,6 +579,9 @@ func TestWorkspaceLibraryOffersBothCreationModes(t *testing.T) {
 	state.Click(hitWorkspaceDraftCancel)
 	paintAt(state, gfx.Size{Width: 1400, Height: 900})
 	state.Click(hitWorkspaceNew)
+	if result := state.Shortcut(gfx.KeyEvent{Text: "2"}); !result.Handled || state.workspaceDraft.kind != workspaceRDP {
+		t.Fatal("2 should open the RDP host picker")
+	}
 	clickSettingsChoice(t, state, state.messages.WorkspaceDraftFixed)
 	if state.modal != modalWorkspaceDraft || state.workspaceDraft.mode != workspaceDraftFixed {
 		t.Fatalf("fixed entry opened modal=%d mode=%d", state.modal, state.workspaceDraft.mode)
@@ -571,6 +593,7 @@ func TestWorkspaceDraftGroupCheckboxSelectsTheGroup(t *testing.T) {
 	draftGroupedHosts(t, state)
 	state.activeSection = sectionWorkspaces
 	state.Click(hitWorkspaceNew)
+	state.Click(workspaceDraftKindHits.At(0))
 
 	// Half of Servers is chosen by hand: the checkbox reads mixed.
 	state.Click(workspaceDraftHostID(2)) // host_beta in the flat list
@@ -658,6 +681,7 @@ func TestWorkspaceDraftGroupsTheHostList(t *testing.T) {
 	draftGroupedHosts(t, state)
 	state.activeSection = sectionWorkspaces
 	state.Click(hitWorkspaceNew)
+	state.Click(workspaceDraftKindHits.At(0))
 
 	labels := func(rows []workspaceDraftRow) []string {
 		names := make([]string, 0, len(rows))
@@ -744,6 +768,7 @@ func TestWorkspaceDraftKeepsTheCountIndentAndHintGap(t *testing.T) {
 	state := newTestState(t, testOptions(t))
 	state.activeSection = sectionWorkspaces
 	state.Click(hitWorkspaceNew)
+	state.Click(workspaceDraftKindHits.At(0))
 	state.Click(workspaceDraftHostID(0))
 	state.Click(workspaceDraftHostID(1))
 	canvas, texts := paintAt(state, gfx.Size{Width: 1400, Height: 900})

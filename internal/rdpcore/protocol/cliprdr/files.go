@@ -391,6 +391,58 @@ func (s *fileSnapshot) contents(request fileContentsRequest) ([]byte, bool) {
 // server did not negotiate it, sharing is off. What was left out of the list
 // is counted in the Offer.
 func (h *Handler) SetLocalFiles(paths []string) (Offer, error) {
+	return h.offerLocalFiles(paths, nil)
+}
+
+// filePasteReceipt 将一次粘贴与实际获准的本地文件列表及远端剪贴板版本绑定。
+type filePasteReceipt struct {
+	// seq 标识本地发送的文件格式列表。
+	seq uint64
+	// remoteGeneration 检查等候期间远端是否复制了其他内容。
+	remoteGeneration uint64
+	// accepted 交付远端对本次文件格式列表的回执。
+	accepted chan bool
+}
+
+// PasteLocalFiles 先发布本地文件，远端接受且剪贴板仍是该批文件时才执行粘贴按键。
+func (h *Handler) PasteLocalFiles(ctx context.Context, paths []string, paste func() error) (Offer, error) {
+	receipt := &filePasteReceipt{accepted: make(chan bool, 1)}
+	offer, err := h.offerLocalFiles(paths, receipt)
+	defer func() {
+		h.mu.Lock()
+		if h.pasteReceipt == receipt {
+			h.pasteReceipt = nil
+		}
+		h.mu.Unlock()
+	}()
+	if err != nil {
+		return offer, err
+	}
+	select {
+	case <-ctx.Done():
+		return offer, ctx.Err()
+	case ok := <-receipt.accepted:
+		if !ok {
+			return offer, errors.New("remote clipboard rejected or replaced the file list")
+		}
+	}
+	// 不在等待网络回执期间占用发送锁；投递按键时阻止其他本地格式插队。
+	h.offerMu.Lock()
+	defer h.offerMu.Unlock()
+	h.mu.Lock()
+	current := h.enabled && h.files != nil && h.localOfferSeq == receipt.seq && h.downloadGeneration == receipt.remoteGeneration
+	h.mu.Unlock()
+	if !current {
+		return offer, errors.New("clipboard changed before the files could be pasted")
+	}
+	if err := ctx.Err(); err != nil {
+		return offer, err
+	}
+	return offer, paste()
+}
+
+// offerLocalFiles 构建并发布共享文件快照，可关联主动粘贴等待的远端回执。
+func (h *Handler) offerLocalFiles(paths []string, receipt *filePasteReceipt) (Offer, error) {
 	h.mu.Lock()
 	enabled, ready, caps := h.enabled, h.ready, h.serverCaps
 	h.mu.Unlock()
@@ -416,6 +468,10 @@ func (h *Handler) SetLocalFiles(paths []string) (Offer, error) {
 	h.dropFilesLocked()
 	h.files = snapshot
 	pdu := h.encodeFormatListLocked(h.advertisedFormatsLocked())
+	if receipt != nil {
+		receipt.seq, receipt.remoteGeneration = h.localOfferSeq, h.downloadGeneration
+		h.pasteReceipt = receipt
+	}
 	h.mu.Unlock()
 	return offer, h.sendFn(pdu)
 }
@@ -431,6 +487,11 @@ func (h *Handler) FileClipboardInForce() bool {
 // dropFilesLocked forgets the copied files. A list the server still holds locked
 // stays until its Unlock.
 func (h *Handler) dropFilesLocked() {
+	// 本地复制了其他内容或停用共享时，解除旧分发对回执的等待。
+	if receipt := h.pasteReceipt; receipt != nil {
+		receipt.accepted <- false
+		h.pasteReceipt = nil
+	}
 	h.files = nil
 }
 

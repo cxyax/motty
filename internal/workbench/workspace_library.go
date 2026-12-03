@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
 )
@@ -41,6 +42,69 @@ const (
 	workspaceLibraryScrollbarReserve = float32(10)
 )
 
+// workspaceFilter 表示模板目录的可见范围，零值同时展示两种工作区。
+type workspaceFilter uint8
+
+const (
+	workspaceFilterAll workspaceFilter = iota
+	workspaceFilterSSH
+	workspaceFilterRDP
+)
+
+var workspaceFilterHits = tree.Sub(workspaceHits, tree.Name("protocol-filter"))
+var workspaceFilterPill = tree.ID(workspaceHits, "protocol-indicator")
+
+// matches 判断模板是否属于当前目录分类，旧模板的空协议仍代表 SSH。
+func (filter workspaceFilter) matches(mode workspaceMode) bool {
+	// “全部”只影响目录，不会作为协议写入工作区模板。
+	return filter == workspaceFilterAll || filter == workspaceFilterSSH && mode == workspaceSSH || filter == workspaceFilterRDP && mode == workspaceRDP
+}
+
+// revealWorkspaceMode 让新保存或从其他入口选中的模板在目录内可见。
+func (state *State) revealWorkspaceMode(mode workspaceMode) {
+	if !state.workspaceLibraryFilter.matches(mode) {
+		// 从限定分类切换到另一协议时，定位到对应分类；全部视图已经包含目标。
+		state.workspaceLibraryFilter = workspaceFilterSSH
+		if mode == workspaceRDP {
+			state.workspaceLibraryFilter = workspaceFilterRDP
+		}
+	}
+}
+
+// workspaceFilterOptions 为分段按钮、键盘导航提供相同的顺序、名称和命中标识。
+func (state *State) workspaceFilterOptions() [3]components.SegmentOption {
+	// 三个选项共用一条轨道，切换语言后取当前界面文案。
+	return [...]components.SegmentOption{
+		{ID: workspaceFilterHits.At(int(workspaceFilterAll)), Label: state.messages.HostFilterAll},
+		{ID: workspaceFilterHits.At(int(workspaceFilterSSH)), Label: state.messages.WorkspaceSSHMode},
+		{ID: workspaceFilterHits.At(int(workspaceFilterRDP)), Label: state.messages.WorkspaceRDPMode},
+	}
+}
+
+// setWorkspaceFilter 在切换工作区分类时清理旧列表上的操作及滚动位置。
+func (state *State) setWorkspaceFilter(filter workspaceFilter) {
+	if filter == state.workspaceLibraryFilter {
+		return
+	}
+	state.workspaceLibraryFilter = filter
+	// 清除依赖旧行序号的拖动、菜单和编辑器，重新定位到可见模板。
+	state.workspaceCommandEdit = workspaceCommandInline{}
+	state.workspaceCardDrag = workspaceCardDrag{}
+	state.workspaceTemplateMenu = workspaceTemplateMenu{}
+	state.workspaceLibraryScroll, state.workspaceLibraryPointerID = 0, ""
+	state.selectedWorkspaceTemplateID = ""
+	state.save()
+}
+
+// declareWorkspaceFilter 在一条分段轨道上滑动选中底色，文字与键盘命中区保持固定。
+func (state *State) declareWorkspaceFilter(c ui.C, available float32) {
+	options := state.workspaceFilterOptions()
+	width := min(available, components.SegmentedControlWidth(c.Canvas(), state.Theme(), options[:]))
+	state.declareCatalogSegments(c, width, options[:], int(state.workspaceLibraryFilter), workspaceFilterPill, func(index int) {
+		state.setWorkspaceFilter(workspaceFilter(index))
+	}).MarginSides(0, 0, 12, 0)
+}
+
 // clickWorkspaceLibrary expands a template, opens its action, or creates a new
 // workspace.
 // It reports whether id belonged to the library.
@@ -59,7 +123,13 @@ func (state *State) clickWorkspaceLibrary(id gfx.ID) bool {
 	case id.Scope() == hitWorkspaceTemplateMore:
 		state.clickWorkspaceTemplateManagement(id)
 	case id == hitWorkspaceNew:
-		state.openWorkspaceDraft(workspaceDraftTemporary)
+		state.chooseWorkspaceDraftKind()
+	case id == hitWorkspaceHistoryLibrary:
+		state.openWorkspaceHistory()
+	case id.Scope() == workspaceFilterHits:
+		if index, ok := id.In(workspaceFilterHits); ok && index < len(state.workspaceFilterOptions()) {
+			state.setWorkspaceFilter(workspaceFilter(index))
+		}
 	case id.Scope() == hitWorkspaceTemplateRowList:
 		index, ok := id.In(hitWorkspaceTemplateRowList)
 		if ok && index >= 0 && index < len(state.templates) {
@@ -107,6 +177,13 @@ func (state *State) workspaceLibraryPointer(event gfx.PointerEvent) (gfx.EventRe
 // the library is showing. The library owns Enter only when no other editor or
 // popup has already claimed it.
 func (state *State) workspaceLibraryKey(event gfx.KeyEvent) (gfx.EventResult, bool) {
+	if state.activeSection == sectionWorkspaces && state.modal == modalNone && !event.Release && event.Modifiers == 0 && event.Target.Scope() == workspaceFilterHits {
+		options := state.workspaceFilterOptions()
+		if next, ok := components.SegmentedControlKeyDown(event.Target, options[:], components.DirectionLTR, event.Key); ok {
+			state.clickWorkspaceLibrary(next)
+			return gfx.EventResult{Handled: true, Repaint: true, Focus: next, FocusVisible: true}, true
+		}
+	}
 	if state.activeSection != sectionWorkspaces || state.modal != modalNone || event.Release ||
 		event.Key != gfx.KeyEnter || event.Repeat || event.Modifiers != 0 {
 		return gfx.EventResult{}, false
@@ -133,12 +210,16 @@ func (state *State) workspaceLibraryKey(event gfx.KeyEvent) (gfx.EventResult, bo
 // same launch planner as every other workspace. A partial launch proceeds and
 // reports the references it skipped; an empty one changes no tab or session.
 func (state *State) applySelectedWorkspaceTemplate() {
+	// 托盘和连接选择器可直接点选另一模式下的模板，始终以点选的模板为准。
+	if template, _, ok := state.workspaceTemplateByID(state.selectedWorkspaceTemplateID); ok {
+		state.revealWorkspaceMode(template.Mode)
+	}
 	index := state.selectedWorkspaceTemplateIndex()
 	if index < 0 {
 		return
 	}
 	template := state.templates[index]
-	plan, err := PlanWorkspaceLaunch(state.workspaceLaunchCatalog(template.HostIDs), template.HostIDs, template.Layout)
+	plan, err := PlanWorkspaceLaunch(template.Mode.catalog(state.workspaceLaunchCatalog(template.HostIDs)), template.HostIDs, template.Layout)
 	if err != nil {
 		detail := state.messages.WorkspaceTemplateApplyFailed
 		if err == ErrWorkspaceLaunchEmpty && len(plan.Missing) > 0 {
@@ -151,6 +232,7 @@ func (state *State) applySelectedWorkspaceTemplate() {
 	plan = orderedWorkspaceLaunch(plan, template.HostIDs)
 	workspaceID, _, err := state.launchWorkspaceWithIdentity(plan, template.Name, workspaceLaunchIdentity{
 		managedLayout: template.Layout,
+		templateKey: template.ID,
 	})
 	if err != nil {
 		state.showActionWarning(template.Name, state.messages.WorkspaceTemplateApplyFailed)
@@ -167,19 +249,24 @@ func (state *State) applySelectedWorkspaceTemplate() {
 // or change. The library defaults to its first row without persisting that
 // choice.
 func (state *State) selectedWorkspaceTemplateIndex() int {
-	if len(state.templates) == 0 {
-		state.selectedWorkspaceTemplateID = ""
-		state.workspaceLibraryExpanded = false
-		return -1
-	}
-	for index := range state.templates {
-		if state.templates[index].ID == state.selectedWorkspaceTemplateID {
-			return index
+	first := -1
+	for i, template := range state.templates {
+		if !state.workspaceLibraryFilter.matches(template.Mode) {
+			continue
+		}
+		if first < 0 {
+			first = i
+		}
+		if template.ID == state.selectedWorkspaceTemplateID {
+			return i
 		}
 	}
-	state.selectedWorkspaceTemplateID = state.templates[0].ID
-	state.workspaceLibraryExpanded = true
-	return 0
+	state.selectedWorkspaceTemplateID = ""
+	state.workspaceLibraryExpanded = first >= 0
+	if first >= 0 {
+		state.selectedWorkspaceTemplateID = state.templates[first].ID
+	}
+	return first
 }
 
 func (state *State) expandedWorkspaceTemplateIndex() int {
@@ -221,6 +308,7 @@ func (state *State) declareWorkspaceLibrary(c ui.C) {
 		if bounds.Width < 520 {
 			ui.Text(c, m.WorkspaceLibraryTitle).FontSize(20).Weight(gfx.WeightSemibold).Color(pal.text).LineHeight(28).Ellipsis()
 			ui.Row(c).Gap(8).MarginSides(12, 0, 20, 0).Children(func() {
+				state.declareIconButton(c, hitWorkspaceHistoryLibrary, iconHistory, m.OverviewHistory, false, iconButtonQuiet).Size(toolbarHeight, toolbarHeight)
 				view.create = state.declareButtonSized(c, hitWorkspaceNew, m.WorkspaceNew, newIcon, false, false, true, toolbarFont, bounds.Width < 520).Size(newWidth, toolbarHeight)
 			})
 		} else {
@@ -229,10 +317,12 @@ func (state *State) declareWorkspaceLibrary(c ui.C) {
 					ui.Text(c, m.WorkspaceLibraryTitle).FontSize(20).Weight(gfx.WeightSemibold).Color(pal.text).LineHeight(28).Ellipsis()
 					ui.Paragraph(c, m.WorkspaceLibraryDescription, 2).FontSize(12).LineHeight(19).Color(pal.muted)
 				})
+				state.declareIconButton(c, hitWorkspaceHistoryLibrary, iconHistory, m.OverviewHistory, false, iconButtonQuiet).Size(toolbarHeight, toolbarHeight)
 				view.create = state.declareButtonSized(c, hitWorkspaceNew, m.WorkspaceNew, newIcon, false, false, true, toolbarFont, bounds.Width < 520).Size(newWidth, toolbarHeight)
 			})
 		}
-		if len(state.templates) == 0 {
+		state.declareWorkspaceFilter(c, bounds.Width-2*padding)
+		if state.selectedWorkspaceTemplateIndex() < 0 {
 			view.empty = state.reserveEmptyPage(c, bounds, m.WorkspaceLibraryEmpty, m.WorkspaceLibraryEmptySub, m.WorkspaceNew, hitWorkspaceNew, iconColumns2, true)
 			if view.emptyDraw == nil {
 				view.emptyDraw = func(d *ui.DrawContext) { state.drawReservedEmptyPage(d.Canvas, view.empty, iconColumns2) }
@@ -242,7 +332,7 @@ func (state *State) declareWorkspaceLibrary(c ui.C) {
 		}
 		ui.Divider(c).Background(pal.line)
 	})
-	if len(state.templates) == 0 {
+	if state.selectedWorkspaceTemplateIndex() < 0 {
 		body.Clip().DrawOver(view.emptyDraw)
 	}
 }
@@ -326,7 +416,8 @@ func (state *State) declareWorkspaceInlineEditor(c ui.C, contentWidth float32, r
 	templateIndex := slices.IndexFunc(state.templates, func(template WorkspaceTemplate) bool {
 		return template.ID == edit.template
 	})
-	if templateIndex < 0 || templateIndex >= len(rows) || !rows[templateIndex].expanded {
+	visibleIndex := slices.IndexFunc(rows, func(row workspaceLibraryRow) bool { return row.index == templateIndex && row.expanded })
+	if visibleIndex < 0 {
 		return
 	}
 	template := state.templates[templateIndex]
@@ -335,7 +426,7 @@ func (state *State) declareWorkspaceInlineEditor(c ui.C, contentWidth float32, r
 	if hostIndex < 0 || hostIndex >= len(cells) {
 		return
 	}
-	row := rows[templateIndex].bounds
+	row := rows[visibleIndex].bounds
 	bounds := gfx.Rect{Width: contentWidth, Height: row.Height, Y: row.Y}
 	panel := gfx.Rect{X: bounds.X + 12, Y: bounds.Y + workspaceLibraryHeaderHeight, Width: max(0, bounds.Width-24)}
 	content := gfx.Rect{X: panel.X, Y: panel.Y + workspaceLibraryLayoutHeight(bounds.Width), Width: panel.Width, Height: workspaceTemplateCardHeight(template)}
@@ -392,7 +483,10 @@ func (state *State) workspaceLibraryRowLayout(width float32, expandedIndex int) 
 	rows := make([]workspaceLibraryRow, 0, len(state.templates))
 	y := float32(0)
 	for index := range state.templates {
-		if index > 0 {
+		if !state.workspaceLibraryFilter.matches(state.templates[index].Mode) {
+			continue
+		}
+		if len(rows) > 0 {
 			y += workspaceLibraryRowGap
 		}
 		expanded := index == expandedIndex

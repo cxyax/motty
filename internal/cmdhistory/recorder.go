@@ -157,6 +157,12 @@ func (r *Recorder) begin(screen Screen, now time.Duration) {
 	r.armed = true
 }
 
+// ConfirmedSubmission 在回车提交前校验当前行的回显和凭据特征，重复命令也可作为独立投递记录。
+func (r *Recorder) ConfirmedSubmission(screen Screen) (string, bool) {
+	// 复用命令历史的完整验证，且不消耗当前行、改变下一次 Typed 的结果。
+	return r.finish(screen)
+}
+
 // finish decides on the line the Enter key ends.
 func (r *Recorder) finish(screen Screen) (string, bool) {
 	if !r.armed || r.skip || r.multi || screen.Alt() || screen.Scrolled() {

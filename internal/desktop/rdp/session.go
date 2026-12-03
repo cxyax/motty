@@ -1,6 +1,3 @@
-// Package rdp implements desktop.Session over the RDP client of package
-// rdpcore (a trimmed copy of an MIT-licensed library, see
-// docs/remote-desktop.md).
 package rdp
 
 import (
@@ -647,6 +644,16 @@ func (session *Session) SetActive(active bool) {
 	_ = session.client.SetOutputSuppressed(!active)
 }
 
+// RefreshFrame 要求 Windows 服务器重绘当前桌面的全部像素。
+func (session *Session) RefreshFrame() error {
+	// 协议矩形使用远端分辨率，独立于缩略图显示尺寸。
+	width, height := session.Size()
+	if width <= 0 || height <= 0 {
+		return nil
+	}
+	return session.client.RefreshRect(0, 0, width, height)
+}
+
 func (session *Session) RemoteClipboard() (string, bool) {
 	session.mu.Lock()
 	defer session.mu.Unlock()
@@ -775,6 +782,26 @@ func (session *Session) SetClipboardFiles(paths []string) (desktop.FileOffer, er
 	offer, err := session.client.SetClipboardFiles(paths)
 	result := desktop.FileOffer{Files: offer.Files, Folders: offer.Folders, Bytes: offer.Bytes, Skipped: offer.Skipped, FirstSkipped: offer.FirstSkipped}
 	return result, translateClipboardError(err)
+}
+
+// PasteClipboardFiles 在同一台远端接受本次文件列表后发送 Ctrl+V，请求前台文件夹接收文件。
+func (session *Session) PasteClipboardFiles(ctx context.Context, paths []string) (desktop.FileOffer, error) {
+	if !session.opts.Clipboard {
+		return desktop.FileOffer{}, desktop.ErrClipboardOff
+	}
+	offer, err := session.client.PasteClipboardFiles(ctx, paths, func() error {
+		// 已按下的修饰键与字符键都必须释放，即使中间写入失败。
+		if err := session.SendKey(desktop.KeyEvent{Key: desktop.KeyControl, Down: true}); err != nil {
+			return err
+		}
+		var releaseV error
+		press := session.SendKey(desktop.KeyEvent{Rune: 'v', Down: true})
+		if press == nil {
+			releaseV = session.SendKey(desktop.KeyEvent{Rune: 'v'})
+		}
+		return errors.Join(press, releaseV, session.SendKey(desktop.KeyEvent{Key: desktop.KeyControl}))
+	})
+	return desktop.FileOffer{Files: offer.Files, Folders: offer.Folders, Bytes: offer.Bytes, Skipped: offer.Skipped, FirstSkipped: offer.FirstSkipped}, translateClipboardError(err)
 }
 
 func translateClipboardError(err error) error {

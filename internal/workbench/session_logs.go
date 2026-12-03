@@ -253,6 +253,14 @@ func (state *State) submitSessionLog(operation sessionlog.Operation) {
 // it asks for is a repaint of its own: without it a visible page would keep
 // showing the old row until some other event happened to wake the window.
 func (state *State) sessionLogWriteSettled(operation sessionlog.Operation, err error) {
+	if operation.Kind == sessionlog.OpWorkspace {
+		// 工作区写入独立反馈，避免每次广播都重新查询会话生命周期列表。
+		if err != nil {
+			state.reportSessionLogProblem("workspace write", err)
+			state.showActionWarning(state.messages.OverviewHistory, state.messages.SessionLogs.WriteFailed)
+		}
+		return
+	}
 	view := &state.sessionLogs.view
 	if operation.Kind == sessionlog.OpSetFavorite && view.favoritePending == operation.ID {
 		view.favoritePending = ""

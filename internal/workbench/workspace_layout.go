@@ -175,7 +175,7 @@ func (state *State) updateCachedPaneSubtree(layout *layoutcore.Layout, nodeID la
 
 // ActivatePane makes the pane containing session the workspace target.
 func (state *State) ActivatePane(session uint32) bool {
-	workspaceID, paneID, ok := state.deck.PaneForSession(layoutcore.SessionID(session))
+	workspaceID, paneID, ok := state.visibleDesktopPane(session)
 	if !ok || !state.activatePane(workspaceID, paneID) {
 		return false
 	}
@@ -246,6 +246,11 @@ func (state *State) activatePane(workspaceID layoutcore.WorkspaceID, paneID layo
 }
 
 func (state *State) activateWorkspace(id layoutcore.WorkspaceID) bool {
+	if state.deck.ActiveWorkspace() != id {
+		state.releaseControlInput(state.deck.ActiveWorkspace())
+		state.desktopOverview.clickWorkspace = 0
+		state.desktopOverview.selection = overviewSelection{}
+	}
 	if !state.deck.ActivateWorkspace(id) {
 		return false
 	}
@@ -315,7 +320,7 @@ func (state *State) syncActiveSession() {
 		return
 	}
 	previous := state.activeSessionID
-	state.activeSessionID = uint32(pane.SessionID)
+	state.activeSessionID = state.displayedSessionID(workspaceID, pane.SessionID)
 	state.ensureContextSFTP()
 	if previous != state.activeSessionID {
 		state.syncMux()
@@ -432,7 +437,8 @@ func (state *State) ensureWorkspaceDeck() {
 		_ = state.deck.Bind(workspaceID, paneID, sessionID)
 	}
 	if wantedSession != 0 {
-		if workspaceID, paneID, ok := state.deck.PaneForSession(layoutcore.SessionID(wantedSession)); ok {
+		// 控制标签与总览共用连接，刷新布局时应保留当前正在显示它的窗格。
+		if workspaceID, paneID, ok := state.visibleDesktopPane(wantedSession); ok {
 			state.deck.ActivatePane(workspaceID, paneID)
 		}
 	}
@@ -448,7 +454,7 @@ func (state *State) appendWorkspacePanes(dst []Pane, workspaceID layoutcore.Work
 		paneID := layoutcore.PaneID(node.Session)
 		pane, _ := state.deck.Pane(workspaceID, paneID)
 		return append(dst, Pane{
-			ID: paneID, SessionID: uint32(pane.SessionID), Bounds: bounds,
+			ID: paneID, SessionID: state.displayedSessionID(workspaceID, pane.SessionID), Bounds: bounds,
 			Active: paneID == state.deck.ActivePane(workspaceID),
 		})
 	}
@@ -485,6 +491,10 @@ func splitFractionBounds(bounds FractionBounds, axis layoutcore.Axis, ratio floa
 
 func (state *State) savedWorkspaceDeck() layoutcore.DeckDTO {
 	dto := state.deck.DTO()
+	// 控制标签仅用于当前登录。恢复窗口时，回到拥有该连接的总览。
+	if tab, ok := state.desktopControlTabs[dto.ActiveWorkspace]; ok {
+		dto.ActiveWorkspace, _, _ = state.deck.PaneForSession(layoutcore.SessionID(tab.source))
+	}
 	persistedIDs := make(map[uint32]layoutcore.SessionID, len(state.sessions))
 	for index := range state.sessions {
 		session := &state.sessions[index]

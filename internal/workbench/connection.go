@@ -676,6 +676,10 @@ const (
 	modalAppLock
 	modalRecordingPlayback
 	modalCopyCredentialConfirm
+	// modalDesktopBroadcast 使远程桌面广播只能由显式操作触发。
+	modalDesktopBroadcast
+	// modalWorkspaceHistory 集中显示工作区各主机的操作投递结果。
+	modalWorkspaceHistory
 )
 
 // tone colors a session's headline.
@@ -1678,6 +1682,10 @@ func (state *State) closeModal() {
 	}
 	if state.modal == modalWorkspaceDraft {
 		state.workspaceDraft.reset()
+	}
+	if state.modal == modalDesktopBroadcast {
+		state.resetDesktopBroadcast()
+		state.pendingFocus = hitWorkspaceHeaderBroadcast
 	}
 	if state.modal == modalWorkspaceSave {
 		state.workspaceSave = workspaceSave{}

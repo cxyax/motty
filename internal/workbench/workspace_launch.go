@@ -13,6 +13,8 @@ var ErrWorkspaceLaunchSave = errors.New("workbench: could not save workspace lau
 // workspaceLaunchIdentity is the metadata saved atomically with a new
 // workspace. Zero fields mean an ordinary tab with no saved template identity.
 type workspaceLaunchIdentity struct {
+	// templateKey 在恢复或跨窗口移动时关联同一模板的历史。
+	templateKey string
 	managedLayout   layoutcore.LayoutSpec
 	temporary       bool
 	temporaryLayout layoutcore.LayoutSpec
@@ -85,6 +87,7 @@ func (state *State) launchWorkspaceWithIdentity(
 	state.clearBroadcast()
 	if identity.managedLayout.Kind != 0 {
 		state.managedWorkspaceLayouts[workspaceID] = identity.managedLayout
+		state.bindWorkspaceHistory(workspaceID, identity.templateKey)
 	}
 	if identity.temporary {
 		layout := identity.temporaryLayout
@@ -168,6 +171,7 @@ func (state *State) rollbackWorkspaceLaunch(
 	_, _ = state.deck.RemoveWorkspace(workspaceID, nil)
 	delete(state.temporaryWorkspaceLayouts, workspaceID)
 	delete(state.managedWorkspaceLayouts, workspaceID)
+	delete(state.workspaceAudit.keys, workspaceID)
 	state.restoreBroadcast(previousBroadcast)
 	if previousWorkspace != 0 {
 		state.deck.ActivateWorkspace(previousWorkspace)

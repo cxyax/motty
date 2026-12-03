@@ -37,6 +37,36 @@ func TestBindWorkspaceSessionCreatesAndBindsWithoutDialing(t *testing.T) {
 	}
 }
 
+// TestRDPPreviewDoubleClickKeepsControlTab 验证双击和重新打开同一桌面后，布局刷新仍在独立控制标签显示完整窗格。
+func TestRDPPreviewDoubleClickKeepsControlTab(t *testing.T) {
+	_, options := newWorld(t)
+	options.Invalidate = func() {}
+	state := newTestState(t, options)
+	overview, panes := createEmptyWorkspace(t, state, 2)
+	state.managedWorkspaceLayouts[overview] = layoutcore.GridSpec(2)
+	host := Host{Label: "Desktop", Address: "desktop.example.com", Protocol: protocolRDP, Port: 3389}
+	session := state.bindWorkspaceSession(overview, panes[0], host, state.sessionAddress(host))
+	if session == nil {
+		t.Fatal("could not bind desktop")
+	}
+
+	// 渲染窗格会重新同步活动会话，检查首次创建和再次进入已有控制标签。
+	var control layoutcore.WorkspaceID
+	for attempt := 0; attempt < 2; attempt++ {
+		state.activateWorkspace(overview)
+		state.finishOverviewSelection(overviewSelection{workspace: overview, source: session.ID}, true)
+		visible := state.Panes(nil)
+		active := state.deck.ActiveWorkspace()
+		if active == overview || state.rdpPreviewVisible() || attempt > 0 && active != control {
+			t.Fatalf("attempt %d: active tab %d, overview %d, previous control %d", attempt, active, overview, control)
+		}
+		if len(visible) != 1 || visible[0].SessionID != session.ID || visible[0].Bounds != (FractionBounds{Width: 1, Height: 1}) || state.paneInSplit(session.ID) {
+			t.Fatalf("expected a full control pane for desktop %d, got %+v", session.ID, visible)
+		}
+		control = active
+	}
+}
+
 func TestBindWorkspaceSessionRejectsAnOccupiedPane(t *testing.T) {
 	_, options := newWorld(t)
 	state := newTestState(t, options)

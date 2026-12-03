@@ -141,6 +141,9 @@ func (state *State) openSelectedHostsWorkspace() {
 		return
 	}
 	state.openWorkspaceDraft(workspaceDraftTemporary)
+	if state.selectedDesktopHosts() {
+		state.workspaceDraft.kind = workspaceRDP
+	}
 	for _, id := range state.hostSelections {
 		if host, ok := state.hostByID(id); ok {
 			state.workspaceDraft.selected[host.CatalogID] = true
@@ -152,6 +155,9 @@ func (state *State) openSelectedHostsWorkspace() {
 func (state *State) selectedHostsWorkspaceEligible() bool {
 	if len(state.hostSelections) == 0 || len(state.hostSelections) > layoutcore.MaxPanes {
 		return false
+	}
+	if state.selectedDesktopHosts() {
+		return true
 	}
 	for _, id := range state.hostSelections {
 		host, ok := state.hostByID(id)

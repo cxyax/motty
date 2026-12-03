@@ -40,6 +40,11 @@ func (state *State) workspaceConnectionState(workspaceID layoutcore.WorkspaceID)
 			result.Failed++
 			continue
 		}
+		// 桌面以实际画面会话判断在线，终端广播继续使用原有 shell 就绪判定。
+		if session.desk != nil && !session.desk.ended && session.phase == sshconn.PhaseConnected {
+			result.Connected++
+			continue
+		}
 		switch workspaceSessionState(session) {
 		case workspacePanePending:
 			result.Pending++

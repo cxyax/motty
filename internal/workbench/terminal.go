@@ -909,6 +909,11 @@ func (t *terminal) sendInput(p []byte, drain, typing bool) bool {
 }
 
 func (t *terminal) sendLogicalInput(p, logical []byte, drain, typing, unknown bool) bool {
+	return t.sendLogicalInputWithReceipt(p, logical, drain, typing, unknown, nil)
+}
+
+// sendLogicalInputWithReceipt 为工作区广播提供已验证的提交回执，普通输入沿用同一发送过程。
+func (t *terminal) sendLogicalInputWithReceipt(p, logical []byte, drain, typing, unknown bool, receipt func(string, bool)) bool {
 	// Any other input takes the terminal back from a line-by-line paste: the
 	// remaining lines would otherwise be interleaved with what the user is
 	// typing. The queue's own writes pass through writing.
@@ -937,24 +942,32 @@ func (t *terminal) sendLogicalInput(p, logical []byte, drain, typing, unknown bo
 	} else if len(logical) > 0 {
 		t.autofill.Typed(logical)
 	}
-	feed := t.historyOn != nil && t.historyOn()
+	feed := receipt != nil || t.historyOn != nil && t.historyOn()
 	if !feed && t.completionFeed != nil {
 		feed = t.completionFeed()
 	}
 	if feed {
 		t.recorder.SetPromptOwned(t.inputGuard.active)
 	}
+	var submitted string
 	if feed && unknown {
 		t.recorder.UnknownInput(cmdhistory.TermScreen{Term: t.screen}, t.recordingNow())
 	} else if feed && len(logical) > 0 {
 		if drain && t.takeOutput != nil && bytes.ContainsAny(logical, "\r\n") {
 			t.takeOutput()
 		}
+		// 只认独立回车触发的已回显命令，粘贴正文及无回显密码都不生成历史。
+		if receipt != nil && (bytes.Equal(logical, []byte{'\r'}) || bytes.Equal(logical, []byte{'\n'}) || bytes.Equal(logical, []byte{'\r', '\n'})) {
+			submitted, _ = t.recorder.ConfirmedSubmission(cmdhistory.TermScreen{Term: t.screen})
+		}
 		if command, ok := t.recorder.Typed(logical, cmdhistory.TermScreen{Term: t.screen}, t.recordingNow()); ok && t.onCommand != nil {
 			t.onCommand(command)
 		}
 	}
 	accepted := t.writeShellInput(p)
+	if submitted != "" {
+		receipt(submitted, accepted)
+	}
 	if accepted {
 		t.observePredictionInput()
 		t.inputSent = true

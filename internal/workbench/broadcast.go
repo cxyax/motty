@@ -51,7 +51,7 @@ const broadcastPaneLimit = 16
 // typed sends what the user typed to a session's shell and, when its tab is
 // broadcasting, to the shells of the other panes of the tab.
 func (state *State) typed(session *Session, input []byte) bool {
-	accepted := session.term.send(input)
+	accepted := state.sendWorkspaceKeys(session, input, input, true, false)
 	if accepted && state.broadcastOn() {
 		state.broadcastInput(session.ID, input, input, true, false)
 	}
@@ -62,7 +62,7 @@ func (state *State) typed(session *Session, input []byte) bool {
 // bare modifier or a release. The panes of a broadcasting tab need the same
 // state, but their selection and view stay where the user put them.
 func (state *State) typedKeyState(session *Session, input []byte) bool {
-	accepted := session.term.sendKeyState(input)
+	accepted := state.sendWorkspaceKeys(session, input, input, false, false)
 	if accepted && state.broadcastOn() {
 		state.broadcastInput(session.ID, input, input, false, false)
 	}
@@ -70,11 +70,8 @@ func (state *State) typedKeyState(session *Session, input []byte) bool {
 }
 
 func (state *State) typedWin32Key(session *Session, input, logical []byte, typing bool) bool {
-	if session.term.transferHoldsInput {
-		return false
-	}
 	unknown := typing && len(logical) == 0
-	accepted := session.term.sendLogicalInput(input, logical, true, typing, unknown)
+	accepted := state.sendWorkspaceKeys(session, input, logical, typing, unknown)
 	if accepted && state.broadcastOn() {
 		state.broadcastInput(session.ID, input, logical, typing, unknown)
 	}
@@ -101,9 +98,7 @@ func (state *State) broadcastInput(source uint32, input, logical []byte, typing,
 			if peer.ID == source || !state.sessionInTab(peer.ID) || workspaceSessionState(peer) != workspacePaneConnected {
 				continue
 			}
-			if !peer.term.transferHoldsInput {
-				peer.term.sendLogicalInput(input, logical, true, typing, unknown)
-			}
+			state.sendWorkspaceKeys(peer, input, logical, typing, unknown)
 		}
 		return
 	}
@@ -116,9 +111,7 @@ func (state *State) broadcastInput(source uint32, input, logical []byte, typing,
 			continue
 		}
 		if peer, ok := state.sessionByIDPointer(uint32(pane.SessionID)); ok && workspaceSessionState(peer) == workspacePaneConnected {
-			if !peer.term.transferHoldsInput {
-				peer.term.sendLogicalInput(input, logical, true, typing, unknown)
-			}
+			state.sendWorkspaceKeys(peer, input, logical, typing, unknown)
 		}
 	}
 }
@@ -208,6 +201,9 @@ func (state *State) broadcastCount(tabs []layoutcore.WorkspaceID) (connected, pe
 // toggleBroadcast starts or stops broadcasting in the active tab. A tab with one
 // pane has nothing to broadcast to.
 func (state *State) toggleBroadcast() {
+	if state.openDesktopBroadcast() {
+		return
+	}
 	m := state.messages.Tools
 	workspaceID := state.deck.ActiveWorkspace()
 	if state.broadcastAll || (workspaceID != 0 && state.broadcast == workspaceID) {
@@ -234,6 +230,9 @@ func (state *State) toggleBroadcast() {
 
 // toggleBroadcastAll starts or stops broadcasting to every tab of the window.
 func (state *State) toggleBroadcastAll() {
+	if state.openDesktopBroadcast() {
+		return
+	}
 	m := state.messages.Tools
 	if state.broadcastAll || state.broadcast != 0 {
 		state.clearBroadcast()
@@ -261,6 +260,9 @@ func (state *State) broadcastAvailable() (tab, all bool) {
 }
 
 func (state *State) openBroadcastMenu() {
+	if state.openDesktopBroadcast() {
+		return
+	}
 	if state.modal != modalNone {
 		return
 	}

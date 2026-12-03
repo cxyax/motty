@@ -19,7 +19,6 @@ import (
 	"motty/internal/memlimit"
 	"motty/internal/sessionlog"
 	"motty/internal/sshconn"
-	layoutcore "motty/internal/workspace"
 )
 
 // The tab of a remote desktop (VNC today; see docs/remote-desktop.md): the
@@ -65,9 +64,17 @@ const (
 var desktopEscapeKeys = strings.Split(desktopEscapeChord, "+")
 
 type desktopView struct {
-	session   desktop.Session
-	surface   gfx.Surface
-	clipboard bool
+	// overviewShellID 标识本连接通过工作区启动的命令行，供关闭操作精确匹配。
+	overviewShellID string
+	// overviewTarget 只勾选本次连接，断线重连后的新桌面须重新选择。
+	overviewTarget bool
+	// overviewPicture 记录等比缩放后可接收同步单击的画面范围。
+	overviewPicture gfx.Rect
+	// overviewCard 是当前总览中整张卡片的窗口坐标，供矩形选区相交判断。
+	overviewCard gfx.Rect
+	session         desktop.Session
+	surface         gfx.Surface
+	clipboard       bool
 	// fit scales the picture to the pane; off shows it at its own size, panning
 	// with the pointer when it is larger than the pane.
 	fit bool
@@ -78,6 +85,8 @@ type desktopView struct {
 	active   bool
 	pointer  gfx.Point // the pointer in page coordinates, last seen over the picture
 	buttons  desktop.Buttons
+	// remotePointerX 和 remotePointerY 保留最后发往远端的像素坐标，控制页转为预览时在原位释放按钮。
+	remotePointerX, remotePointerY int
 	// held is the keys pressed on the remote side and not yet released, so a
 	// release is sent only for a press that was.
 	held  []heldKey
@@ -634,7 +643,7 @@ func (state *State) desktopVisible(session *Session) bool {
 	if fullscreen := state.fullscreenDesktop(); fullscreen != nil {
 		return fullscreen.ID == session.ID
 	}
-	owner, _, ok := state.deck.PaneForSession(layoutcore.SessionID(session.ID))
+	owner, _, ok := state.visibleDesktopPane(session.ID)
 	return ok && owner == state.deck.ActiveWorkspace()
 }
 
@@ -646,6 +655,13 @@ func (state *State) pumpDesktop(session *Session) {
 		return
 	}
 	view.present()
+	if (len(view.held) > 0 || view.buttons != 0) && state.rdpPreviewVisible() {
+		// 切回总览的连接仍然接收画面，只解除从控制页遗留的按键与拖动。
+		if view.buttons != 0 {
+			_ = view.session.SendPointer(view.remotePointerX, view.remotePointerY, 0)
+		}
+		view.releaseInput()
+	}
 	if visible := state.desktopVisible(session); visible != view.active {
 		view.active = visible
 		view.session.SetActive(visible)
@@ -694,7 +710,7 @@ func (state *State) ClipboardChanged() {
 // session is in front.
 func (state *State) offerClipboard() {
 	if !state.clipboardDirty.Load() || state.activeSection != sectionTerminal ||
-		state.winChrome.minimized || (state.windowVisible != nil && !state.windowVisible()) {
+		state.winChrome.minimized || state.rdpPreviewVisible() || (state.windowVisible != nil && !state.windowVisible()) {
 		return
 	}
 	for index := range state.sessions {
@@ -1004,7 +1020,7 @@ func (state *State) focusedDesktop(target gfx.ID) (*Session, *desktopView) {
 	if _, local, ok := state.decodePaneHit(target); ok {
 		target = local
 	}
-	if state.activeSection != sectionTerminal || state.modal != modalNone {
+	if state.activeSection != sectionTerminal || state.modal != modalNone || state.rdpPreviewVisible() {
 		return nil, nil
 	}
 	session := state.terminalSession(target)
@@ -1034,7 +1050,7 @@ func (state *State) toggleCapture(view *desktopView) {
 // window that is showing, with no dialog of Motty's over it.
 func (state *State) desktopHoldsTheKeyboard() bool {
 	if state.activeSection != sectionTerminal || state.modal != modalNone || state.winChrome.minimized ||
-		(state.windowVisible != nil && !state.windowVisible()) {
+		state.rdpPreviewVisible() || (state.windowVisible != nil && !state.windowVisible()) {
 		return false
 	}
 	session, ok := state.sessionByIDPointer(state.activeSessionID)
@@ -1122,6 +1138,10 @@ func (state *State) desktopShortcut(view *desktopView, event gfx.KeyEvent) gfx.E
 
 // desktopKey sends a raw key to the remote desktop.
 func (state *State) desktopKey(session *Session, event gfx.KeyEvent) gfx.EventResult {
+	// 模式切换时旧窗格仍可能收到键盘事件；总览中的按键属于本机界面。
+	if state.rdpPreviewVisible() {
+		return gfx.EventResult{}
+	}
 	view := session.desk
 	if isEscapeChord(event) {
 		return state.desktopShortcut(view, event)
@@ -1165,7 +1185,8 @@ func (state *State) desktopKey(session *Session, event gfx.KeyEvent) gfx.EventRe
 // desktopPointer sends the pointer to the remote desktop.
 func (state *State) desktopPointer(session *Session, event gfx.PointerEvent) gfx.EventResult {
 	view := session.desk
-	if view.ended {
+	// 预览的选择、双击及显式同步点击由总览独立路由。
+	if view.ended || state.rdpPreviewVisible() {
 		return gfx.EventResult{}
 	}
 	if event.Kind == gfx.PointerExit {
@@ -1194,12 +1215,16 @@ func (state *State) desktopPointer(session *Session, event gfx.PointerEvent) gfx
 	case gfx.PointerUp:
 		view.buttons &^= button
 	}
+	view.remotePointerX, view.remotePointerY = x, y
 	_ = view.session.SendPointer(x, y, view.buttons)
 	return gfx.EventResult{Handled: event.Kind != gfx.PointerMove, Repaint: panned && view.width > 0}
 }
 
 // desktopScroll turns scrolling into wheel notches.
 func (state *State) desktopScroll(session *Session, event gfx.ScrollEvent) gfx.EventResult {
+	if state.rdpPreviewVisible() {
+		return gfx.EventResult{}
+	}
 	view := session.desk
 	if view.ended {
 		return gfx.EventResult{Handled: true}
@@ -1227,6 +1252,9 @@ func (state *State) desktopScroll(session *Session, event gfx.ScrollEvent) gfx.E
 // windows appear in the picture — so the keys that switch and feed a method are
 // the remote's raw keys, the way the platform's own client behaves.
 func (state *State) desktopTextInput(session *Session) *app.TextInput {
+	if state.rdpPreviewVisible() {
+		return nil
+	}
 	view, t := session.desk, session.term
 	t.input.Bounds = gfx.Rect{X: view.pointer.X, Y: view.pointer.Y, Width: 2, Height: 18}
 	t.input.FontSize = 14
@@ -1245,6 +1273,10 @@ func (state *State) desktopTextInput(session *Session) *app.TextInput {
 }
 
 func (state *State) desktopText(sessionID uint32, event app.TextEvent) app.TextState {
+	// 原生输入回调可能晚于原控制标签失焦，需在真正投递前再次确认模式。
+	if state.rdpPreviewVisible() {
+		return app.TextState{}
+	}
 	session, ok := state.sessionByIDPointer(sessionID)
 	if !ok || session.desk == nil {
 		return app.TextState{}
@@ -1339,7 +1371,7 @@ func (state *State) clickDesktop(id gfx.ID) bool {
 		return false
 	}
 	session, ok := state.sessionByIDPointer(state.activeSessionID)
-	if !ok || session.desk == nil {
+	if !ok || session.desk == nil || state.rdpPreviewVisible() {
 		return true
 	}
 	view := session.desk
@@ -1752,6 +1784,9 @@ func (state *State) claimDesktopFocus(canvas *gfx.Canvas) {
 		return
 	}
 	state.desktopFocus = gfx.ID{}
+	if state.rdpPreviewVisible() {
+		return
+	}
 	if focused := canvas.Focused(); !focused.IsZero() && focused != claim {
 		for _, hit := range canvas.Hits() {
 			if hit.ID == focused && hit.Role == gfx.RoleTextField {
