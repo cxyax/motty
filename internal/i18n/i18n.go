@@ -62,6 +62,10 @@ type Messages struct {
 	WorkspaceSSHMode string
 	// WorkspaceRDPMode 标识使用远程桌面连接的工作区模式。
 	WorkspaceRDPMode string
+	// PairConnectionFields 供用户切换至分项填写的 SFTP 表单。
+	PairConnectionFields string
+	// PairDisconnectBusy 说明暂时占用文件连接的任务或文档。
+	PairDisconnectBusy string
 	// OverviewClicks 启用在所选实时桌面间同步单击。
 	OverviewClicks string
 	// OverviewPreviewHint 说明预览选择与进入远端的手势。
@@ -120,10 +124,16 @@ type Messages struct {
 	OverviewRun string
 	// OverviewSent 显示输入已送达的会话数量。
 	OverviewSent string
-	// PairConnectionFields 供用户切换至分项填写的 SFTP 表单。
-	PairConnectionFields string
-	// PairDisconnectBusy 说明暂时占用文件连接的任务或文档。
-	PairDisconnectBusy string
+	// VNCSSHPortFmt VNC 误连 SSH 时显示目标和端口建议。
+	VNCSSHPortFmt string
+	// CommandGuide 打开本地命令手册。
+	CommandGuide string
+	// GuideInsert 将示例填入终端。
+	GuideInsert string
+	// GuideCopy 复制命令示例。
+	GuideCopy string
+	// EnvironmentProbeMismatch 表示服务检测返回的内容不符合预期。
+	EnvironmentProbeMismatch string
 	// RemotePair 标识侧栏及传输中心中的双栏 SFTP 文件传输页。
 	RemotePair string
 	// PairQuickConnect 打开文件传输的快速连接栏。
@@ -176,16 +186,6 @@ type Messages struct {
 	PairCopyingFmt string
 	// PairCopyInside 解释无法将本机目录复制到自身或其后代目录的原因。
 	PairCopyInside string
-	// VNCSSHPortFmt VNC 误连 SSH 时显示目标和端口建议。
-	VNCSSHPortFmt string
-	// CommandGuide 打开本地命令手册。
-	CommandGuide string
-	// GuideInsert 将示例填入终端。
-	GuideInsert string
-	// GuideCopy 复制命令示例。
-	GuideCopy string
-	// EnvironmentProbeMismatch 表示服务检测返回的内容不符合预期。
-	EnvironmentProbeMismatch string
 	// ServiceEnvironment 选择独立数据环境。
 	ServiceEnvironment string
 	// EnvironmentLocal 进入默认数据范围。

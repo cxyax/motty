@@ -60,7 +60,8 @@ func (state *State) declareCommandPalette(c ui.C) {
 	// dialog by hand.
 	metricsNow := c.Theme().Metrics
 	padding := metricsNow.PadSurface + metricsNow.GapItem
-	contentWidth := max(min(float32(commandPaletteWidth), c.Bounds().Width-32), 0)
+	width := float32(commandPaletteWidth)
+	contentWidth := max(min(width, c.Bounds().Width-32), 0)
 	headerHeight := metricsNow.FontSizeM + 2 + 1
 	palette.bodyWidth = max(contentWidth-2*padding, 0)
 	palette.sortLeft = contentWidth - metricsNow.PadSurface - metricsNow.ControlHeight - commandPaletteSortWidth - commandPaletteSortGap - padding
@@ -73,7 +74,7 @@ func (state *State) declareCommandPalette(c ui.C) {
 	// controls, and the explicit layer keeps its paint above the assistant
 	// drawer's.
 	dialog := ui.Dialog(c, ui.DialogSpec{
-		Title: title, Width: commandPaletteWidth, Height: height, Layer: dialogLayer,
+		Title: title, Width: width, Height: height, Layer: dialogLayer,
 		Scope: dialogScope, DismissID: hitCommandPaletteDismiss, CloseID: hitCommandPaletteClose,
 		InitialFocusID: hitCommandPaletteSearch,
 	})
