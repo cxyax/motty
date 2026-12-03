@@ -1162,6 +1162,10 @@ func (state *State) apply(session *Session, status sshconn.Status) {
 	// The retry policy has run: the journal can now tell a transient close that
 	// will be retried from a final one.
 	state.journalConnectionOutcome(session, status)
+	// 借用终端传输的文件栏随 SSH 网络断开，独立拨号的文件栏由自己的连接报告结果。
+	if files := session.files; files != nil && files.dedicated == nil && (status.Phase == sshconn.PhaseClosed || status.Phase == sshconn.PhaseFailed) {
+		state.journalConnectionOutcome(files.journal, status)
+	}
 
 	switch status.Phase {
 	case sshconn.PhaseConnecting, sshconn.PhaseHostKeyPrompt:

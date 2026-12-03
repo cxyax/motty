@@ -35,6 +35,7 @@ var (
 	hitHosts                   = tree.ID(shellHits, "hosts")
 	hitHostListBar             = tree.ID(shellHits, "host-list-bar")
 	hitWorkspaces              = tree.ID(shellHits, "workspaces")
+	hitSFTPPage                = tree.ID(shellHits, "sftp")
 	hitKeychain                = tree.ID(shellHits, "keychain")
 	hitProxies                 = tree.ID(shellHits, "proxies")
 	hitSnippets                = tree.ID(shellHits, "snippets")
@@ -458,12 +459,16 @@ const (
 	// sectionWorkspaces is the saved-workspace library. It follows the existing
 	// section values so adding it does not renumber them.
 	sectionWorkspaces
+	// sectionRemotePair 展示本机或已保存服务器的两个文件面板及双向复制入口。
+	sectionRemotePair
 )
 
 // State owns the complete interactive state of the window.
 // Paint reads it synchronously and never starts work or allocates background
 // resources.
 type State struct {
+	// pairQuick 是侧栏文件传输正在编辑的连接草稿，空值表示连接栏已收起。
+	pairQuick *sftpConnectionForm
 	lockUI             appLockUI
 	cancelLockAction   context.CancelFunc
 	cancelSync         context.CancelFunc
@@ -959,6 +964,8 @@ type State struct {
 	sftpPathInput      bool
 	sftpPanelAutoOpen  bool
 	sftpDirectoryTree  bool
+	// sftpTreeDocks 按屏幕左右两栏保存目录树的首选停靠位置。
+	sftpTreeDocks [2]directoryTreeDock
 	// sftpShowHidden and sftpLocalShowHidden are the last visibility choices of
 	// the server and this computer's file panes: the next pane of each side
 	// opens the way the last one was left. A server lists its dotfiles by
@@ -1297,6 +1304,26 @@ type State struct {
 	// credentialReturn is the modal the identity dialog returns to when the host
 	// form opened it to make an identity for itself; modalNone otherwise.
 	credentialReturn modalKind
+	// remotePair 保留左右端点的目录与选区，切换侧栏页面后可继续传输。
+	remotePair [2]pairEndpoint
+	// pairOpened 记录本窗口是否进入过双栏传输页，避免重复进入时重置用户选择。
+	pairOpened bool
+	// pairPickers 分别保存左右栏正在使用的设备目录。
+	pairPickers [2]*pairDevicePicker
+	// pairLinks 保存可在任一栏重新打开的无密码 SFTP 地址。
+	pairLinks []string
+	// sftpActivity 按事件顺序保留本窗口各个文件会话最近的操作。
+	sftpActivity []sftpActivityEntry
+	// sftpActivityCollapsed 记录用户是否收起底部日志，以便给文件列表留出空间。
+	sftpActivityCollapsed bool
+	// pairSplit 记录双栏传输页的分隔位置，调整窗口大小时保留两侧比例。
+	pairSplit ui.SplitterState
+	// pairPathFocus 在面包屑切换为编辑框时将输入焦点交给对应的端点。
+	pairPathFocus gfx.ID
+	// pairMenu 保留文件右键时的面板、目录与选区，供菜单回调核对。
+	pairMenu pairFileMenu
+	// pairEdit 指向从双栏菜单发起的输入或确认，左右栏同一时间只显示一份。
+	pairEdit       pairFileTarget
 	commandPalette   commandPalette
 	// sessionLogs is this window's local connection journal; it is off only
 	// when the user disabled metadata capture in the settings.
@@ -1701,6 +1728,9 @@ func (state *State) EditorFor(hit gfx.ID) *text.Editor {
 	if state.noteExit != nil {
 		return nil
 	}
+	if site, ok := state.pairPathSite(hit); ok {
+		return site.folder().pathInput()
+	}
 	if hit == hitWorkspaceInlineField && state.workspaceCommandEdit.template != "" && state.modal == modalNone && state.activeSection == sectionWorkspaces {
 		return &state.workspaceCommandEdit.editor
 	}
@@ -2001,6 +2031,10 @@ func (state *State) Click(id gfx.ID) {
 // not make on the control itself, such as a command palette entry standing for a
 // sidebar row: that row's icon stays still, because the row was not chosen.
 func (state *State) click(id gfx.ID, feedback bool) {
+	if view := state.pairEditorView(); view != nil && view.dialog != sftpDialogNone {
+		state.clickSFTPDialog(view, id)
+		return
+	}
 	if state.clickWorkspaceInline(id) {
 		return
 	}
@@ -2447,6 +2481,11 @@ func (state *State) click(id gfx.ID, feedback bool) {
 		state.openCommandPalette()
 	case id == hitCommandGuide:
 		state.openCommandGuide()
+	case (id == hitSFTPPage || id == hitRemotePair) && !state.elevated && !state.terminalOnly:
+		state.transfers.close()
+		state.clearBroadcast()
+		state.setActiveSection(sectionRemotePair)
+		state.save()
 	case id == hitServiceEnvironment && !state.elevated:
 		state.openEnvironmentPicker()
 	case id == hitHistoryOpen:

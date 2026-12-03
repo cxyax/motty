@@ -49,10 +49,16 @@ func (folder *sftpFolder) sortRows(order sftpWindowSort) {
 		}
 		result := 0
 		switch order.column {
-		case 1:
+		case int(sftpColumnSize):
 			result = cmp.Compare(a.entry.Size, b.entry.Size)
-		case 2:
+		case int(sftpColumnModified):
 			result = a.entry.ModTime.Compare(b.entry.ModTime)
+		case int(sftpColumnType):
+			// 同类条目再按扩展名和文件名排列，符号链接仍作为独立类型。
+			result = cmp.Compare(a.entry.Mode.Type(), b.entry.Mode.Type())
+			if result == 0 {
+				result = strings.Compare(a.typeExtension, b.typeExtension)
+			}
 		default:
 			result = strings.Compare(a.sortName, b.sortName)
 		}
@@ -100,6 +106,12 @@ func (view *sftpView) sortFilteredFolder(local bool) {
 func (state *State) sftpSession(view *sftpView) (*Session, bool) {
 	if view.detached != nil {
 		return &view.detached.session, !view.detached.closed
+	}
+	// 双栏页的本机文件会话不占终端标签，也参与原有操作的归属校验。
+	for _, site := range state.remotePair {
+		if site.localSession != nil && site.view == view {
+			return site.localSession, true
+		}
 	}
 	for i := range state.sessions {
 		if state.sessions[i].files == view {

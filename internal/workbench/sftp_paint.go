@@ -22,10 +22,10 @@ import (
 // status line. Nothing in it assumes the width of a page.
 const (
 	sftpPad              = float32(12)
-	sftpRowHeight        = float32(30)
+	sftpRowHeight        = float32(26)
 	sftpIconSize         = float32(16)
 	sftpButton           = float32(28)
-	sftpListHeaderHeight = float32(28)
+	sftpListHeaderHeight = float32(26)
 	// The title row is as tall as the terminal's info bar and its buttons are that
 	// bar's size, so the two rows share a center line across the window.
 	sftpHeaderButton = float32(24)
@@ -61,7 +61,6 @@ type sftpPanelScratch struct {
 	header, crumbs, starBox, listHeader, listSlot, moreButton ui.Box
 	// How the List's rows were declared this paint: the column widths and the
 	// width of a row, which the header shares.
-	sizeWidth, modifiedWidth float32
 	rowWidth                 float32
 	// columnArea is where the header's columns lie, and columnWidths the three
 	// widths painted there. The divider geometry the pointer reads and the
@@ -271,12 +270,13 @@ func (state *State) declareSFTPPanel(c ui.C) {
 			// less its header buttons, as the hand-painted path did; the up button
 			// and the star sit inside that room and the overspill is where the last
 			// crumb goes.
-			addressWidth := max(s.bounds.Width-2*sftpButton-6, 80)
+			addressWidth := max(s.bounds.Width-3*sftpButton-10, 80)
 			var panelDrag *sftpPanelDrag
 			if state.sftpPanelCanDrag(view, folder) {
 				panelDrag = state.ensureSFTPPanelDrag(view)
 			}
 			s.crumbs = state.declareSFTPAddressWithDrag(c, folder, hitSFTPPath, hitSFTPPathEdit, hitSFTPBreadcrumbList, addressWidth, !local && view.busy, messages.Tools.FilesPathPlaceholder, panelDrag).Height(height).Grow(1)
+			icon(sftpButton, hitSFTPFilterToggle, iconSearch, messages.Tools.FilesFilterLabel, folder.path == "", folder.filterButtonStyle())
 			starID := hitSFTPBookmarkToggle
 			if local {
 				starID = hitSFTPLocalStar
@@ -326,27 +326,28 @@ func (state *State) declareSFTPPanel(c ui.C) {
 		if resizable {
 			columnAreaWidth := max(rowWidth-16, 0)
 			columns = state.pendingSFTPColumnMetrics(view, folder, c.Canvas(), columnAreaWidth, 0)
-			s.sizeWidth, s.modifiedWidth = columns.size, columns.modified
 			s.columnWidths = [3]float32{columns.name, columns.size, columns.modified}
 		} else {
-			s.sizeWidth, s.modifiedWidth = state.sftpColumnWidths(rowWidth)
+			columns.size, columns.modified = state.sftpColumnWidths(rowWidth)
+			columns.kind = state.sftpTypeColumnWidth(rowWidth)
 		}
 		if !searching {
-			s.listHeader = ui.Row(c).Width(rowWidth).Height(sftpListHeaderHeight).Shrink(0).PadX(8).Items(ui.Center).Children(func() {
-				if resizable {
-					state.declareSFTPColumnHeader(c, folder, 0, state.messages.SFTPWindow.Name, columns.name, false)
-				} else {
-					state.declareSFTPColumnHeader(c, folder, 0, state.messages.SFTPWindow.Name, 0, true)
-				}
+			s.listHeader = ui.Row(c).Width(rowWidth).Height(sftpListHeaderHeight).Shrink(0).PadX(8).Items(ui.Center).Background(c.Theme().Muted).Children(func() {
+				state.declareSFTPSortHeader(c, hitSFTPColumnList.At(int(sftpColumnName)), sftpColumnName, folder.sortOrder, folder.sortChosen, columns.name, !resizable, false)
 				for _, entry := range state.sftpColumns.entries[1:] {
-					if !entry.Enabled {
-						continue
+					if entry.Enabled {
+						state.declareSFTPSortHeader(c, hitSFTPColumnList.At(int(entry.Key)), entry.Key, folder.sortOrder, folder.sortChosen, columns.metadataWidth(entry.Key), false, entry.Key == sftpColumnModified)
 					}
-					label, columnWidth := state.messages.SFTPWindow.Size, s.sizeWidth
-					if entry.Key == sftpColumnModified {
-						label, columnWidth = state.messages.SFTPWindow.Modified, s.modifiedWidth
-					}
-					state.declareSFTPColumnHeader(c, folder, int(entry.Key), label, columnWidth, false)
+				}
+			})
+			state.declareSFTPParentRow(c, tree.ID(hitSFTPColumnList, "parent-directory"), folder, local, func(parent string) {
+				if state.modal != modalNone || !state.sftpNavigationReady(view, local) {
+					return
+				}
+				if local {
+					state.navigateLocalDirectory(view, parent)
+				} else {
+					state.navigateSFTPDirectory(view, parent)
 				}
 			})
 		}
@@ -357,7 +358,7 @@ func (state *State) declareSFTPPanel(c ui.C) {
 			folder.listPendingFirst = -1
 		}
 		s.listSlot = ui.List(c, &folder.list, len(rows), func(row ui.ListRow) {
-			state.declareSFTPListRow(row, folder, view, searching, s.sizeWidth, s.modifiedWidth, rowWidth, columns)
+			state.declareSFTPListRow(row, folder, view, searching, rowWidth, columns)
 		}).Grow(1).HitWith(hitSFTPListBackground, messages.SFTPFiles, gfx.HitOptions{Role: gfx.RoleGroup}).AlwaysScrollbars().
 			ScrollbarLabels(messages.SFTPFiles, "")
 		folder.seedSFTPListCurrent()
@@ -442,6 +443,7 @@ func (state *State) declareSFTPPanel(c ui.C) {
 		if local {
 			state.declareLocalCoverage(c, folder, hitSFTPCoverage)
 		}
+		state.declareSFTPActivity(c, s.bounds.Height)
 		// What is happening.
 		statusRow := ui.Row(c).Shrink(0).Gap(8).Items(ui.Center).MarginSides(6, 0, 0, 0)
 		if folder.searching() {
@@ -498,7 +500,7 @@ func (state *State) declareSFTPPanel(c ui.C) {
 // paintSFTPList paints what the List does not: the rule under the column
 // header, the scroll bar, the empty or loading message and the place dropped
 // files would go. The rows themselves are declared as elements by
-// declareSFTPListRow, and the header by declareSFTPColumnHeader.
+// declareSFTPListRow, and the header by declareSFTPSortHeader.
 // paintSFTPPanelColumnDividers draws the drag handles over the docked list's
 // header and keeps the geometry the pointer reads.
 func (state *State) paintSFTPPanelColumnDividers(canvas *gfx.Canvas) {
@@ -569,6 +571,8 @@ func (state *State) paintSFTPList(canvas *gfx.Canvas, s *sftpPanelScratch, sessi
 			label = state.messages.Tools.FilesSearchUnavailable // the status line has the reason
 		case searching:
 			label = state.messages.Tools.FilesSearchNoMatches
+		case folder.filterInputEditor().String() != "":
+			label = state.messages.TerminalFindNoMatches
 		case local && folder.coverageEmpty != "":
 			label = folder.coverageEmpty
 		}
@@ -622,43 +626,31 @@ func (state *State) sftpColumnWidths(width float32) (size, modified float32) {
 	return
 }
 
-// declareSFTPColumnHeader declares one column of the list's header: its label,
-// which sorts the list by that column, and the arrow when it does.
-func (state *State) declareSFTPColumnHeader(c ui.C, folder *sftpFolder, column int, label string, width float32, grow bool) {
-	id := hitSFTPColumnList.At(column)
-	active := folder.sortChosen && folder.sortOrder.column == column
-	text := label
+// declareSFTPSortHeader 为每个文件表头显示可点击的排序方向，给方向箭头预留宽度。
+func (state *State) declareSFTPSortHeader(c ui.C, id gfx.ID, key sftpColumnKey, order sftpWindowSort, chosen bool, width float32, grow, alignDateEnd bool) {
+	// 箭头独立布局，侧栏较窄时也能辨认当前升降序。
+	active := chosen && order.column == int(key)
+	label, arrow, color := state.sftpColumnLabel(key), "↕", state.pal.muted
+	hitLabel := label
 	if active {
-		if folder.sortOrder.descending {
-			text += " ↓"
-		} else {
-			text += " ↑"
+		arrow, color = "↑", state.pal.accent
+		if order.descending {
+			arrow = "↓"
 		}
+		hitLabel += " " + arrow
 	}
-	box := ui.Row(c).Height(sftpListHeaderHeight).Shrink(0)
+	box := ui.Row(c).Height(sftpListHeaderHeight).Shrink(0).Gap(2).Items(ui.Center).Clip()
 	if grow {
-		box = box.Grow(1)
+		box.Grow(1)
 	} else {
-		box = box.Width(width)
+		box.Width(width)
 	}
-	box = box.Items(ui.Center).HitWith(id, text, gfx.HitOptions{Role: gfx.RoleButton, Selected: active, Hint: label})
-	box.Children(func() {
-		color := state.pal.muted
-		if active {
-			color = state.pal.accent
+	box.HitWith(id, hitLabel, gfx.HitOptions{Role: gfx.RoleButton, Selected: active, Hint: label}).Children(func() {
+		text := ui.Text(c, label).FontSize(metrics.FontSizeS).Color(color).Ellipsis().Grow(1)
+		if key == sftpColumnSize || key == sftpColumnModified && alignDateEnd {
+			text.TextEnd()
 		}
-		textBox := ui.Text(c, text).FontSize(metrics.FontSizeS).Color(color).LineHeight(sftpListHeaderHeight).Ellipsis()
-		if grow {
-			textBox = textBox.Grow(1)
-		} else {
-			// The name starts at the list's left edge, like the rows under it
-			// and the detached window's header; the numeric columns end at
-			// their right edge.
-			textBox = textBox.Width(width - 4)
-			if column > 0 {
-				textBox = textBox.TextEnd()
-			}
-		}
+		ui.Text(c, arrow).FontSize(metrics.FontSizeS).Color(color).Shrink(0)
 	})
 }
 
@@ -666,7 +658,7 @@ func (state *State) declareSFTPColumnHeader(c ui.C, folder *sftpFolder, column i
 // which takes the room and ends with an ellipsis, and, when there is room, its
 // modification time. A selected row is tinted; the pointer lightens one. A
 // search result has its folder after the name, where the columns would be.
-func (state *State) declareSFTPListRow(row ui.ListRow, folder *sftpFolder, view *sftpView, result bool, sizeWidth, modifiedWidth, rowWidth float32, columns sftpColumnMetrics) {
+func (state *State) declareSFTPListRow(row ui.ListRow, folder *sftpFolder, view *sftpView, result bool, rowWidth float32, columns sftpColumnMetrics) {
 	rows := folder.shownRows()
 	if row.Index < 0 || row.Index >= len(rows) {
 		return
@@ -698,14 +690,7 @@ func (state *State) declareSFTPListRow(row ui.ListRow, folder *sftpFolder, view 
 			tint = pal.accent
 		}
 	}
-	var background gfx.Color
-	switch {
-	case row.Selected():
-		background = pal.accentSoft
-	case canvas.Hovered() == row.ID:
-		background = withAlpha(pal.surfaceHot, 0.7)
-	}
-	focused := row.Focused()
+	background := state.sftpFileRowColor(row)
 	contents := func() {
 		state.declareSFTPRowIcon(c, entry, tint)
 		label := ui.Row(c).Grow(1).Clip().Items(ui.Center).MarginSides(0, 0, 0, 8)
@@ -738,10 +723,7 @@ func (state *State) declareSFTPListRow(row ui.ListRow, folder *sftpFolder, view 
 					if !column.Enabled {
 						continue
 					}
-					available -= sizeWidth + sftpColumnNameGap
-					if column.Key == sftpColumnModified {
-						available += sizeWidth - modifiedWidth
-					}
+					available -= columns.metadataWidth(column.Key)
 				}
 			}
 			if available > 0 && canvas.TextWidth(name, metrics.FontSizeM) > available {
@@ -752,21 +734,7 @@ func (state *State) declareSFTPListRow(row ui.ListRow, folder *sftpFolder, view 
 			if !column.Enabled || result {
 				continue
 			}
-			if column.Key == sftpColumnSize {
-				ui.Text(c, entry.cells[2]).FontSize(metrics.FontSizeS).Color(pal.muted).Width(sizeWidth).TextEnd().Shrink(0)
-				continue
-			}
-			if column.Key == sftpColumnModified {
-				date := entry.cells[3]
-				full := state.sftpColumnModifiedText
-				if full == 0 {
-					full = 100
-				}
-				if modifiedWidth < full && len(date) > 5 {
-					date = date[5:] // drop the year
-				}
-				ui.Text(c, date).FontSize(metrics.FontSizeS).Color(pal.muted).Width(modifiedWidth).TextEnd().Shrink(0)
-			}
+			state.declareSFTPMetadataCell(c, entry, column.Key, columns.metadataWidth(column.Key), false, true)
 		}
 	}
 	box := row.Element.Height(sftpRowHeight).Shrink(0).Width(rowWidth).Items(ui.Center)
@@ -777,22 +745,78 @@ func (state *State) declareSFTPListRow(row ui.ListRow, folder *sftpFolder, view 
 			box = box.DropTarget(&drag.state, drag.accept, drag.drop)
 		}
 	}
-	if background.Alpha == 0 && !focused {
-		// Most rows have nothing behind them: their parts go straight in the row.
-		box = box.PadX(8)
-		box.Children(contents)
+	box = box.PadX(8).Background(background)
+	if row.Focused() {
+		box = box.Border(1, pal.focus)
+	}
+	box.Children(contents)
+}
+
+// declareSFTPMetadataCell 让双栏传输和终端侧栏共用类型说明、时间缩写与单元格样式。
+func (state *State) declareSFTPMetadataCell(c ui.C, row *sftpRow, key sftpColumnKey, width float32, dateOnly, alignDateEnd bool) {
+	// 窄栏优先展示日期，宽栏保留最近修改时间。
+	var value string
+	switch key {
+	case sftpColumnSize:
+		value = row.cells[2]
+	case sftpColumnType:
+		value = row.typeExtension
+		if value == "" {
+			value = state.sftpEntryKind(row.entry)
+		}
+	case sftpColumnModified:
+		value = row.cells[3]
+		switch {
+		case dateOnly && len(value) >= 10:
+			value = value[5:10]
+		case width < state.sftpColumnModifiedText && len(value) > 5:
+			value = value[5:]
+		}
+	}
+	text := ui.Text(c, value).FontSize(metrics.FontSizeS).Color(state.pal.muted).Width(width).Shrink(0).Ellipsis()
+	if key == sftpColumnSize || key == sftpColumnModified && alignDateEnd {
+		text.TextEnd()
+	}
+}
+
+// sftpFileRowColor 保持交替底色随主题变化，并让选中和悬停状态优先可见。
+func (state *State) sftpFileRowColor(row ui.ListRow) gfx.Color {
+	// 统一在所有入口按文件行序号绘制浅色条纹。
+	switch {
+	case row.Selected():
+		return state.pal.accentSoft
+	case row.C.Canvas().Hovered() == row.ID:
+		return state.pal.surfaceHot
+	case row.Index%2 == 1:
+		return state.pal.workspace.Mix(state.pal.text, 0.045)
+	default:
+		return state.pal.workspace
+	}
+}
+
+// declareSFTPParentRow 将上级目录固定在表头下，双击或键盘激活时交给当前端点导航。
+func (state *State) declareSFTPParentRow(c ui.C, id gfx.ID, folder *sftpFolder, local bool, navigate func(string)) {
+	// 根目录没有上级，尚未获取目录时也不显示可操作的导航目标。
+	if folder.path == "" {
 		return
 	}
-	// A tinted or focused row is a rounded shape a pixel in from the top and
-	// bottom of the row, so the parts go in a box of that shape.
-	box = box.PadY(1)
-	box.Children(func() {
-		inner := ui.Row(c).Fill().Items(ui.Center).PadX(8).Background(background).Radius(radius.control)
-		if focused {
-			inner.Border(1.5, pal.focus)
-		}
-		inner.Children(contents)
+	parent := joinSFTPPath(local, folder.path, "..")
+	enabled := parent != cleanSFTPPath(local, folder.path)
+	row := ui.Row(c).FillWidth().Height(sftpRowHeight).Shrink(0).PadX(8).Gap(8).Items(ui.Center).
+		HitWith(id, state.messages.SFTPUp, gfx.HitOptions{Role: gfx.RoleButton, Disabled: !enabled, Hint: state.messages.SFTPUp})
+	color := state.pal.muted
+	if enabled && c.Canvas().Hovered() == id {
+		row.Background(state.pal.surfaceHot)
+	}
+	row.Children(func() {
+		ui.Icon(c, lucideIcons[iconFolderOpen]).Size(16, 16).Color(color).Shrink(0)
+		ui.Text(c, "..").FontSize(metrics.FontSizeM).Color(color)
 	})
+	if enabled && row.Clicked() {
+		if info, ok := c.Canvas().ClickInfo(); ok && (info.DoubleClick() || info.Clicks == 0) {
+			c.After(func() { navigate(parent) })
+		}
+	}
 }
 
 // declareSFTPMatch declares the part of a name the query matched: heavier than

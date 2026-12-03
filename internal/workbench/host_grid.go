@@ -571,6 +571,21 @@ func (state *State) paintHostCard(canvas *gfx.Canvas, card gfx.Rect, host Host) 
 		canvas.RoundedBorder(card, radius.surface, 1.5, pal.focus, gfx.Color{})
 	}
 
+	check := state.paintHostCardIdentity(canvas, card, host, badgeBackground, background)
+	if state.hostSort.enabled {
+		state.declareHostSortItem(host, card, check)
+	} else {
+		side := components.CheckboxExtent(state.Theme())
+		bounds := gfx.Rect{X: check.X + (check.Width-side)/2, Y: check.Y + (check.Height-side)/2, Width: side, Height: side}
+		components.BeginCheckbox(canvas, state.Theme(), hitHostCheckList.At(int(host.ID)), bounds, state.hostSelected(host.ID)).
+			Label(state.hostPrivacySemanticLabel(host)).Paint()
+	}
+}
+
+// paintHostCardIdentity 共绘主机目录和设备选择器的图标、连接信息及标签，返回右侧选择标记的位置。
+func (state *State) paintHostCardIdentity(canvas *gfx.Canvas, card gfx.Rect, host Host, badgeBackground, background gfx.Color) gfx.Rect {
+	// 调用方负责点击行为和选择标记，主机身份及隐私显示规则由卡片统一处理。
+	pal := state.pal
 	// The avatar and the two lines of text share the card's vertical center with
 	// the checkbox. The connection's state is a light on the avatar's corner.
 	_, dot := state.hostStatus(host)
@@ -640,20 +655,13 @@ func (state *State) paintHostCard(canvas *gfx.Canvas, card gfx.Rect, host Host) 
 			pillX += pill.Width + 5
 		}
 	}
-	if state.hostSort.enabled {
-		state.declareHostSortItem(host, card, check)
-	} else {
-		side := components.CheckboxExtent(state.Theme())
-		bounds := gfx.Rect{X: check.X + (check.Width-side)/2, Y: check.Y + (check.Height-side)/2, Width: side, Height: side}
-		components.BeginCheckbox(canvas, state.Theme(), hitHostCheckList.At(int(host.ID)), bounds, state.hostSelected(host.ID)).
-			Label(state.hostPrivacySemanticLabel(host)).Paint()
-	}
 	state.paintHostCatalogIcon(canvas, host, avatar, badgeBackground)
 	if kind != lightIdle {
 		corner := gfx.Rect{X: avatar.X + 27, Y: avatar.Y + 27, Width: 14, Height: 14}
 		canvas.Rounded(corner, corner.Width/2, background)
 		paintLight(canvas, corner.X+corner.Width/2, corner.Y+corner.Height/2, kind, dot, background)
 	}
+	return check
 }
 
 // hostCardConnection is the card's second line: the account and the destination,

@@ -289,6 +289,22 @@ func (state *State) copySFTPNames(folder *sftpFolder) error {
 	return state.options.SetClipboardText(strings.Join(names, "\n"))
 }
 
+// sftpEntryKind 为文件列表和属性视图提供一致的本地化文件类型。
+func (state *State) sftpEntryKind(entry sftpclient.Entry) string {
+	// 链接到目录的条目也应保留链接类型，导航仍按其目标处理。
+	m := state.messages.SFTPWindow
+	switch {
+	case entry.IsLink():
+		return m.PropertiesSymlink
+	case entry.IsDir():
+		return m.PropertiesFolder
+	case entry.Mode.IsRegular():
+		return m.PropertiesFile
+	default:
+		return m.PropertiesOther
+	}
+}
+
 func (state *State) sftpFilePropertiesRows(properties *sftpFileProperties) []sftpPropertyRow {
 	if properties.selection.items > 0 {
 		return state.sftpSelectionPropertiesRows(properties)
@@ -298,15 +314,7 @@ func (state *State) sftpFilePropertiesRows(properties *sftpFileProperties) []sft
 	if properties.local {
 		location = filepath.Join(properties.folder, entry.Name)
 	}
-	kind := m.PropertiesOther
-	switch {
-	case entry.IsLink():
-		kind = m.PropertiesSymlink
-	case entry.IsDir():
-		kind = m.PropertiesFolder
-	case entry.Mode.IsRegular():
-		kind = m.PropertiesFile
-	}
+	kind := state.sftpEntryKind(entry)
 	size := m.PropertiesUnknown
 	if !entry.IsDir() {
 		size = formatBytes(entry.Size)

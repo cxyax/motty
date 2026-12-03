@@ -368,7 +368,7 @@ var (
 	settingsParallelChoices        = [...]int{1, 2, 4}
 	settingsPathChoices            = [...]bool{false, true} // breadcrumbs, then the input
 	settingsSFTPWindowOrderChoices = [...]sftpWindowOrder{sftpLocalLeft, sftpRemoteLeft}
-	settingsSFTPOpenModeChoices    = [...]sftpOpenMode{sftpOpenWindow, sftpOpenTab}
+	settingsSFTPOpenModeChoices    = [...]sftpOpenMode{sftpOpenTab, sftpOpenWindow}
 )
 
 func (state *State) settingsParallelLabel(count int) string { return strconv.Itoa(count) }
@@ -524,6 +524,12 @@ func (state *State) clickFilesSettings(id gfx.ID) bool {
 				window.setDirectoryTreeDefault(state.sftpDirectoryTree)
 			}
 		}
+		// 独立本机端点没有窗口注册项，也应同步未手动覆盖的开关。
+		for _, site := range state.remotePair {
+			if site.view != nil && site.view.localTree != nil {
+				site.view.localTree.setDirectoryTreeDefault(state.sftpDirectoryTree)
+			}
+		}
 	case hitSettingsConfigureColumns:
 		state.openSFTPColumnSettings()
 	case hitSettingsDownloadDirectory:
@@ -672,6 +678,7 @@ func (state *State) restoreSFTPSettings(saved savedState) {
 	state.sftpClearCompleted = saved.SFTPClearCompleted
 	state.sftpTransferAutoOpenOff = saved.SFTPTransferAutoOpenOff
 	state.sftpDirectoryTree = saved.SFTPDirectoryTree
+	state.sftpTreeDocks = saved.SFTPTreeDocks
 	state.sftpShowHidden = !saved.SFTPHiddenOff
 	state.sftpLocalShowHidden = saved.SFTPLocalShowHidden
 	if saved.SFTPPanelWidth >= layoutcore.MinContextWidth && saved.SFTPPanelWidth <= layoutcore.MaxContextWidth {
@@ -702,6 +709,8 @@ func (state *State) restoreSFTPSettings(saved savedState) {
 	state.trayHintShown = saved.TrayHintShown
 	state.trayIconOff = saved.TrayIconOff
 	state.update.skipped = saved.UpdateSkipped
+	state.pairLinks = restorePairLinks(saved.SFTPPairLinks)
+	state.invalidatePairPickers()
 	clear(state.sftpBookmarks)
 	state.sftpBookmarks = state.sftpBookmarks[:0]
 	perHost := map[string]int{}

@@ -62,6 +62,12 @@ func (w *sftpWindow) declareConnecting(c ui.C) {
 			ui.Text(c, title).FontSize(18).Weight(gfx.WeightSemibold).Color(pal.text).FillWidth().Ellipsis().TextCenter().LineHeight(26)
 			ui.Text(c, detail).FontSize(metrics.FontSizeS).Color(pal.muted).FillWidth().Ellipsis().TextCenter().LineHeight(22)
 			ui.Row(c).Gap(8).MarginSides(12, 0, 0, 0).Children(func() {
+				// 握手、认证和重试页面也能移动，继续使用已经发起的连接。
+				if w.window != nil || state.options.OpenContentWindow != nil {
+					if ui.Button(c, w.moveTransferLabel()).Outline().Clicked() {
+						c.After(w.moveTransferHost)
+					}
+				}
 				closeButton := ui.Button(c, m.ConnClose).Outline()
 				if closeButton.Clicked() {
 					w.closeHostNow()

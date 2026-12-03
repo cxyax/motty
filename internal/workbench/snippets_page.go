@@ -1040,6 +1040,13 @@ func (state *State) setActiveSection(section uint8) {
 	}
 	returning := section == sectionTerminal && state.activeSection != sectionTerminal
 	state.activeSection = section
+	if section == sectionRemotePair && !state.pairOpened {
+		state.pairOpened = true
+		// 首次进入空白传输页时打开本机起始目录，主机入口则沿用已指定的两端。
+		if state.remotePair[0].kind == pairUnset && state.remotePair[1].kind == pairUnset {
+			state.selectPairLocal(0)
+		}
+	}
 	if returning {
 		state.refreshReturnedLocalFiles()
 	}

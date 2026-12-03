@@ -146,7 +146,7 @@ func (state *State) clickSFTPFilter(view *sftpView, id gfx.ID) bool {
 	folder := view.active()
 	switch id {
 	case hitSFTPFilterToggle:
-		folder.filterOpen = !folder.filterOpen
+		folder.toggleFilterField()
 		return true
 	case hitSFTPFilterClear:
 		folder.rememberSelection()
@@ -212,6 +212,9 @@ func (state *State) paintQueuedSFTPHeaderMenu(canvas *gfx.Canvas) {
 }
 
 func (state *State) sftpFilterShortcut(target gfx.ID) (gfx.EventResult, bool) {
+	if state.activeSection == sectionRemotePair {
+		return state.pairFilterShortcut(target)
+	}
 	session, local, ok := state.decodePaneHit(target)
 	if !ok {
 		if panelSession, panelOK := state.contextPanelSession(target); panelOK {
@@ -245,12 +248,68 @@ func (state *State) declareSFTPFilterField(c ui.C, folder *sftpFolder, id gfx.ID
 	}
 	field := ui.TextField(c, &folder.filterUI, messages.FilesFilterLabel, placeholder, ui.WithID(id)).
 		Icon(lucideIcons[iconSearch])
+	if folder.focusFilter {
+		field.RequestFocus()
+		folder.focusFilter = false
+	}
 	if folder.filterInputEditor().String() != "" {
 		field = field.Action(lucideIcons[iconClose], messages.FilesFilterClear)
 		if field.ActionClicked() && onClear != nil {
 			c.After(onClear)
 		}
 	}
+	return field
+}
+
+// toggleFilterField 展开或折叠该栏的查询输入，展开时允许直接输入文件名。
+func (folder *sftpFolder) toggleFilterField() {
+	// 由下一次声明的字段接收焦点，避免两个搜索框同时展开时互相抢占。
+	folder.filterOpen = !folder.filterOpen
+	folder.focusFilter = folder.filterOpen
+}
+
+// filterButtonStyle 让搜索入口在打开或保留查询时显示选中态。
+func (folder *sftpFolder) filterButtonStyle() iconButtonStyle {
+	// 折叠输入框后仍可能保留本目录的过滤结果。
+	if folder.filterOpen || folder.filterInputEditor().String() != "" {
+		return iconButtonActive
+	}
+	return iconButtonQuiet
+}
+
+// declareSFTPPaneSearch 为两种双栏页面绑定当前端点的文件名查询及子目录搜索开关。
+func (state *State) declareSFTPPaneSearch(c ui.C, site pairEndpoint, id gfx.ID, changed func()) ui.Box {
+	local, folder := site.kind == pairLocal, site.folder()
+	var field ui.Box
+	ui.Row(c).Height(32).Shrink(0).Gap(4).Items(ui.Center).Children(func() {
+		// 输入和清空均经过同一个目录筛选入口，保持两栏的选区、结果和滚动状态独立。
+		field = state.declareSFTPFilterField(c, folder, id, func() {
+			folder.clearFilter()
+			changed()
+		}).Height(32).Grow(1)
+		if field.Changed() {
+			changed()
+		}
+		if sftpSearchAvailable(site.view, local) {
+			label := state.messages.Tools.FilesSearchSubfolders
+			scope := tree.Sub(id.Scope(), id.Name())
+			toggle := ui.Checkbox(c, state.pageFlag(folder.deep), label).Hit(tree.ID(scope, "subfolders"), label).Shrink(0)
+			if toggle.Changed() {
+				c.After(func() { state.toggleSFTPEndpointSearch(site.view, local) })
+			}
+		}
+		if search := folder.search; folder.searching() && search.selected >= 0 {
+			// 打开选中结果的真实位置后，才允许执行常规文件操作。
+			selected := search.selected
+			if ui.Button(c, state.messages.Tools.ActionReveal).Small().Outline().Clicked() {
+				c.After(func() {
+					if folder.search == search && search.selected == selected {
+						state.openSFTPEndpointSearchResult(site.view, local, selected)
+					}
+				})
+			}
+		}
+	})
 	return field
 }
 

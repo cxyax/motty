@@ -567,6 +567,7 @@ func (state *State) rebuildHostTreeRows() {
 	state.hostTreeRows = state.appendHostTreeRows(state.hostTreeRows[:0], state.visible, words, state.hostsFlat(), state.hostFilterOn, state.hostFilter, hostGroupExpanded, state.hostProtocolFilter == nil)
 	state.rebuildHostSideRows()
 	state.hostsPanel.stale = true
+	state.invalidatePairPickers()
 }
 
 // appendHostTreeRows lists the group hierarchy over the hosts in visible, in

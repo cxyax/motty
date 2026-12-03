@@ -248,6 +248,7 @@ func TestSFTPDirectoryTreeLoadsRemoteChildrenOnlyWhenExpanded(t *testing.T) {
 func TestSFTPDirectoryTreeSettingAndProfileSyncPersist(t *testing.T) {
 	state, _, _, _ := openTestSFTP(t)
 	state.sftpDirectoryTree = true
+	state.sftpTreeDocks[1] = directoryTreeDockTop
 	state.sftpBookmarks = []sftpBookmark{{
 		host: "profile-host", name: "Project", local: t.TempDir(), path: "/srv/project", sync: true,
 	}}
@@ -257,7 +258,7 @@ func TestSFTPDirectoryTreeSettingAndProfileSyncPersist(t *testing.T) {
 	}
 	restored := newTestState(t, state.options)
 	restored.restoreSFTPSettings(saved)
-	if !restored.sftpDirectoryTree || len(restored.sftpBookmarks) != 1 || !restored.sftpBookmarks[0].sync {
+	if !restored.sftpDirectoryTree || restored.sftpTreeDocks != state.sftpTreeDocks || len(restored.sftpBookmarks) != 1 || !restored.sftpBookmarks[0].sync {
 		t.Fatal("new file settings were not restored")
 	}
 }
@@ -380,11 +381,13 @@ func TestSFTPDirectoryTreeWidthKeepsFileListUsable(t *testing.T) {
 	if _, show := directoryTreePaneWidths(directoryTreeMinWidth + directoryListMinWidth + directoryTreeGap - 1); show {
 		t.Fatal("tree shown without room for the minimum tree and file-list widths")
 	}
-	if !directoryTreeToggleDisabled(false, directoryTreeMinWidth+directoryListMinWidth+directoryTreeGap-1) {
-		t.Fatal("tree can be enabled when the pane cannot display it")
+	w := &sftpWindow{owner: &State{}}
+	w.directoryTree[0].enabled = true
+	if left, files := w.directoryPaneWidths(true, 0, 220); left != 0 || files != 220 {
+		t.Fatal("a narrow pane did not move the enabled tree above the full-width list")
 	}
-	if directoryTreeToggleDisabled(true, directoryTreeMinWidth+directoryListMinWidth+directoryTreeGap-1) {
-		t.Fatal("an enabled tree cannot be turned off in a narrow pane")
+	if left, files := w.directoryPaneWidths(true, 0, 600); left == 0 || files != 600-left-directoryTreeGap {
+		t.Fatal("widening the pane did not restore the preferred side-by-side layout")
 	}
 	width := directoryTreeMinWidth + directoryListMinWidth + directoryTreeGap
 	treeWidth, show := directoryTreePaneWidths(width)
@@ -393,6 +396,38 @@ func TestSFTPDirectoryTreeWidthKeepsFileListUsable(t *testing.T) {
 	}
 	if got := directoryTreeDisplayDepth(maxDirectoryTreeDepth, treeWidth); got > 8 {
 		t.Fatalf("deep tree indentation leaves no room for labels: depth %d at width %v", got, treeWidth)
+	}
+}
+
+// TestSFTPDirectoryTreeDragDock 验证把手将目录树停靠到顶部，只修改所在栏并保留目录。
+func TestSFTPDirectoryTreeDragDock(t *testing.T) {
+	state, w, _, host, _ := dualSFTPFixture(t, 1)
+	view := host.windows[0].view
+	w.click(sftpWindowTreeToggle[0])
+	display := sideIndex(w.firstLocal())
+	waitDirectoryTree(t, state, w, view, func() bool {
+		return w.directoryTree[0].treeBox.Valid()
+	})
+	root := w.directoryTree[0].rootPath
+	// 从六点把手起拖，释放到文件标题附近，回避目录行和文件行的导航操作。
+	handle := dualHit(t, view, directoryTreeHandles.At(display))
+	header := w.ui.panes[0].header.Rect()
+	x, y := handle.X+handle.Width/2, handle.Y+handle.Height/2
+	targetX, targetY := header.X+header.Width/2, header.Y+header.Height/2
+	if err := view.Press(x, y); err != nil {
+		t.Fatal(err)
+	}
+	if err := view.Move(targetX, targetY); err != nil {
+		t.Fatal(err)
+	}
+	if err := view.Release(targetX, targetY); err != nil {
+		t.Fatal(err)
+	}
+	if state.sftpTreeDocks[display] != directoryTreeDockTop || state.sftpTreeDocks[1-display] != directoryTreeDockLeft {
+		t.Fatalf("unexpected pane dock preferences %v", state.sftpTreeDocks)
+	}
+	if w.directoryTree[0].rootPath != root || w.ui.panes[0].tree.Rect().Bottom() > w.ui.panes[0].header.Rect().Y {
+		t.Fatal("dock did not place the existing tree above the file header")
 	}
 }
 

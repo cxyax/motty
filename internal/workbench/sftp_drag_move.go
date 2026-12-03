@@ -265,6 +265,13 @@ func runLocalMove(sourceDir, targetDir string, entries []sftpclient.Entry) local
 }
 
 func (state *State) finishLocalMove(view *sftpView, result localMoveResult) {
+	// 两个本机目录之间剪切粘贴后，同步更新仍展示原目录的另一栏。
+	for _, site := range state.remotePair {
+		if len(result.moved) > 0 && site.kind == pairLocal && site.view != view && site.folder().navigation.id == 0 &&
+			(sameSFTPPath(true, site.folder().path, result.sourceDir) || sameSFTPPath(true, site.folder().path, result.targetDir)) {
+			state.refreshLocalDirectory(site.view)
+		}
+	}
 	session, ok := state.sftpSession(view)
 	if !ok || session.files != view || !view.localBusy {
 		return

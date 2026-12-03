@@ -20,6 +20,13 @@ func (state *State) openSFTPTab(w *sftpWindow) {
 	if w == nil || w.closed {
 		return
 	}
+	// 先解除旧原生页面与会话的关联，使其关闭回调只回收该窗口的界面资源。
+	window := w.window
+	if window != nil {
+		w.window, w.frame, w.visible, w.ui.windowPage = nil, nil, nil, nil
+		w.session.relay.set(state.options.Invalidate)
+	}
+	w.sidebarOnly = false
 	if !containsSFTPTab(state.sftpTabs, w) {
 		state.sftpTabs = append(state.sftpTabs, w)
 	}
@@ -27,7 +34,15 @@ func (state *State) openSFTPTab(w *sftpWindow) {
 	state.setActiveSection(sectionSFTP)
 	state.rebuildFileTabOptions()
 	state.options.Invalidate()
-	w.startBrowser()
+	if window == nil {
+		w.startBrowser()
+		return
+	}
+	// 完成页签接管后再关闭原窗口，正在进行的认证、目录读取和传输继续使用原会话。
+	window.Close()
+	if state.options.Raise != nil {
+		state.options.Raise()
+	}
 }
 
 func (w *sftpWindow) openTab() {
@@ -56,6 +71,9 @@ func (state *State) sftpTabIndex(id uint32) int {
 }
 
 func (state *State) activeSFTPWindow() *sftpWindow {
+	if state.activeSection == sectionRemotePair {
+		return state.pairFileManager()
+	}
 	if state.activeSection != sectionSFTP || state.activeSFTPTab == 0 {
 		return nil
 	}
@@ -188,6 +206,14 @@ func (state *State) requestCloseSFTPTab(w *sftpWindow) {
 }
 
 func (state *State) removeSFTPTab(w *sftpWindow) {
+	if state.unmountSFTPTab(w) {
+		w.onClosed()
+	}
+}
+
+// unmountSFTPTab 移除页签入口并选中相邻页面，将传输会话的去留交给调用方。
+func (state *State) unmountSFTPTab(w *sftpWindow) bool {
+	// 只摘除当前会话对应的页签，其他页签沿用原来的顺序。
 	index := -1
 	for at, tab := range state.sftpTabs {
 		if tab == w {
@@ -196,7 +222,7 @@ func (state *State) removeSFTPTab(w *sftpWindow) {
 		}
 	}
 	if index < 0 {
-		return
+		return false
 	}
 	wasActive := state.activeSection == sectionSFTP && state.activeSFTPTab == w.session.ID
 	copy(state.sftpTabs[index:], state.sftpTabs[index+1:])
@@ -218,8 +244,8 @@ func (state *State) removeSFTPTab(w *sftpWindow) {
 		}
 	}
 	state.rebuildFileTabOptions()
-	w.onClosed()
 	state.options.Invalidate()
+	return true
 }
 
 func (state *State) closeSFTPTabForSource(sessionID uint32) {
@@ -390,56 +416,61 @@ func (state *State) declareSFTPTab(c ui.C) {
 	c.Part(fileTabPart)
 	ui.Column(c).Absolute().Left(bounds.X).Top(bounds.Y).Width(bounds.Width).Height(bounds.Height).
 		Clip().Background(state.Theme().Background).Children(func() {
-		if w.view.worker == nil {
+		w.declareFileManagerContent(c, bounds, true)
+	})
+	w.declareFileManagerOverlays(c, bounds)
+}
+
+// declareFileManagerContent 是标签和原生窗口共用的文件管理器正文，统一连接、目录、队列和日志。
+func (w *sftpWindow) declareFileManagerContent(c ui.C, bounds gfx.Rect, parts bool) {
+	state := w.owner
+	state.declareSFTPWorkspace(c, bounds, w, func(available gfx.Rect) {
+		if w.view.worker == nil && !w.disconnected {
 			w.ui.connect = sftpWindowConnectScratch{}
 			w.declareConnecting(c)
 			return
 		}
-		state.declareSFTPTabContent(c, w, bounds)
+		// 目录、队列和状态栏共享坐标系，窗口回迁后保持拖放与命中位置一致。
+		queue := w.queueCount()
+		body, queueRect, status := sftpTabPaneRects(available, queue, w.ui.queueConflicts)
+		w.ui.body, w.ui.queue = body, queueRect
+		w.declarePanes(c, body, w.firstLocal(), parts)
+		if queue > 0 {
+			w.declareQueue(c, queueRect, available)
+		}
+		ui.Column(c).Absolute().Left(status.X - available.X).Top(status.Y - available.Y).
+			Width(status.Width).Height(status.Height).Children(func() { w.declareStatusLine(c) })
 	})
-	if w.bookmark.open && w.view.worker != nil {
+}
+
+// declareSFTPWorkspace 为各类端点提供唯一的双栏工作区外壳，统一页面标题、可用空间和操作日志。
+func (state *State) declareSFTPWorkspace(c ui.C, bounds gfx.Rect, w *sftpWindow, contents func(gfx.Rect)) {
+	barHeight := state.declareSFTPConnectionBar(c, bounds.Width, w)
+	// 正文占满工具栏和日志之间的空间，宿主只需提供与当前端点有关的内容。
+	available := bounds
+	available.Y += barHeight
+	available.Height = max(0, bounds.Height-barHeight-state.sftpActivityHeight(bounds.Height))
+	ui.Column(c).Height(available.Height).FillWidth().Shrink(0).Clip().Children(func() { contents(available) })
+	state.declareSFTPActivity(c, bounds.Height)
+}
+
+// declareFileManagerOverlays 将主机目录、SSH 标签和独立窗口的右键菜单与确认框交给同一个会话。
+func (w *sftpWindow) declareFileManagerOverlays(c ui.C, bounds gfx.Rect) {
+	if w.view.worker == nil && !w.disconnected {
+		return
+	}
+	if w.bookmark.open {
 		w.declareBookmarkDialog(c, bounds)
 	}
-	if w.view.worker != nil && w.view.dialog != sftpDialogNone {
-		state.declareSFTPDialog(c, bounds, w.view)
+	if w.view.dialog != sftpDialogNone {
+		w.owner.declareSFTPDialog(c, bounds, w.view)
 	}
 	w.declareConfirmations(c)
 	w.declarePlacesMenu(c)
 	w.declareWindowMenu(c)
 	w.declareHeaderMenus(c, &w.ui.headerAnchor)
 	w.declareProfileQuickMenu(c)
-	state.declareSFTPFileProperties(c, bounds, &w.fileProperties)
-}
-
-// declareSFTPTabContent declares the window's body, transfer queue and status
-// line in the tab's container.
-func (state *State) declareSFTPTabContent(c ui.C, w *sftpWindow, bounds gfx.Rect) {
-	queue := w.queueCount()
-	body, queueRect, status := sftpTabPaneRects(bounds, queue, w.ui.queueConflicts)
-	w.ui.body, w.ui.queue = body, queueRect
-	state.declareSFTPTabPanes(c, w, bounds, body)
-	if queue > 0 {
-		w.declareQueue(c, queueRect, bounds)
-	}
-	state.declareSFTPTabStatus(c, w, bounds, status)
-}
-
-// declareSFTPTabPanes declares the two panes inside the split, in the order the
-// window shows them. Each pane is a Part of its own, so its List's generated
-// identities follow the logical side even when the panes swap places.
-func (state *State) declareSFTPTabPanes(c ui.C, w *sftpWindow, bounds, body gfx.Rect) {
-	firstLocal := state.sftpWindowOrder == sftpLocalLeft
-	w.declarePanes(c, body, firstLocal, true)
-}
-
-// declareSFTPTabStatus declares the line under the panes, as the window's view
-// did: what a browse-synchronized pair shows, else the window's status.
-func (state *State) declareSFTPTabStatus(c ui.C, w *sftpWindow, bounds, rect gfx.Rect) {
-	ui.Column(c).Absolute().
-		Left(rect.X - bounds.X).Top(rect.Y - bounds.Y).
-		Width(rect.Width).Height(rect.Height).Children(func() {
-		w.declareStatusLine(c)
-	})
+	w.owner.declareSFTPFileProperties(c, bounds, &w.fileProperties)
 }
 
 // paintSFTPTab paints what the workbench page's declaration leaves to the
@@ -454,30 +485,46 @@ func (state *State) paintSFTPTab(canvas *gfx.Canvas, bounds gfx.Rect) {
 	state.fileManagerRect = bounds
 	canvas.Clip(bounds)
 	defer canvas.Unclip()
-	if w.view.worker == nil {
+	if w.view.worker == nil && !w.disconnected {
 		w.paintConnectingDetails(canvas)
 		return
 	}
-	w.paintTabDetails(canvas, bounds)
+	w.paintFileManagerDetails(canvas, bounds, bounds)
 }
 
-// paintTabDetails paints the window's own parts of the tab after the page.
-func (w *sftpWindow) paintTabDetails(canvas *gfx.Canvas, bounds gfx.Rect) {
+// paintFileManagerDetails 在宿主页面完成布局后共享绘制列拖柄、队列和拖放反馈。
+func (w *sftpWindow) paintFileManagerDetails(canvas *gfx.Canvas, bounds, viewport gfx.Rect) {
 	state := w.owner
-	firstLocal := state.sftpWindowOrder == sftpLocalLeft
+	firstLocal := w.firstLocal()
 	if s := &w.ui.panes[sideIndex(firstLocal)]; s.list.Valid() {
 		w.paintPaneDetails(canvas, s, firstLocal)
 	}
 	if s := &w.ui.panes[sideIndex(!firstLocal)]; s.list.Valid() {
 		w.paintPaneDetails(canvas, s, !firstLocal)
 	}
+	for side := range w.ui.panes {
+		header := w.ui.panes[side].header
+		if !header.Valid() {
+			continue
+		}
+		rect := header.Rect()
+		if rect.Width <= 16 || rect.Height <= 0 {
+			continue
+		}
+		w.ui.columnArea[side] = gfx.Rect{X: rect.X + 8, Y: rect.Y, Width: rect.Width - 16, Height: rect.Height}
+		if w.owner.sftpColumnResizeAvailable() {
+			w.paintColumnDividers(canvas, side)
+		}
+	}
 	w.paintQueue(canvas, w.ui.queue, bounds)
 	if w.drag.active {
 		w.paintDrag(canvas)
+	} else if w.foreign.active {
+		w.paintForeignDrag(canvas)
 	}
-	w.notices.paintAt(canvas, state.Theme(), bounds, state.toastPlacement.position())
+	w.notices.paintAt(canvas, state.Theme(), viewport, state.toastPlacement.position())
 	if !w.ui.profileQuickOpen {
-		w.ui.tooltip.Paint(canvas, state.Theme(), bounds, components.TooltipOptions{Layer: tooltipLayer, SideOffset: tooltipGap}, components.HoverTooltipDelay)
+		w.ui.tooltip.Paint(canvas, state.Theme(), viewport, components.TooltipOptions{Layer: tooltipLayer, SideOffset: tooltipGap}, components.HoverTooltipDelay)
 	}
 	if !w.pendingFocus.IsZero() {
 		canvas.RequestFocus(w.pendingFocus)

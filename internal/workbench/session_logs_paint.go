@@ -170,7 +170,7 @@ var sessionLogStatusChoices = [...]sessionlog.Status{
 
 var sessionLogProtocolChoices = [...]sessionlog.Protocol{
 	0, sessionlog.ProtocolSSH, sessionlog.ProtocolLocal, sessionlog.ProtocolTelnet,
-	sessionlog.ProtocolSerial, sessionlog.ProtocolVNC, sessionlog.ProtocolRDP,
+	sessionlog.ProtocolSerial, sessionlog.ProtocolVNC, sessionlog.ProtocolRDP, sessionlog.ProtocolSFTP,
 }
 
 // sessionLogFiltered reports whether the view is narrowed by a search or a
@@ -564,6 +564,8 @@ func sessionLogTerminal(status sessionlog.Status) bool {
 // sessionLogProtocolText localizes one stored protocol.
 func sessionLogProtocolText(m *i18n.SessionLogsMessages, protocol sessionlog.Protocol) string {
 	switch protocol {
+	case sessionlog.ProtocolSFTP:
+		return "SFTP"
 	case sessionlog.ProtocolSSH:
 		return m.ProtocolSSH
 	case sessionlog.ProtocolLocal:

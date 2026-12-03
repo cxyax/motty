@@ -110,6 +110,8 @@ type transferEntry struct {
 	removed                                           bool
 	conflict                                          bool
 	seen                                              uint64
+	// activityDevice 记住任务入列时的设备，让换机之后的完成、暂停和失败仍归属原设备。
+	activityDevice string
 }
 
 type transferKey struct {
@@ -436,6 +438,7 @@ func (state *State) suspendIdleSFTP(session *Session) {
 		view.worker.Interrupt()
 		view.worker.Close()
 		view.worker = nil
+		state.endFileJournal(view)
 	}
 	state.releaseKeptConnection(session)
 }
@@ -456,6 +459,7 @@ func (state *State) syncTransfers(view *sftpView) {
 			}
 			center.nextID++
 			entry := transferEntry{id: center.nextID, owner: view, host: view.transferHost, server: view.transferServer, address: view.transferAddress}
+			entry.activityDevice = state.sftpActivityDevice(view, pairServer)
 			if origin, ok := view.remoteCopies[snapshot.ID]; ok {
 				entry.sourceServer, entry.sourceAddress = origin.server, origin.address
 			}
@@ -473,8 +477,15 @@ func (state *State) syncTransfers(view *sftpView) {
 			continue
 		}
 		if entry.snapshot != snapshot {
+			previous := entry.snapshot.State
 			entry.snapshot = snapshot
 			state.describeTransfer(entry)
+			// 只在任务状态变化时记一条，字节数和速率更新仍交给传输中心展示。
+			if entry.activityDevice != "" && previous != snapshot.State {
+				direction := state.transferDirectionLabel(transferDirectionOf(snapshot.Operation))
+				detail := direction + " · " + entry.title + " · " + entry.outcome
+				state.appendSFTPActivity(entry.activityDevice, detail, snapshot.State == sftpclient.TransferFailed && !entry.conflict)
+			}
 			changed = true
 		}
 		if !transferActive(snapshot) {

@@ -27,6 +27,16 @@ type sftpWindow struct {
 	closedSignal            atomic.Bool
 	allowClose, afterClosed func()
 	activeLocal             bool
+	// reverseOrder 允许当前传输视图临时交换左右栏。
+	reverseOrder bool
+	// sidebarOnly 表示该连接仅为侧栏端点服务，选择设备不会额外打开标签。
+	sidebarOnly bool
+	// disconnected 记录用户主动断开，避免借用的 SSH 连接被后台同步自动重新挂载。
+	disconnected bool
+	// devicePicker 保存断开后在当前文件窗口浏览的设备目录。
+	devicePicker *pairDevicePicker
+	// quickConnect 保存该文件窗口的临时连接草稿。
+	quickConnect *sftpConnectionForm
 	// pendingFocus is the control the next paint hands the keyboard to, for a
 	// focus change the model makes outside an input event.
 	pendingFocus                gfx.ID
@@ -78,6 +88,9 @@ func (state *State) openSFTPWindow(source *Session) {
 	}
 	if existing := state.sftpWindows[source.ID]; existing != nil && !existing.closed {
 		existing.reveal()
+		if existing.disconnected {
+			existing.resumeFileConnection()
+		}
 		return
 	}
 	w := state.newSFTPWindow(source)
@@ -101,6 +114,8 @@ func (state *State) newSFTPWindow(source *Session) *sftpWindow {
 	w.view.transferHost = transferHostFor(source)
 	w.view.selected, w.view.lfolder.selected = -1, -1
 	w.session = Session{ID: source.ID, HostID: source.HostID, Title: source.Title, Address: source.Address, host: source.host, conn: source.conn, phase: source.phase, files: w.view}
+	// 文件会话持有自己的通知中转，移动文件界面时后台任务继续调用同一回调。
+	w.session.relay = newNotifyRelay(state.options.Invalidate)
 	w.ui.split = ui.SplitterState{Ratio: .5}
 	w.initialLocal = state.localSideStart()
 	if source.files != nil {
@@ -118,20 +133,57 @@ func (state *State) newSFTPWindow(source *Session) *sftpWindow {
 
 func (w *sftpWindow) show() {
 	state := w.owner
+	fromTab := containsSFTPTab(state.sftpTabs, w)
+	firstLocal := w.firstLocal()
 	window, err := state.options.OpenContentWindow(w.config(), nil)
 	if err != nil {
+		w.ui.windowPage.Close()
+		w.ui.windowPage = nil
 		state.fileNotices.show(state.messages.SFTPWindow.Title, err.Error(), components.ToastError)
-		w.onClosed()
+		// 新窗口创建失败时，已打开的页签继续承载原任务。
+		if !fromTab && !w.sidebarOnly {
+			w.onClosed()
+		}
+		state.options.Invalidate()
 		return
 	}
 	w.window = window
+	w.sidebarOnly = false
+	w.reverseOrder = (state.sftpWindowOrder == sftpLocalLeft) != firstLocal
 	w.frame = window.Frame
 	w.visible = func() bool { return !window.Closed() && !window.Minimized() }
-	if w.ownsConnection && w.session.relay != nil {
-		w.session.relay.set(func() { window.Invalidate(); state.options.Invalidate() })
+	w.session.relay.set(func() { window.Invalidate(); state.options.Invalidate() })
+	if fromTab {
+		// 原生窗口和通知都已就绪，才移除主窗口中的页签入口。
+		state.unmountSFTPTab(w)
+	} else {
+		w.startBrowser()
 	}
-	w.startBrowser()
 	window.Invalidate()
+}
+
+// moveTransferHost 在主窗口页签和独立窗口之间移动当前文件传输会话。
+func (w *sftpWindow) moveTransferHost() {
+	if w.closed || w.closeConfirm {
+		return
+	}
+	// 结束旧画布上的拖拽和菜单交互，目录、选区和队列继续归同一个文件浏览器。
+	w.cancelDrag()
+	w.closeHeaderMenu()
+	if w.window != nil {
+		w.openTab()
+	} else if w.owner.options.OpenContentWindow != nil {
+		w.show()
+	}
+}
+
+// moveTransferLabel 按当前承载位置显示文件传输可以移到哪里。
+func (w *sftpWindow) moveTransferLabel() string {
+	// 原生窗口的目的地始终是创建它的主窗口。
+	if w.window != nil {
+		return w.owner.messages.SFTPWindow.MoveToMainTab
+	}
+	return w.owner.messages.Tools.RemoteDockOpenWindow
 }
 
 func (w *sftpWindow) startBrowser() {
@@ -140,6 +192,9 @@ func (w *sftpWindow) startBrowser() {
 	}
 	state := w.owner
 	connection, mode := w.session.conn, w.session.host.Transfer
+	if !w.ownsConnection {
+		state.beginFileJournal(w.view, &w.session)
+	}
 	w.boundConn = connection
 	if !w.ownsConnection {
 		w.sourceConn = connection
@@ -165,12 +220,19 @@ func (w *sftpWindow) startBrowser() {
 }
 
 func (w *sftpWindow) config() app.Config {
-	base := app.Config{Title: w.owner.messages.SFTPWindow.Title + " — " + w.session.Title + " · " + w.session.Address, Icon: AppIcon(), Width: 1200, Height: 800, MinWidth: sftpWindowMinWidth, MinHeight: sftpWindowMinHeight, WindowMode: app.WindowCustomTitlebar, TitlebarHeight: TitlebarHeight, ClearColor: windowClearColor(w.pal.workspace), WindowBorderColor: func() app.Color { return windowClearColor(w.pal.workspace) }, Tree: Tree(), Paint: w.paint, OnWake: w.wake, OnPointer: w.pointer, OnKey: w.key, OnShortcut: w.shortcut, OnScroll: w.scroll, OnFileDrop: w.fileDrop, TextInput: w.textInput, OnCloseRequest: w.requestClose, OnClosed: w.onClosed}
+	base := app.Config{Title: w.owner.messages.SFTPWindow.Title + " — " + w.session.Title + " · " + w.session.Address, Icon: AppIcon(), Width: 1200, Height: 800, MinWidth: sftpWindowMinWidth, MinHeight: sftpWindowMinHeight, WindowMode: app.WindowCustomTitlebar, TitlebarHeight: TitlebarHeight, ClearColor: windowClearColor(w.pal.workspace), WindowBorderColor: func() app.Color { return windowClearColor(w.pal.workspace) }, Tree: Tree(), Paint: w.paint, OnWake: w.wake, OnPointer: w.pointer, OnKey: w.key, OnShortcut: w.shortcut, OnScroll: w.scroll, OnFileDrop: w.fileDrop, TextInput: w.textInput, OnCloseRequest: w.requestClose}
 	// The window's page routes its chrome, its panes' Lists and its connecting
 	// state. The window keeps Paint (it also paints the toolbar controls, dialogs
 	// and transfer queue the page only lays out) and OnScroll (a wheel notch moves
 	// whole rows, and the window hands the offset to each List).
-	config := ui.Configure(w.windowPage(), base)
+	page := w.windowPage()
+	base.OnClosed = func() {
+		// 旧窗口延迟送达的关闭事件不能终止已经移入页签或再次移出的会话。
+		if w.ui.windowPage == page {
+			w.onClosed()
+		}
+	}
+	config := ui.Configure(page, base)
 	config.Paint = base.Paint
 	config.OnScroll = w.scrollWindow
 	config.OnActivate = w.activate
@@ -213,6 +275,8 @@ func (w *sftpWindow) pump() {
 	}
 	w.owner.pumpSFTP(&w.session)
 	if !w.connected() {
+		// 意外掉线时结束远端读取，另一侧仍可继续搜索本机。
+		stopSFTPSearch(&w.view.sftpFolder)
 		if w.view.sudo {
 			w.owner.forgetSFTPDocumentAccess(w.view)
 			w.view.worker.Interrupt()
@@ -273,12 +337,18 @@ func (state *State) syncSFTPWindows() {
 }
 
 func (w *sftpWindow) syncBorrowedConnection() {
-	if w == nil || w.closed || w.ownsConnection || w.owner == nil {
+	if w == nil || w.closed || w.disconnected || w.ownsConnection || w.owner == nil {
 		return
 	}
 	source, ok := w.owner.sessionByIDPointer(w.session.ID)
 	if !ok {
 		return
+	}
+	if w.view.journal != nil && source.conn != nil && source.conn == w.boundConn {
+		status := source.conn.Status()
+		if status.Phase == sshconn.PhaseClosed || status.Phase == sshconn.PhaseFailed {
+			w.owner.journalConnectionOutcome(w.view.journal, status)
+		}
 	}
 	if source.conn != w.sourceConn {
 		w.sourceConn = source.conn
@@ -299,12 +369,17 @@ func (w *sftpWindow) reconnectBrowser(source *Session) {
 		return
 	}
 	state := w.owner
+	if !w.ownsConnection {
+		state.beginFileJournal(w.view, source)
+	}
 	prevAddress := w.view.transferAddress
 	if prevAddress == "" {
 		prevAddress = w.session.Address
 	}
 	endpointChanged := source.Address != "" && prevAddress != "" && source.Address != prevAddress
 
+	// 重连后即使路径同名，也必须使用新连接重新读取目录树。
+	stopSFTPSearch(&w.view.sftpFolder)
 	if w.view.worker != nil {
 		w.view.worker.Interrupt()
 		w.view.worker.Close()
@@ -418,8 +493,15 @@ func (state *State) wakeEmbeddedSFTPWindows() {
 }
 
 func (state *State) closeSFTPWindows() {
+	// 独立本机端点不在窗口表中，主工作台退出时也要回收其读取任务。
+	for _, site := range state.remotePair {
+		if site.kind == pairLocal && site.view != nil {
+			stopSFTPSearch(site.folder())
+		}
+	}
 	for _, w := range state.sftpWindows {
 		w.afterClosed = nil
+		state.endFileJournal(w.view)
 		if w.window != nil {
 			w.window.Close()
 		} else {
@@ -455,6 +537,19 @@ func (w *sftpWindow) onClosed() {
 		return
 	}
 	w.closed = true
+	stopSFTPSearch(&w.view.sftpFolder)
+	stopSFTPSearch(&w.view.lfolder)
+	w.owner.endFileJournal(w.view)
+	// 从传输页解绑已关闭的服务器，另一侧的目录和选区继续保留。
+	for side, site := range w.owner.remotePair {
+		if site.view == w.view {
+			w.owner.remotePair[side] = pairEndpoint{}
+			w.owner.invalidatePairPickers()
+		}
+	}
+	if w.session.relay != nil {
+		w.session.relay.set(w.owner.options.Invalidate)
+	}
 	w.owner.cancelReconnect(&w.session)
 	w.fileProperties.close()
 	w.view.sftpFolder.stopSizeCalculation()
@@ -541,8 +636,8 @@ func (w *sftpWindow) invalidate() {
 	if w == nil || w.closedSignal.Load() || w.owner == nil {
 		return
 	}
-	if w.window != nil {
-		w.window.Invalidate()
+	if w.session.relay != nil {
+		w.session.relay.call()
 		return
 	}
 	w.owner.options.Invalidate()
@@ -557,6 +652,10 @@ func (w *sftpWindow) reveal() {
 		w.window.Invalidate()
 		return
 	}
+	if w.sidebarOnly {
+		w.openTab()
+		return
+	}
 	w.owner.activateSFTPTab(w.session.ID)
 }
 
@@ -568,6 +667,10 @@ func (w *sftpWindow) closeHostNow() {
 		w.window.Close()
 		return
 	}
+	if w.sidebarOnly {
+		w.onClosed()
+		return
+	}
 	w.owner.removeSFTPTab(w)
 }
 
@@ -577,6 +680,10 @@ func (w *sftpWindow) requestHostClose() {
 	}
 	if w.window != nil {
 		w.window.RequestClose()
+		return
+	}
+	if w.sidebarOnly {
+		w.requestClose(w.closeHostNow)
 		return
 	}
 	w.owner.requestCloseSFTPTab(w)
@@ -600,10 +707,7 @@ func (w *sftpWindow) hasWork() bool {
 }
 
 func (w *sftpWindow) folder(local bool) *sftpFolder {
-	if local {
-		return &w.view.lfolder
-	}
-	return &w.view.sftpFolder
+	return w.view.folder(local)
 }
 
 func (w *sftpWindow) navigate(local bool, location string) {
@@ -625,6 +729,11 @@ func (w *sftpWindow) openEntry(local bool, index int) {
 		return
 	}
 	folder := w.folder(local)
+	if folder.searching() {
+		// 搜索结果中的同名条目以所属端点及完整相对目录定位。
+		w.owner.openSFTPEndpointSearchResult(w.view, local, index)
+		return
+	}
 	if index < 0 || index >= len(folder.rows) {
 		return
 	}
@@ -651,6 +760,9 @@ func (w *sftpWindow) openEntry(local bool, index int) {
 }
 
 func (w *sftpWindow) queueSelection(local bool) {
+	if w.folder(local).searching() || w.folder(!local).searching() {
+		return
+	}
 	var entries []sftpclient.Entry
 	for _, row := range w.folder(local).rows {
 		if row.selected {
@@ -660,23 +772,29 @@ func (w *sftpWindow) queueSelection(local bool) {
 	w.queueEntries(local, entries, w.folder(local).path, w.folder(!local).path)
 }
 
+// queueDownloads 将选中的服务器条目交给下载队列，按服务器编码生成本机文件名。
+func (w *sftpWindow) queueDownloads(entries []sftpclient.Entry, sourceDir, targetDir string) int {
+	// 用同一批请求处理重名确认，避免多选时为每个文件弹一次对话框。
+	requests := make([]sftpDownloadRequest, 0, len(entries))
+	for _, entry := range entries {
+		if entry.LinkBroken || !safeSFTPName(entry.Name) {
+			continue
+		}
+		requests = append(requests, sftpDownloadRequest{
+			view: w.view, remoteDir: sourceDir, entry: entry,
+			localPath: filepath.Join(targetDir, safeLocalName(w.folder(false).displayFilename(entry.Name))),
+		})
+	}
+	return w.owner.queueSFTPDownloads(w.view, requests)
+}
+
 func (w *sftpWindow) queueEntries(fromLocal bool, entries []sftpclient.Entry, sourceDir, targetDir string) {
 	if !w.connected() || w.view.worker == nil || w.view.busy || w.pendingLocal != "" || sourceDir == "" || targetDir == "" ||
 		w.fileProperties.open || w.closeConfirm || w.view.dialog != sftpDialogNone || len(entries) == 0 {
 		return
 	}
 	if !fromLocal {
-		requests := make([]sftpDownloadRequest, 0, len(entries))
-		for _, entry := range entries {
-			if entry.LinkBroken {
-				continue
-			}
-			requests = append(requests, sftpDownloadRequest{
-				view: w.view, remoteDir: sourceDir, entry: entry,
-				localPath: filepath.Join(targetDir, safeLocalName(w.folder(false).displayFilename(entry.Name))),
-			})
-		}
-		queued := w.owner.queueSFTPDownloads(w.view, requests)
+		queued := w.queueDownloads(entries, sourceDir, targetDir)
 		if queued > 0 {
 			w.localRefresh = true
 		}

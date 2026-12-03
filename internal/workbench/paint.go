@@ -163,7 +163,7 @@ func (state *State) paintsHostsPage() bool {
 	}
 	switch state.activeSection {
 	case sectionWorkspaces, sectionDashboard, sectionKeys, sectionForwards, sectionProxies,
-		sectionSettings, sectionKnownHosts, sectionNotes, sectionSnippets, sectionSessionLogs, sectionDebug:
+		sectionSettings, sectionKnownHosts, sectionNotes, sectionSnippets, sectionSessionLogs, sectionDebug, sectionRemotePair:
 		return false
 	}
 	return true
@@ -295,7 +295,7 @@ func (state *State) Paint(canvas *gfx.Canvas, size gfx.Size) {
 	picture := state.paintBackground(canvas, size)
 	terminal := state.terminalPage()
 	fileManager := state.activeSFTPWindow() != nil
-	fullPage := terminal || fileManager
+	fullPage := terminal || fileManager && state.activeSection != sectionRemotePair
 	chrome := &state.chrome
 	geometry := state.windowBarGeometry(canvas, size.Width)
 	activeIndex := -1
@@ -422,6 +422,12 @@ func (state *State) windowRect() gfx.Rect {
 // ordinary sections use. The file manager remains a main-window tab, but it no
 // longer paints underneath controls that must receive input.
 func (state *State) fileManagerPixelBounds(size gfx.Size) gfx.Rect {
+	if state.activeSection == sectionRemotePair {
+		// 侧栏中的文件管理器与目录页占用完全相同的内容矩形。
+		width, height := state.hostsWorkspaceSize()
+		return gfx.Rect{X: state.toolbarDockSideReserveFor(true, false) + state.navigationRailWidth() + state.chrome.shellCardAssistant + workspaceBorder,
+			Y: windowBarHeight + workspaceBorder, Width: width, Height: height}
+	}
 	left := float32(0)
 	if state.verticalTabsInRail() {
 		left = state.verticalTabsReserve(size)
@@ -796,6 +802,9 @@ func (state *State) declareShell(c ui.C) {
 			chrome.workspaceSlot = workspace
 		})
 	})
+	if state.activeSection == sectionRemotePair && state.pairFileManager() != nil {
+		state.declareSFTPTab(c)
+	}
 	if chrome.shellFullPage {
 		if state.terminalPage() {
 			state.declareWorkspacePanes(c)
@@ -1544,8 +1553,8 @@ type hostsHeaderPlan struct {
 	connectIcon, importIcon      uint8
 	newHostIcon                  uint8
 	anySelected                  bool
-	actions                      [7]hostsHeaderAction
-	actionWidths                 [7]float32
+	actions                      [8]hostsHeaderAction
+	actionWidths                 [8]float32
 	actionsCondensed             bool
 	showChips, showGroupControls bool
 	compactHostControls          bool
@@ -1558,7 +1567,7 @@ type hostsHeaderPlan struct {
 type hostsHeaderBoxes struct {
 	search, connect, importButton, newHost ui.Box
 	toggle, selectAll, orderButton         ui.Box
-	buttons                                [7]ui.Box
+	buttons                                [8]ui.Box
 	groupControls                          [2]ui.Box
 }
 
@@ -1768,6 +1777,7 @@ func (state *State) hostsHeaderPlan(canvas *gfx.Canvas, layout hostsLayout) host
 	plan.actions = [...]hostsHeaderAction{
 		{hitExportHosts, m.ExportHosts, iconFileDown, len(state.hosts) > 0, false},
 		{hitConnectSelectedHosts, state.messages.WorkspaceDraftTemporary, iconPlug, false, false},
+		{hitHostPairTransfer, m.PairHostTransfer, iconSFTPTransfer, false, false},
 		{hitEditHost, m.EditHost, iconPencil, false, false},
 		{hitCopyHost, m.CopyHost, iconCopy, false, false},
 		{hitMoveHostGroup, m.MoveHostGroup, iconFolderOpen, false, false},
@@ -1781,6 +1791,8 @@ func (state *State) hostsHeaderPlan(canvas *gfx.Canvas, layout hostsLayout) host
 		single := enabled && len(state.hostSelections) <= 1
 		for i := range plan.actions {
 			switch plan.actions[i].id {
+			case hitHostPairTransfer:
+				_, _, plan.actions[i].enabled = state.selectedPairHosts()
 			case hitConnectSelectedHosts:
 				plan.actions[i].enabled = state.selectedHostsWorkspaceEligible()
 			case hitEditHost, hitCopyHost:
@@ -1870,7 +1882,8 @@ func (state *State) declareHostsToolbar(c ui.C, width float32, plan hostsHeaderP
 			if state.search.RuneCount() > 0 && !state.hostSort.enabled {
 				field = field.Action(lucideIcons[iconClose], m.SearchClear)
 				if field.ActionClicked() {
-					state.clearSearch()
+					// 清除会重排主机和分组，等本帧已声明的行绘制完成后再更新目录。
+					c.After(state.clearSearch)
 				}
 			}
 		})
@@ -2574,7 +2587,7 @@ func (state *State) paintHostListTable(canvas *gfx.Canvas, treeBounds gfx.Rect) 
 // group's name and count, or the host's columns. The row painter draws the
 // ground and the controls into the slots this leaves.
 func (state *State) declareHostListRowContent(c ui.C, d *hostRowDrawer) {
-	entry := state.hostTreeRows[d.index]
+	entry := d.entry
 	left := float32(entry.Depth) * hostTreeIndent
 	if entry.Kind == hostTreeGroup {
 		left += 24 // the Tree's chevron takes this before the content
@@ -2593,7 +2606,7 @@ func (state *State) declareHostListRowContent(c ui.C, d *hostRowDrawer) {
 // page, at the slots kept here.
 func (state *State) declareHostGroupTreeRow(c ui.C, d *hostRowDrawer, width float32) {
 	pal := state.pal
-	group := state.hostGroups[state.hostTreeRows[d.index].GroupIndex]
+	group := state.hostGroups[d.entry.GroupIndex]
 	textColor, countColor, pinColor := pal.text, pal.faint, pal.accent
 	if from, _, ok := state.hostList.tree.DragSource(); ok && from == d.index {
 		// The row stays where it is while the ghost carries its name.
@@ -2603,7 +2616,7 @@ func (state *State) declareHostGroupTreeRow(c ui.C, d *hostRowDrawer, width floa
 	}
 	ui.Row(c).Width(width).Height(hostGroupRowHeight).PadSides(0, 0, 0, 2).Gap(6).Items(ui.Center).Children(func() {
 		d.groupCheck = ui.Slot(c).Size(40, 28).Shrink(0)
-		groupIndex := state.hostTreeRows[d.index].GroupIndex
+		groupIndex := d.entry.GroupIndex
 		selection := state.hostScopeSelection.groups[groupIndex]
 		state.declareHostScopeCheck(c, d.groupCheck, hitHostGroupCheck.At(groupIndex), selection.label, selection, selection.total == 0 || state.hostSort.enabled)
 		if group.Pinned {
@@ -2736,10 +2749,11 @@ func (state *State) declareHostTreeRow(c ui.C, d *hostRowDrawer, rowWidth, left 
 // paints the row's own rectangle for the columns that follow the content.
 func (state *State) paintHostListRow(ctx *ui.DrawContext, d *hostRowDrawer) {
 	i := d.index
-	if i < 0 || i >= len(state.hostTreeRows) {
+	// 行控件只属于声明时的目录项。目录变动后由下一帧为新项布置对应控件。
+	if i < 0 || i >= len(state.hostTreeRows) || state.hostTreeRows[i] != d.entry {
 		return
 	}
-	entry := state.hostTreeRows[i]
+	entry := d.entry
 	canvas := ctx.Canvas
 	left := float32(entry.Depth) * hostTreeIndent
 	if entry.Kind == hostTreeGroup {

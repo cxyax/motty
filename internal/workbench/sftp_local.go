@@ -182,6 +182,7 @@ func (state *State) listLocalNavigation(view *sftpView, dir string, kind sftpNav
 	file, err := os.Open(dir)
 	if err != nil {
 		view.errorText = fmt.Sprintf(state.messages.SFTPErrorFmt, err)
+		state.recordSFTPDirectory(view, pairLocal, dir, view.errorText)
 		if folder.path == "" {
 			folder.path = dir // an empty list is better than none on a first visit
 		}
@@ -198,6 +199,7 @@ func (state *State) listLocalNavigation(view *sftpView, dir string, kind sftpNav
 	if readErr != nil && len(first) == 0 && !errors.Is(readErr, io.EOF) {
 		file.Close()
 		view.errorText = fmt.Sprintf(state.messages.SFTPErrorFmt, readErr)
+		state.recordSFTPDirectory(view, pairLocal, dir, view.errorText)
 		if folder.path == "" {
 			folder.path = dir
 		}
@@ -359,6 +361,9 @@ func (state *State) applyLocalListing(view *sftpView, listing localListing, seq 
 	}
 	folder := &view.lfolder
 	changed := !sameDirectoryTreeLocation(true, folder.path, listing.dir)
+	if changed || listing.coverage.readError != "" {
+		state.recordSFTPDirectory(view, pairLocal, listing.dir, listing.coverage.readError)
+	}
 	place, restore := folder.acceptNavigation(listing.dir, listing.navigation)
 	if changed {
 		folder.leaveFilter()
@@ -399,10 +404,10 @@ func (state *State) applyLocalListing(view *sftpView, listing localListing, seq 
 	state.loadTypeIcons(view, listing.rows)
 	folder.localCoverage = listing.coverage
 	folder.crumbs = prepareLocalCrumbs(folder.crumbs, listing.dir)
-	if view.detached != nil {
-		view.detached.observeDirectoryTreeListing(true, listing.dir, listing.entries)
+	if owner := view.directoryTreeOwner(); owner != nil {
+		owner.observeDirectoryTreeListing(true, listing.dir, listing.entries)
 		if changed {
-			view.detached.syncDirectoryTreeToPath(true, listing.dir)
+			owner.syncDirectoryTreeToPath(true, listing.dir)
 		}
 	}
 	state.applySFTPFilter(view, folder, !keepPlace)
@@ -630,6 +635,7 @@ func (state *State) submitLocalEntry(view *sftpView, name, required, invalid, cr
 	}
 	if view.lfolder.hasEntry(name) {
 		view.dialogError = state.messages.SFTPErrDirectoryExists
+		state.recordSFTPOperation(view, pairLocal, name+" · "+view.dialogError, true)
 		return false
 	}
 	target := filepath.Join(view.lfolder.path, name)
@@ -642,11 +648,13 @@ func (state *State) submitLocalEntry(view *sftpView, name, required, invalid, cr
 		default:
 			view.dialogError = err.Error()
 		}
+		state.recordSFTPOperation(view, pairLocal, target+" · "+view.dialogError, true)
 		return false
 	}
 	state.closeSFTPDialog(view)
 	state.listLocal(view, view.lfolder.path)
 	view.status = fmt.Sprintf(createdFmt, target)
+	state.recordSFTPOperation(view, pairLocal, view.status, false)
 	return true
 }
 
@@ -664,15 +672,19 @@ func (state *State) submitLocalRename(view *sftpView, edit *sftpInlineRename, na
 	// rename on a case-insensitive filesystem finds the source itself.
 	if info, err := os.Lstat(target); err == nil {
 		if from, fromErr := os.Lstat(source); fromErr != nil || !os.SameFile(info, from) {
+			state.recordSFTPOperation(view, pairLocal, target+" · "+state.messages.SFTPErrDirectoryExists, true)
 			return fail(state.messages.SFTPErrDirectoryExists)
 		}
 	}
 	if err := os.Rename(source, target); err != nil {
-		return fail(state.localFileError(err))
+		detail := state.localFileError(err)
+		state.recordSFTPOperation(view, pairLocal, source+" · "+detail, true)
+		return fail(detail)
 	}
 	view.lfolder.reveal = sftpReveal{dir: edit.directory, name: name}
 	state.listLocal(view, edit.directory)
 	view.status = fmt.Sprintf(state.messages.SFTPRenamedFmt, edit.original, name)
+	state.recordSFTPOperation(view, pairLocal, view.status, false)
 	state.fileOpenNotice(view.detached, state.messages.SFTPRename, view.status, components.ToastSuccess)
 	return true
 }
@@ -924,6 +936,7 @@ func (state *State) finishLocalChmod(view *sftpView, result localChmodResult) {
 	if result.firstErr != nil {
 		detail := state.localFileError(result.firstErr)
 		view.status = detail
+		state.recordSFTPOperation(view, pairLocal, result.firstFailed+" · "+detail, true)
 		state.fileOpenNotice(view.detached, messages.SFTPPermissionsTitle,
 			fmt.Sprintf("%s: %s", result.firstFailed, detail), components.ToastError)
 		view.invalidateDetached()
@@ -937,6 +950,7 @@ func (state *State) finishLocalChmod(view *sftpView, result localChmodResult) {
 	default:
 		view.status = ""
 	}
+	state.recordSFTPOperation(view, pairLocal, view.status, false)
 	view.invalidateDetached()
 }
 
@@ -966,6 +980,7 @@ func (state *State) finishLocalDelete(view *sftpView, result localDeleteResult) 
 		if result.force {
 			title, kind = messages.SFTPDeleteForceTitle, components.ToastWarning
 		}
+		state.recordSFTPOperation(view, pairLocal, detail, true)
 		state.fileOpenNotice(view.detached, title, detail, kind)
 		if (view.local || view.detached != nil) && filepath.Clean(view.lfolder.path) == filepath.Clean(result.dir) {
 			view.localSeq++
@@ -996,6 +1011,7 @@ func (state *State) finishLocalDelete(view *sftpView, result localDeleteResult) 
 	} else {
 		view.status = fmt.Sprintf(messages.SFTPDeletedFmt, result.removed[0])
 	}
+	state.recordSFTPOperation(view, pairLocal, view.status, false)
 	view.invalidateDetached()
 }
 

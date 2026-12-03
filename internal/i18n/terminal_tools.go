@@ -1310,6 +1310,8 @@ type ToolsMessages struct {
 	FilesColumnDragFmt                   string
 	FilesColumnName                      string
 	FilesColumnSize                      string
+	// FilesColumnType 是 SFTP 列表和列设置共享的文件类型表头。
+	FilesColumnType                      string
 	FilesColumnModified                  string
 	FilesColumnsReset                    string
 	FilesColumnsClose                    string

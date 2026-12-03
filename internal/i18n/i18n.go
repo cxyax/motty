@@ -58,6 +58,62 @@ func ChineseVariant(tag string) Language {
 // Messages is the complete set of user-visible workbench strings. Adding a
 // language means adding one field initialization, not touching call sites.
 type Messages struct {
+	// PairConnectionFields 供用户切换至分项填写的 SFTP 表单。
+	PairConnectionFields string
+	// PairDisconnectBusy 说明暂时占用文件连接的任务或文档。
+	PairDisconnectBusy string
+	// RemotePair 标识侧栏及传输中心中的双栏 SFTP 文件传输页。
+	RemotePair string
+	// PairQuickConnect 打开文件传输的快速连接栏。
+	PairQuickConnect string
+	// PairRefreshBoth 刷新两侧目录或主机列表。
+	PairRefreshBoth string
+	// PairTargetLeft 标记左侧连接目标。
+	PairTargetLeft string
+	// PairTargetRight 标记右侧连接目标。
+	PairTargetRight string
+	// PairLeft 选择左侧的本机目录或文件服务器。
+	PairLeft string
+	// PairRight 选择右侧的本机目录或文件服务器。
+	PairRight string
+	// PairSearch 提示按名称或地址筛选可传输文件的设备。
+	PairSearch string
+	// PairNoMatch 在设备搜索没有结果时显示。
+	PairNoMatch string
+	// PairActivity 是双栏传输页底部的操作日志标题。
+	PairActivity string
+	// PairActivityEmpty 在当前窗口还没有文件操作时显示。
+	PairActivityEmpty string
+	// PairDirectoryFmt 记录实际打开的目录路径。
+	PairDirectoryFmt string
+	// PairToRight 从左侧向右侧排队复制。
+	PairToRight string
+	// PairToLeft 从右侧向左侧排队复制。
+	PairToLeft string
+	// PairOpenFolder 进入选中的本机或服务器目录。
+	PairOpenFolder string
+	// PairRejected 说明文件没有加入复制队列。
+	PairRejected string
+	// PairHostTransfer 标记主机页双选传输操作。
+	PairHostTransfer string
+	// PairManualLink 标记手动输入服务器地址的入口。
+	PairManualLink string
+	// PairSaveLink 说明地址收藏选项。
+	PairSaveLink string
+	// PairSavedLinks 标记已收藏的服务器。
+	PairSavedLinks string
+	// PairUnsupported 说明已有主机配置不能使用 SFTP。
+	PairUnsupported string
+	// PairPeerUsed 说明两端设备重复。
+	PairPeerUsed string
+	// PairBadLink 提示可接受的地址格式。
+	PairBadLink string
+	// PairSwap 标记交换两个传输端点及其浏览状态的操作。
+	PairSwap string
+	// PairCopyingFmt 在开始本机复制时说明项目数量与目标目录。
+	PairCopyingFmt string
+	// PairCopyInside 解释无法将本机目录复制到自身或其后代目录的原因。
+	PairCopyInside string
 	// VNCSSHPortFmt VNC 误连 SSH 时显示目标和端口建议。
 	VNCSSHPortFmt string
 	// CommandGuide 打开本地命令手册。

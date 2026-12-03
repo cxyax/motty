@@ -29,15 +29,15 @@ func (order sftpWindowOrder) String() string {
 type sftpOpenMode uint8
 
 const (
-	sftpOpenWindow sftpOpenMode = iota
-	sftpOpenTab
+	sftpOpenTab sftpOpenMode = iota
+	sftpOpenWindow
 )
 
 func sftpOpenModeFromString(value string) sftpOpenMode {
-	if value == "tab" {
-		return sftpOpenTab
+	if value == "window" {
+		return sftpOpenWindow
 	}
-	return sftpOpenWindow
+	return sftpOpenTab
 }
 
 func (mode sftpOpenMode) String() string {

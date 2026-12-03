@@ -124,38 +124,46 @@ func TestSFTPSearchHeadlessFlow(t *testing.T) {
 	}
 }
 
-// The detached window's lists show no results, so a search on its behalf would
-// only read the tree, over a channel, for nothing, and clear its selection.
-func TestSFTPSearchDoesNotStartInTheDetachedWindow(t *testing.T) {
-	state, w, _, host, _ := dualSFTPFixture(t, 1)
+// TestSFTPWindowSearchFollowsEndpoint 验证独立窗口两侧的查询、交换和文件定位均属于其真实端点。
+func TestSFTPWindowSearchFollowsEndpoint(t *testing.T) {
+	state, w, remote, host, localDir := dualSFTPFixture(t, 1)
 	view := host.windows[0].view
-	w.view.sftpFolder.deep, w.view.lfolder.deep = true, true
+	deepTree(remote)
 	fake := state.sessions[0].conn.(*fakeConn)
 	fake.mu.Lock()
 	opens := fake.sftpOpens
 	fake.mu.Unlock()
 
-	input := dualFind(t, view, w, false)
-	dualReplaceFilter(t, view, "NOTES")
-	dualClickID(t, view, sftpWindowRows[1].At(0))
-	dualClickID(t, view, input)
-	dualReplaceFilter(t, view, "notes")
-	if w.view.sftpFolder.search != nil || !w.canTransfer(false) {
-		t.Fatalf("remote filter: search %v, transferable %v, selection %d", w.view.sftpFolder.search != nil, w.canTransfer(false), w.selection(false).count)
+	// 同时提交两栏查询，再交换显示位置，远端树只应占用一个额外的文件通道。
+	state.toggleSFTPEndpointSearch(w.view, false)
+	w.folder(false).setFilter("guide-v2")
+	w.applyFolderFilter(false)
+	state.toggleSFTPEndpointSearch(w.view, true)
+	w.folder(true).setFilter("leaf")
+	w.applyFolderFilter(true)
+	w.swapFilePanes()
+	dualWait(t, state, w, view, func() bool {
+		local, server := w.folder(true).search, w.folder(false).search
+		return local != nil && server != nil && !local.running && !server.running
+	})
+	local, server := w.folder(true).search, w.folder(false).search
+	if got := searchResultPaths(server); len(got) != 1 || got[0] != "docs/api/Guide-v2.md" {
+		t.Fatalf("远端结果未绑定到服务器目录：%v", got)
 	}
-	localInput := dualFind(t, view, w, true)
-	dualReplaceFilter(t, view, "中文")
-	dualClickID(t, view, sftpWindowRows[0].At(0))
-	dualClickID(t, view, localInput)
-	dualReplaceFilter(t, view, "中文上")
-	if w.view.lfolder.search != nil || !w.canTransfer(true) {
-		t.Fatal("typing in the local filter started a search or cleared the selection")
+	if got := searchResultPaths(local); len(got) != 1 || got[0] != "tree/leaf.txt" {
+		t.Fatalf("本机结果未绑定到本机目录：%v", got)
 	}
 	fake.mu.Lock()
 	reopened := fake.sftpOpens - opens
 	fake.mu.Unlock()
-	if reopened != 0 {
-		t.Fatalf("the filter opened %d channels", reopened)
+	if reopened != 1 {
+		t.Fatalf("交换前后打开了 %d 个远程搜索通道", reopened)
+	}
+	// 定位本机文件后，远端结果仍应留在另一栏。
+	state.openSFTPEndpointSearchResult(w.view, true, 0)
+	dualWait(t, state, w, view, func() bool { return w.folder(true).path == filepath.Join(localDir, "tree") })
+	if w.folder(true).search != nil || w.folder(false).search != server || w.selection(true).count != 1 {
+		t.Fatal("本机文件定位后选区或远端搜索发生错位")
 	}
 }
 

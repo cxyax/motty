@@ -86,6 +86,13 @@ func (state *State) sftpPathShortcut(target gfx.ID) (gfx.EventResult, bool) {
 }
 
 func (state *State) sftpPathKey(event gfx.KeyEvent) (gfx.EventResult, bool) {
+	if site, ok := state.pairPathSite(event.Target); ok {
+		// 同为远端的两栏也要向当前编辑路径的连接提交，保留原文件页的输入法处理。
+		if w := site.view.detached; w != nil {
+			w.activeLocal, w.view.local = false, false
+		}
+		return state.handleSFTPPathKey(site.view, event)
+	}
 	if event.Target != hitSFTPPath || state.activeSection != sectionTerminal || state.modal != modalNone {
 		return gfx.EventResult{}, false
 	}
@@ -93,7 +100,12 @@ func (state *State) sftpPathKey(event gfx.KeyEvent) (gfx.EventResult, bool) {
 	if !ok || session.files == nil || session.files.dialog != sftpDialogNone || session.files.editPath != "" {
 		return gfx.EventResult{}, false
 	}
-	view := session.files
+	return state.handleSFTPPathKey(session.files, event)
+}
+
+// handleSFTPPathKey 对当前文件面板提交或撤销路径编辑，并保留输入法的组合输入。
+func (state *State) handleSFTPPathKey(view *sftpView, event gfx.KeyEvent) (gfx.EventResult, bool) {
+	// 只有显示路径输入框时才解释回车与退出，其余按键交还给文本系统。
 	folder := view.active()
 	if !state.sftpPathVisible(folder) {
 		return gfx.EventResult{}, false

@@ -82,7 +82,7 @@ func sftpMenuAction(id gfx.ID) (gfx.ID, bool) {
 		return hitSFTPCutFiles, true
 	case hitSFTPMenuPasteFiles:
 		return hitSFTPPasteFiles, true
-	case hitSFTPNewFile, hitSFTPNewDirectory, hitSFTPUpload, hitSFTPUploadDirectory, hitSFTPNewLink,
+	case hitSFTPRefresh, hitSFTPNewFile, hitSFTPNewDirectory, hitSFTPUpload, hitSFTPUploadDirectory, hitSFTPNewLink,
 		hitSFTPCopyName, hitSFTPCopyPath, hitSFTPProperties, hitSFTPCopyFiles, hitSFTPPasteFiles:
 		return id, true
 	}
@@ -102,6 +102,9 @@ type sftpMenu struct {
 func (state *State) sftpMenuPointer(event gfx.PointerEvent) (gfx.EventResult, bool) {
 	if event.Kind != gfx.PointerDown {
 		return gfx.EventResult{}, false
+	}
+	if state.activeSection == sectionRemotePair {
+		return state.pairMenuPointer(event)
 	}
 	background := event.Target == hitSFTPListBackground
 	if background && event.Button == gfx.PointerButtonPrimary {
@@ -175,6 +178,12 @@ func (state *State) declareSFTPMenu(c ui.C) {
 }
 
 func (state *State) sftpMenuRows(session *Session, view *sftpView) menuRows {
+	return state.sftpFileMenuRows(session, view, nil)
+}
+
+// sftpFileMenuRows 按文件类型与选区创建菜单，双栏页负责提供指向实际目标栏的传输项。
+func (state *State) sftpFileMenuRows(session *Session, view *sftpView, transfers func(*menuRows)) menuRows {
+	// 文件操作和确认流程共用，单会话文件窗口沿用自身的上传与下载目标。
 	messages := state.messages
 	count, selected := selectedSFTP(view)
 	one, local := count == 1, view.local
@@ -197,7 +206,9 @@ func (state *State) sftpMenuRows(session *Session, view *sftpView) menuRows {
 		rows.add(components.ContextMenuItem{ID: hitSFTPMenuOpenFolder, Label: messages.ShortcutTerminalFolder, Icon: icon(iconFolderOpen), Disabled: busy || state.revealBusy})
 		rows.separate()
 	}
-	if count > 0 {
+	if transfers != nil {
+		transfers(&rows)
+	} else if count > 0 {
 		switch {
 		case view.localOnly:
 			rows.add(components.ContextMenuItem{ID: hitSFTPMenuInsertPath, Label: messages.SFTPInsertPath, Icon: icon(iconTerminal), Disabled: session.term == nil || session.term.shell == nil || busy})
@@ -249,9 +260,11 @@ func (state *State) sftpMenuRows(session *Session, view *sftpView) menuRows {
 	rows.separate()
 	rows.add(components.ContextMenuItem{ID: hitSFTPNewFile, Label: messages.SFTPNewFile, Icon: icon(iconSFTPNewFile), Disabled: busy})
 	rows.add(components.ContextMenuItem{ID: hitSFTPNewDirectory, Label: messages.SFTPNewDirectory, Icon: icon(iconSFTPNewDirectory), Disabled: busy})
-	if !local {
+	if !local && transfers == nil {
 		rows.add(components.ContextMenuItem{ID: hitSFTPUpload, Label: messages.SFTPUpload, Icon: icon(iconSFTPUpload), Disabled: busy})
 		rows.add(components.ContextMenuItem{ID: hitSFTPUploadDirectory, Label: messages.SFTPUploadDirectory, Icon: icon(iconSFTPUploadDirectory), Disabled: busy})
+	}
+	if !local {
 		rows.add(components.ContextMenuItem{ID: hitSFTPNewLink, Label: messages.Tools.TipNewLink, Icon: icon(iconLink), Disabled: busy})
 	}
 	if count > 0 {
@@ -274,7 +287,7 @@ func (state *State) sftpMenuRows(session *Session, view *sftpView) menuRows {
 		// its total size.
 		rows.add(components.ContextMenuItem{ID: hitSFTPProperties, Label: messages.SFTPWindow.PropertiesTitle, Icon: icon(iconInfo)})
 	}
-	if sudoSFTPAvailable(session, view) {
+	if transfers == nil && sudoSFTPAvailable(session, view) {
 		label := messages.SFTPSudoEnable
 		if view.sudo {
 			label = messages.SFTPSudoDisable

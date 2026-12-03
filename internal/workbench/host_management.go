@@ -113,6 +113,8 @@ func (state *State) clickHostManagement(id gfx.ID) bool {
 		state.openEditHost()
 	case hitConnectSelectedHosts:
 		state.openSelectedHostsWorkspace()
+	case hitHostPairTransfer:
+		state.openSelectedPairHosts()
 	case hitCopyHost:
 		state.openCopyHost()
 	case hitDeleteHost:

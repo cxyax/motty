@@ -31,6 +31,10 @@ func (relay *notifyRelay) set(target func()) { relay.target.Store(&target) }
 // follows it into a detached window, and that window's own paint.
 func (state *State) notifyForView(session *Session, view *sftpView) func() {
 	notify := state.notifyFor(session)
+	// 双栏文件会话的中转已经同时唤醒传输中心和当前窗口，移动后继续使用它。
+	if view.detached != nil && session == &view.detached.session {
+		return notify
+	}
 	return func() {
 		notify()
 		view.invalidateDetached()

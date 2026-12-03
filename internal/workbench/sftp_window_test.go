@@ -84,6 +84,7 @@ func dualSFTPReferenceFixture(t *testing.T, scale float64) (*State, *sftpWindow,
 func dualSFTPFixtureWith(t *testing.T, scale float64, referenceText bool) (*State, *sftpWindow, *workbenchSFTPRemote, *sftpNativeHost, string) {
 	t.Helper()
 	state, source, _, remote := openTestSFTP(t)
+	state.sftpOpenMode = sftpOpenWindow
 	host := &sftpNativeHost{scale: scale, referenceText: referenceText}
 	app.UseApplicationRunner(func(start func(app.Host) error) error { return start(host) })
 	t.Cleanup(func() { host.Quit(); app.UseApplicationRunner(nil) })
@@ -119,6 +120,7 @@ func dualSFTPFixtureWith(t *testing.T, scale float64, referenceText bool) (*Stat
 // its row stays on "uploading" until the file window is closed.
 func TestDetachedWindowTransferWakesTheMainWindow(t *testing.T) {
 	state, source, _, _ := openTestSFTP(t)
+	state.sftpOpenMode = sftpOpenWindow
 	host := &sftpNativeHost{scale: 1}
 	app.UseApplicationRunner(func(start func(app.Host) error) error { return start(host) })
 	t.Cleanup(func() { host.Quit(); app.UseApplicationRunner(nil) })
@@ -150,6 +152,46 @@ func TestDetachedWindowTransferWakesTheMainWindow(t *testing.T) {
 	if got := mainWakes.Load(); got <= before {
 		t.Fatalf("detached transfer did not wake the main window: wakes %d -> %d", before, got)
 	}
+}
+
+// TestSFTPTransferMovesBetweenHosts 验证移动或创建窗口失败后，文件浏览状态和传输任务仍由原会话持有。
+func TestSFTPTransferMovesBetweenHosts(t *testing.T) {
+	state, w, _, host, localDir := dualSFTPFixture(t, 1)
+	worker, conn, remoteDir := w.view.worker, w.session.conn, w.view.path
+	selected := rowIndexByName(t, w, true, "中文上传.yml")
+	w.view.lfolder.selectRow(selected, 0)
+	w.view.extracting = true
+
+	// 从独立窗口移入页签时，原窗口的关闭事件不能触发传输关闭确认或释放连接。
+	w.clickFilterControl(hitSFTPMoveHost)
+	if !host.windows[0].done || w.window != nil || state.activeSFTPWindow() != w || w.closeConfirm {
+		t.Fatal("传输窗口没有移入主窗口的活动页签")
+	}
+
+	// 创建独立窗口失败时，原页签仍可使用同一个工作器重试移出。
+	open := state.options.OpenContentWindow
+	state.options.OpenContentWindow = func(app.Config, *gfx.Canvas) (*app.ContentWindow, error) {
+		return nil, errors.New("window unavailable")
+	}
+	w.clickFilterControl(hitSFTPMoveHost)
+	if state.activeSFTPWindow() != w || w.closed || w.view.worker != worker {
+		t.Fatal("创建独立窗口失败后丢失了传输页签或工作器")
+	}
+	state.options.OpenContentWindow = open
+	w.clickFilterControl(hitSFTPMoveHost)
+	if len(host.windows) != 2 || w.window == nil || state.sftpTabIndex(w.session.ID) >= 0 {
+		t.Fatal("传输页签没有完整移至独立窗口")
+	}
+
+	// 再次收回窗口后，目录、选区、后台操作和连接均与移动前一致。
+	w.clickFilterControl(hitSFTPMoveHost)
+	if state.activeSFTPWindow() != w || len(state.sftpTabs) != 1 || state.sftpWindows[w.session.ID] != w ||
+		w.view.worker != worker || w.session.conn != conn || !w.view.extracting || w.view.path != remoteDir ||
+		w.view.lfolder.path != localDir || w.view.lfolder.selected != selected {
+		t.Fatal("往返移动后未保留原传输会话或浏览状态")
+	}
+	w.view.extracting = false
+	state.requestCloseSFTPTab(w)
 }
 
 func dualWait(t *testing.T, state *State, w *sftpWindow, view *headless.Session, done func() bool) {
@@ -212,6 +254,38 @@ func dualDrag(t *testing.T, view *headless.Session, source, target gfx.Rect) {
 		if err := step(); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+// TestSFTPPairCopiesBothWays 验证两个方向都使用传输页所选目录，并刷新本机下载结果。
+func TestSFTPPairCopiesBothWays(t *testing.T) {
+	state, w, remote, host, localDir := dualSFTPFixture(t, 1.25)
+	local := &sftpView{local: true}
+	if err := state.listLocal(local, localDir); err != nil {
+		t.Fatal(err)
+	}
+	state.remotePair = [2]pairEndpoint{{kind: pairServer, view: w.view}, {kind: pairLocal, view: local}}
+	// 从右侧上传目录，确认实际写入服务器的是目录内的文件。
+	local.lfolder.selectRow(sftpRowNameIndex(local.lfolder.rows, "tree"), 0)
+	state.copyPairSelection(1)
+	dualWait(t, state, w, host.windows[0].view, func() bool {
+		remote.mu.Lock()
+		defer remote.mu.Unlock()
+		return string(remote.files["/home/test/tree/leaf.txt"]) == "nested file" && !w.view.busy && !w.view.refreshAfterTransfers
+	})
+	// 在独立的本机面板切换目录，下载必须落到这里并出现在列表中。
+	dir := filepath.Join(localDir, "destination")
+	if err := state.listLocal(local, dir); err != nil {
+		t.Fatal(err)
+	}
+	w.view.selectRow(rowIndexByName(t, w, false, "notes.txt"), 0)
+	state.copyPairSelection(0)
+	dualWait(t, state, w, host.windows[0].view, func() bool {
+		return sftpRowNameIndex(local.lfolder.rows, "notes.txt") >= 0
+	})
+	body, err := os.ReadFile(filepath.Join(dir, "notes.txt"))
+	if err != nil || string(body) != "hello world" {
+		t.Fatalf("download into selected local directory = %q, %v", body, err)
 	}
 }
 

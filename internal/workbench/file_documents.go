@@ -127,17 +127,8 @@ func (state *State) openFileWindow(view *sftpView, location string, local bool) 
 	if state.options.OpenContentWindow == nil {
 		return
 	}
-	var session *Session
-	for i := range state.sessions {
-		if state.sessions[i].files == view {
-			session = &state.sessions[i]
-			break
-		}
-	}
-	if view.detached != nil {
-		session = &view.detached.session
-	}
-	if session == nil {
+	session, ok := state.sftpSession(view)
+	if !ok {
 		return
 	}
 	limit := filePreviewBytes(state.filePreviewMB)

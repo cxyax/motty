@@ -99,7 +99,7 @@ func (folder *sftpFolder) shownRows() []sftpRow {
 // sftpSearchAvailable reports whether a side can search below its folder: this
 // computer always can, a server when its files can be opened a second time.
 func sftpSearchAvailable(view *sftpView, local bool) bool {
-	return local || view.openFiles != nil
+	return local || view.openFiles != nil && (view.detached == nil || view.detached.connected())
 }
 
 // syncSFTPSearch brings the folder's search in line with its switch, query,
@@ -110,9 +110,8 @@ func sftpSearchAvailable(view *sftpView, local bool) bool {
 func (state *State) syncSFTPSearch(view *sftpView, folder *sftpFolder) {
 	query := folder.filterInputEditor().String()
 	local := folder == &view.lfolder
-	// The detached window has lists of its own that do not show results, so a
-	// reading on its behalf would only use a channel to show nothing.
-	if !folder.deep || folder.path == "" || view.detached != nil || !sftpSearchAvailable(view, local) {
+	// 搜索以当前目录及其端点为准，侧栏、页签和独立窗口共用同一个读取器。
+	if !folder.deep || folder.path == "" || !sftpSearchAvailable(view, local) {
 		stopSFTPSearch(folder)
 		state.refreshSFTPFilterStatus(view, folder)
 		return
@@ -156,6 +155,7 @@ func (folder *sftpFolder) syncSearchList() {
 	folder.selected, folder.anchor = -1, -1
 	folder.listNeedsSeed = true
 	folder.listPendingFirst = 0
+	folder.selection.Clear()
 	if shown {
 		for index := range folder.allRows {
 			folder.allRows[index].selected, folder.allRows[index].cells[0] = false, ""
@@ -268,6 +268,8 @@ func (state *State) handSearch(view *sftpView, folder *sftpFolder, search *sftpS
 			search.running, search.summary, search.failure = false, summary, failure
 		}
 		state.refreshSFTPFilterStatus(view, folder)
+		// 主窗口领取批次后也唤醒承载结果的独立文件窗口。
+		view.invalidateDetached()
 	})
 }
 
@@ -332,10 +334,19 @@ func (state *State) refreshSFTPSearchStatus(view *sftpView, folder *sftpFolder) 
 	if search == nil || !folder.searching() || view.active() != folder {
 		return
 	}
+	view.status = state.sftpSearchStatus(folder)
+}
+
+// sftpSearchStatus 为单栏目录生成递归搜索进度、读取异常和结果截断提示。
+func (state *State) sftpSearchStatus(folder *sftpFolder) string {
+	// 每栏只读取自己的任务，切换焦点或交换主机不会覆盖另一栏的状态。
+	search := folder.search
+	if search == nil {
+		return ""
+	}
 	m := state.messages.Tools
 	if search.failure != "" {
-		view.status = fmt.Sprintf(m.FilesSearchUnavailableFmt, search.failure)
-		return
+		return fmt.Sprintf(m.FilesSearchUnavailableFmt, search.failure)
 	}
 	count := fmt.Sprintf(m.FilesSearchDoneFmt, search.matched, len(search.items))
 	if search.running {
@@ -351,23 +362,40 @@ func (state *State) refreshSFTPSearchStatus(view *sftpView, folder *sftpFolder) 
 	if search.summary.Failed > 0 {
 		parts = append(parts, fmt.Sprintf(m.FilesSearchFailedFmt, search.summary.Failed))
 	}
-	view.status = strings.Join(parts, " · ")
+	return strings.Join(parts, " · ")
 }
 
 // toggleSFTPSearch turns "Include subfolders" on or off for the folder on show.
 func (state *State) toggleSFTPSearch(view *sftpView) {
-	folder := view.active()
+	state.toggleSFTPEndpointSearch(view, view.local)
+}
+
+// toggleSFTPEndpointSearch 为指定文件端点切换递归搜索，沿用原目录内的查询文本。
+func (state *State) toggleSFTPEndpointSearch(view *sftpView, local bool) {
+	folder := view.folder(local)
+	if !folder.deep && !sftpSearchAvailable(view, local) {
+		return
+	}
+	// 查询为空时只切换搜索范围，首次输入才开始读取文件树。
 	folder.deep = !folder.deep
 	folder.filterOpen = true
 	folder.rememberSelection()
 	state.applySFTPFilter(view, folder, false)
 }
 
+// openSFTPEndpointSearchResult 在命中所属端点进入目录，文件命中则打开父目录并选中文件。
+func (state *State) openSFTPEndpointSearchResult(view *sftpView, local bool, index int) {
+	// 端点可能在选中结果后断开，导航前再次核对当前连接和目录。
+	if state.sftpNavigationReady(view, local) {
+		state.revealSFTPSearchResult(view, view.folder(local), index)
+	}
+}
+
 // pressSFTPSearchResult is a press on result index: it selects it, and a second
 // press of a double click leaves the search for it. A server that is busy is
 // left alone, as it is for the folder's rows.
 func (state *State) pressSFTPSearchResult(view *sftpView, folder *sftpFolder, index int, double bool) {
-	if view.busy && !view.local || index < 0 || index >= len(folder.search.rows) {
+	if view.busy && folder == &view.sftpFolder || index < 0 || index >= len(folder.search.rows) {
 		return
 	}
 	folder.search.selectRow(index)
@@ -381,7 +409,7 @@ func (state *State) pressSFTPSearchResult(view *sftpView, folder *sftpFolder, in
 // file is shown selected in its folder.
 func (state *State) revealSFTPSearchResult(view *sftpView, folder *sftpFolder, index int) {
 	search := folder.search
-	if search == nil || index < 0 || index >= len(search.rows) || view.busy && !view.local {
+	if search == nil || index < 0 || index >= len(search.rows) || view.busy && folder == &view.sftpFolder {
 		return
 	}
 	row := search.rows[index]
@@ -407,11 +435,8 @@ func (state *State) revealSFTPEntry(view *sftpView, folder *sftpFolder, reveal s
 	stopSFTPSearch(folder)
 	state.applySFTPFilter(view, folder, false)
 	folder.reveal = reveal
-	if folder == &view.lfolder {
-		_ = state.navigateLocalDirectory(view, reveal.dir)
-	} else {
-		state.navigateSFTPDirectory(view, reveal.dir)
-	}
+	// 通过所属端点的普通导航入口，保留文件窗口的浏览同步和异步定位语义。
+	state.navigateSFTPFolder(view, folder == &view.lfolder, reveal.dir, sftpNavigationManual, 0)
 	// A navigation that was not started leaves nothing behind to claim it.
 	folder.reveal = sftpReveal{}
 }

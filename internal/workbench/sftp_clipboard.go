@@ -200,7 +200,8 @@ func (state *State) pasteRemoteClipboardToLocal(view *sftpView, clip sftpClipboa
 func (state *State) sftpPasteReady(view *sftpView) bool {
 	clip := state.sftpRemoteClipboard()
 	if view.local {
-		return !clip.empty()
+		// 双栏本机目录也接受系统剪贴板中的文件，只在用户粘贴时读取。
+		return !clip.empty() || state.options.ClipboardFiles != nil
 	}
 	return view.worker != nil && !(clip.local && clip.cut)
 }
@@ -225,7 +226,22 @@ func (state *State) pasteSFTPClipboard(view *sftpView) bool {
 			return false
 		}
 		state.setSFTPRemoteClipboard(sftpClipboard{})
+		if w := view.detached; w != nil {
+			w.localRefresh = true
+		}
 		return true
+	}
+	// 本机面板可以没有网络连接；下载由剪贴板中源服务器的工作线程执行。
+	if view.local {
+		if clip.empty() && !view.localBusy {
+			paths, ok := state.sftpClipboardPaths()
+			return ok && state.copyPairLocalPaths(view, paths)
+		}
+		copied := !view.localBusy && !view.busy && state.pasteRemoteClipboardToLocal(view, clip, folder.path)
+		if w := view.detached; copied && w != nil {
+			w.localRefresh = true
+		}
+		return copied
 	}
 	if view.worker == nil || view.busy {
 		return false
@@ -234,17 +250,21 @@ func (state *State) pasteSFTPClipboard(view *sftpView) bool {
 		// A cut moves; see sftpPasteReady.
 		return false
 	}
-	if view.local {
-		return state.pasteRemoteClipboardToLocal(view, clip, folder.path)
-	}
 	if !clip.empty() && clip.open != nil {
 		if queued, _ := state.queueRemoteCopies(view, clip.copySource(), clip.sourceDir, folder.path, clip.entries); queued > 0 {
+			if w := view.detached; w != nil {
+				w.notices.show(state.messages.SFTPWindow.Title, fmt.Sprintf(state.messages.SFTPCopiedCountFmt, queued, folder.path), components.ToastSuccess)
+			}
 			return true
 		}
 	}
 	paths, ok := state.sftpClipboardPaths()
 	if !ok {
 		return false
+	}
+	if w := view.detached; w != nil {
+		w.queueLocalPaths(paths, folder.path)
+		return true
 	}
 	for _, local := range paths {
 		info, err := os.Stat(local)
@@ -256,29 +276,43 @@ func (state *State) pasteSFTPClipboard(view *sftpView) bool {
 	return true
 }
 
-// sftpClipboardShortcut runs the copy, cut or paste binding on the docked
-// panel's file list. The binding keeps its meaning elsewhere while a row has
-// the keyboard, and the path and filter fields keep their own text editing.
+// sftpClipboardShortcut 在获得焦点的文件列表中执行剪贴板操作，让地址和搜索输入框保留文本快捷键。
 func (state *State) sftpClipboardShortcut(event gfx.KeyEvent, action shortcutAction) (gfx.EventResult, bool) {
-	if !action.clipboard() {
+	if !action.clipboard() || state.modal != modalNone || event.Target.IsZero() {
 		return gfx.EventResult{}, false
 	}
-	if state.activeSection != sectionTerminal || state.modal != modalNone || !state.filesPanelShown() {
+	var view *sftpView
+	switch state.activeSection {
+	case sectionRemotePair:
+		// 根据屏幕栏位解析焦点，换位后快捷键作用于新位置上的文件列表。
+		if state.pairMenu.open || state.pairEditorView() != nil {
+			return gfx.EventResult{}, false
+		}
+		for side, site := range state.remotePair {
+			_, onRow := event.Target.In(site.rowScope)
+			if (onRow || event.Target == pairListBackgrounds.At(side)) && state.pairReady(site) {
+				view = site.view
+				view.local = site.kind == pairLocal
+				if view.detached != nil {
+					view.detached.activeLocal = view.local
+				}
+				break
+			}
+		}
+	case sectionTerminal:
+		session, ok := state.sessionByIDPointer(state.activeSessionID)
+		if !state.filesPanelShown() || !ok || session.files == nil {
+			return gfx.EventResult{}, false
+		}
+		folder := session.files.active()
+		if folder.onListRow(event.Target) || event.Target.Scope() == hitSFTPEntryList || event.Target == hitSFTPListBackground {
+			view = session.files
+		}
+	}
+	if view == nil {
 		return gfx.EventResult{}, false
 	}
-	session, ok := state.sessionByIDPointer(state.activeSessionID)
-	if !ok || session.files == nil {
-		return gfx.EventResult{}, false
-	}
-	view := session.files
 	folder := view.active()
-	// The scopes the rows had before they were a List still name them: the
-	// panel's tests and its own focus results that predate the List speak in them.
-	// The list's background is the folder's own surface: a press focuses it, and
-	// the clipboard bindings act on the folder it shows.
-	if !folder.onListRow(event.Target) && event.Target.Scope() != hitSFTPEntryList && event.Target != hitSFTPListBackground {
-		return gfx.EventResult{}, false
-	}
 	if view.dialog != sftpDialogNone || view.bookmarksOpen || view.editPath != "" || folder.headerMenuOpen {
 		return gfx.EventResult{}, false
 	}
@@ -305,48 +339,8 @@ func (state *State) sftpClipboardShortcut(event gfx.KeyEvent, action shortcutAct
 // clipboard holds are uploaded, and on the local side the copied server files
 // are downloaded.
 func (w *sftpWindow) pasteClipboard() {
-	view := w.view
-	clip := w.owner.sftpRemoteClipboard()
-	if view.local {
-		target := w.folder(true).path
-		if target == "" {
-			return
-		}
-		if clip.local && clip.cut {
-			if w.owner.moveLocalEntries(w.view, clip.sourceDir, clip.entries, target) {
-				w.owner.setSFTPRemoteClipboard(sftpClipboard{})
-				w.localRefresh = true
-			}
-			return
-		}
-		if clip.empty() {
-			return
-		}
-		if w.owner.pasteRemoteClipboardToLocal(w.view, clip, target) {
-			w.localRefresh = true
-		}
-		return
-	}
-	target := w.folder(false).path
-	if target == "" {
-		return
-	}
-	if clip.local && clip.cut {
-		// A cut moves; see sftpPasteReady.
-		return
-	}
-	if !clip.empty() && clip.open != nil {
-		if queued, _ := w.owner.queueRemoteCopies(view, clip.copySource(), clip.sourceDir, target, clip.entries); queued > 0 {
-			w.notices.show(w.owner.messages.SFTPWindow.Title,
-				fmt.Sprintf(w.owner.messages.SFTPCopiedCountFmt, queued, target), components.ToastSuccess)
-			return
-		}
-	}
-	paths, ok := w.owner.sftpClipboardPaths()
-	if !ok {
-		return
-	}
-	w.queueLocalPaths(paths, target)
+	// 窗口、标签、终端和双栏端点沿用相同的本机与服务器粘贴规则。
+	w.owner.pasteSFTPClipboard(w.view)
 }
 
 // queueLocalPaths queues the local files and folders at paths for upload into

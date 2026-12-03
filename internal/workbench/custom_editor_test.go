@@ -12,17 +12,17 @@ import (
 func TestSFTPFileSettingsDefaultsRestoreAndPersistLocally(t *testing.T) {
 	options := freshOptions(t)
 	state := newTestState(t, options)
-	if state.sftpWindowOrder != sftpLocalLeft || state.sftpOpenMode != sftpOpenWindow || state.customEditorPath != "" {
+	if state.sftpWindowOrder != sftpLocalLeft || state.sftpOpenMode != sftpOpenTab || state.customEditorPath != "" {
 		t.Fatalf("defaults = order %v, mode %v, editor %q", state.sftpWindowOrder, state.sftpOpenMode, state.customEditorPath)
 	}
 
 	state.restoreSFTPSettings(savedState{SFTPWindowOrder: "server-left", SFTPOpenMode: "dialog"})
-	if state.sftpWindowOrder != sftpLocalLeft || state.sftpOpenMode != sftpOpenWindow {
+	if state.sftpWindowOrder != sftpLocalLeft || state.sftpOpenMode != sftpOpenTab {
 		t.Fatalf("invalid values did not fall back: order %v, mode %v", state.sftpWindowOrder, state.sftpOpenMode)
 	}
 
 	state.sftpWindowOrder = sftpRemoteLeft
-	state.sftpOpenMode = sftpOpenTab
+	state.sftpOpenMode = sftpOpenWindow
 	state.customEditorPath = filepath.Join(t.TempDir(), "Editor 空格.exe")
 	state.defaultEditor = editorCustom
 	state.save()
@@ -31,13 +31,13 @@ func TestSFTPFileSettingsDefaultsRestoreAndPersistLocally(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if saved.Version != 4 || saved.SFTPWindowOrder != "remote-left" || saved.SFTPOpenMode != "tab" ||
+	if saved.Version != 4 || saved.SFTPWindowOrder != "remote-left" || saved.SFTPOpenMode != "window" ||
 		saved.CustomEditorPath != state.customEditorPath || saved.DefaultEditor != string(editorCustom) {
 		t.Fatalf("saved = version %d, order %q, mode %q, editor %q/%q",
 			saved.Version, saved.SFTPWindowOrder, saved.SFTPOpenMode, saved.DefaultEditor, saved.CustomEditorPath)
 	}
 	restarted := newTestState(t, options)
-	if restarted.sftpWindowOrder != sftpRemoteLeft || restarted.sftpOpenMode != sftpOpenTab ||
+	if restarted.sftpWindowOrder != sftpRemoteLeft || restarted.sftpOpenMode != sftpOpenWindow ||
 		restarted.customEditorPath != state.customEditorPath || restarted.defaultEditor != editorCustom {
 		t.Fatalf("restored = order %v, mode %v, editor %q/%q",
 			restarted.sftpWindowOrder, restarted.sftpOpenMode, restarted.defaultEditor, restarted.customEditorPath)

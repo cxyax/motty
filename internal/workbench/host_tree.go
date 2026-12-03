@@ -83,6 +83,8 @@ type hostRowDrawer struct {
 	subtitle   ui.Box
 	address    ui.Box
 	groupCheck ui.Box
+	// entry 固定本帧为该行声明控件时的目录项，供后续绘制核对。
+	entry hostTreeRow
 }
 
 func (d *hostRowDrawer) paint(ctx *ui.DrawContext) { d.owner.paintHostListRow(ctx, d) }
@@ -236,7 +238,7 @@ func (list *hostCatalogList) drawer(state *State, index int) *hostRowDrawer {
 	}
 	d := list.drawers[list.next]
 	list.next++
-	d.index = index
+	d.index, d.entry = index, state.hostTreeRows[index]
 	return d
 }
 

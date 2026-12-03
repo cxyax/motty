@@ -15,6 +15,8 @@ type navPage uint8
 const (
 	navPageHosts navPage = iota
 	navPageWorkspaces
+	// navPageSFTP 是可在设置中隐藏或排序的双栏文件传输入口。
+	navPageSFTP
 	navPageMonitor
 	navPageSessionLogs
 	navPageKeychain
@@ -53,6 +55,8 @@ func (page navPage) key() string {
 		return "hosts"
 	case navPageWorkspaces:
 		return "workspaces"
+	case navPageSFTP:
+		return "sftp"
 	case navPageMonitor:
 		return "dashboard"
 	case navPageSessionLogs:
@@ -126,6 +130,7 @@ type sidebarPage struct {
 var sidebarPages = [...]sidebarPage{
 	{navPageHosts, hitHosts, iconHosts, sectionHosts},
 	{navPageWorkspaces, hitWorkspaces, iconColumns2, sectionWorkspaces},
+	{navPageSFTP, hitSFTPPage, iconTransfer, sectionRemotePair},
 	{navPageMonitor, hitDashboard, iconGauge, sectionDashboard},
 	{navPageSessionLogs, hitSessionLogs, iconFileClock, sectionSessionLogs},
 	{navPageKeychain, hitKeychain, iconKey, sectionKeys},
@@ -234,6 +239,8 @@ func (state *State) navPageLabel(page navPage) string {
 		return m.NavHosts
 	case navPageWorkspaces:
 		return m.NavWorkspaces
+	case navPageSFTP:
+		return m.RemotePair
 	case navPageMonitor:
 		return m.Dashboard.Title
 	case navPageSessionLogs:

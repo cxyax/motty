@@ -1,6 +1,7 @@
 package workbench
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/vivaui/viva/app"
@@ -34,6 +35,33 @@ func TestHostListClickSelectsAHostAndTogglesAGroup(t *testing.T) {
 	clickRow(state, size, header.ID)
 	if state.hostGroups[group].Expanded == expanded {
 		t.Fatal("clicking the group row did not toggle it")
+	}
+}
+
+// TestHostListSearchClearRestoresAllRows 验证点击清除搜索能安全地将分组行替换为主机行，并恢复完整列表。
+func TestHostListSearchClearRestoresAllRows(t *testing.T) {
+	state := newTestState(t, testOptions(t))
+	// 两个层级不同的分组使第二行在清除搜索前后切换类型。
+	state.hosts[0].Group = "A"
+	state.hosts[1].Group = "B/Sub"
+	state.hosts[2].Group = "B/Sub"
+	state.hosts[1].Label = "Needle"
+	state.hostDataChanged()
+	allRows := slices.Clone(state.hostTreeRows)
+	if len(state.visible) != 3 || len(allRows) < 2 || allRows[1].Kind != hostTreeHost {
+		t.Fatalf("unexpected full host list: visible=%v rows=%+v", state.visible, allRows)
+	}
+
+	typeSearch(state, "needle")
+	if !slices.Equal(state.visible, []int{1}) || len(state.hostTreeRows) != 3 || state.hostTreeRows[1].Kind != hostTreeGroup {
+		t.Fatalf("unexpected search results: visible=%v rows=%+v", state.visible, state.hostTreeRows)
+	}
+
+	// 通过已绘制按钮触发真实指针事件，覆盖点击帧内的布局和绘制。
+	driver := paneDriver(t, state, panelWide)
+	clickPaintedLabel(t, driver, state.messages.SearchClear)
+	if state.search.String() != "" || !slices.Equal(state.hostTreeRows, allRows) {
+		t.Fatalf("clearing search left query=%q rows=%+v, want %+v", state.search.String(), state.hostTreeRows, allRows)
 	}
 }
 

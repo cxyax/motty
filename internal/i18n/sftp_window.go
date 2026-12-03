@@ -1,6 +1,8 @@
 package i18n
 
 type SFTPWindowMessages struct {
+	// MoveToMainTab 提示用户将当前传输窗口移回主窗口页签。
+	MoveToMainTab string
 	LocalPlaces, DirectoryFavorites, CommonFolders, LocalDrives, FavoriteAdd, FavoriteRemove, FavoriteLimit string
 	LocalHome, LocalDesktop, LocalDownloads, LocalDocuments, LocalPictures, LocalMusic, LocalVideos         string
 	LocalMovies, LocalApplications                                                                          string

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"motty/internal/sessionlog"
 	"motty/internal/sftpclient"
 	"motty/internal/sshconn"
 	layoutcore "motty/internal/workspace"
@@ -30,6 +31,8 @@ type sftpCrumb struct {
 }
 
 type sftpRow struct {
+	// typeExtension 缓存普通文件的扩展名，用于类型列的显示与排序。
+	typeExtension string
 	entry                sftpclient.Entry
 	sortName             string
 	selected             bool
@@ -125,6 +128,8 @@ type sftpFolder struct {
 	filterUIBound    bool
 	filterReady      bool
 	filterOpen       bool
+	// focusFilter 表示下一次绘制只向用户刚打开的这一栏搜索框交付焦点。
+	focusFilter      bool
 	showHidden       bool
 	pathEditing      bool
 	headerMenuOpen   bool
@@ -151,8 +156,12 @@ type sftpFolder struct {
 }
 
 type sftpView struct {
+	// journal 标识本次文件连接的会话日志，与终端日志分开持有。
+	journal        *Session
 	conflictPrompt transferBatch
 
+	// localTree 持有独立本机端点的目录树和后台读取，不创建窗口或服务器连接。
+	localTree *sftpWindow
 	detached  *sftpWindow // optional native dual-pane owner; transport/navigation stay per view
 	worker    *sftpclient.Worker
 	openFiles func() (sftpclient.Remote, error) // the server's files again, outside the worker's queue; nil when unavailable
@@ -366,6 +375,7 @@ func (state *State) openSFTP(session *Session) {
 	if session.files != nil {
 		if session.files.worker == nil {
 			connection, transfer := session.conn, session.host.Transfer
+			state.beginFileJournal(session.files, session)
 			session.files.transport = &filesTransport{conn: connection}
 			session.files.resetSharedFiles()
 			session.files.openFiles = func() (sftpclient.Remote, error) {
@@ -392,6 +402,7 @@ func (state *State) openSFTP(session *Session) {
 	view.transferServer, view.transferAddress = session.Title, session.Address
 	view.transferHost = transferHostFor(session)
 	view.selected, view.lfolder.selected = -1, -1
+	state.beginFileJournal(view, session)
 	view.transport = &filesTransport{conn: connection}
 	view.openFiles = func() (sftpclient.Remote, error) { return openRemoteFiles(view.transport.connection(), transfer) }
 	view.worker = sftpclient.NewWorker(view.openFiles, state.notifyFor(session))
@@ -425,6 +436,7 @@ func (state *State) closeSFTP(session *Session) {
 	if session.files == nil {
 		return
 	}
+	state.endFileJournal(session.files)
 	for side, saved := range session.files.saveHistory() {
 		if saved.path != "" {
 			saved.endpoint = session.Address
@@ -566,10 +578,14 @@ func (state *State) clickSFTP(id gfx.ID) {
 		state.hideFilesPanel(session)
 		return
 	}
-	view := session.files
-	if view == nil {
-		return
+	if session.files != nil {
+		state.clickSFTPView(session, session.files, id)
 	}
+}
+
+// clickSFTPView 在调用方指定的文件视图执行操作，使双栏菜单也使用原有文件处理与确认流程。
+func (state *State) clickSFTPView(session *Session, view *sftpView, id gfx.ID) {
+	// 优先交给当前视图的对话框，再分派本机或服务器操作。
 	if id == hitSFTPMenuSudo {
 		state.toggleSudoSFTP(session, view)
 		return
@@ -713,6 +729,9 @@ func (state *State) toggleSFTPSidebarSort(folder *sftpFolder, column int) {
 }
 
 func (state *State) sftpEditor(hit gfx.ID) *text.Editor {
+	if view := state.pairEditorView(); view != nil {
+		return state.sftpViewEditor(view, hit)
+	}
 	if state.activeSection != sectionTerminal {
 		return nil
 	}
@@ -720,25 +739,31 @@ func (state *State) sftpEditor(hit gfx.ID) *text.Editor {
 	if !ok || session.files == nil {
 		return nil
 	}
-	if hit == hitSFTPInlineRename && session.files.rename != nil {
-		return &session.files.rename.editor
+	return state.sftpViewEditor(session.files, hit)
+}
+
+// sftpViewEditor 将路径、重命名和文件对话框输入交给拥有当前控件的文件视图。
+func (state *State) sftpViewEditor(view *sftpView, hit gfx.ID) *text.Editor {
+	// 只返回当前视图可编辑的字段，使系统输入法和文件操作使用同一份内容。
+	if hit == hitSFTPInlineRename && view.rename != nil {
+		return &view.rename.editor
 	}
-	if hit == hitSFTPFilter && session.files.dialog == sftpDialogNone && session.files.editPath == "" && session.files.active().filterOpen {
-		return session.files.active().filterInputEditor()
+	if hit == hitSFTPFilter && view.dialog == sftpDialogNone && view.editPath == "" && view.active().filterOpen {
+		return view.active().filterInputEditor()
 	}
-	if hit == hitSFTPPath && state.sftpPathVisible(session.files.active()) && session.files.dialog == sftpDialogNone && session.files.editPath == "" && (session.files.local || !session.files.busy) {
-		return session.files.active().pathInput()
+	if hit == hitSFTPPath && state.sftpPathVisible(view.active()) && view.dialog == sftpDialogNone && view.editPath == "" && (view.local || !view.busy) {
+		return view.active().pathInput()
 	}
-	if hit == hitSFTPEditor && session.files.editPath != "" && session.files.dialog == sftpDialogNone {
-		return &session.files.editEditor
+	if hit == hitSFTPEditor && view.editPath != "" && view.dialog == sftpDialogNone {
+		return &view.editEditor
 	}
-	if hit == hitSFTPDialogField2 && (session.files.dialog == sftpDialogSymlink || session.files.dialog == sftpDialogChown) {
-		return &session.files.dialogEditor2
+	if hit == hitSFTPDialogField2 && (view.dialog == sftpDialogSymlink || view.dialog == sftpDialogChown) {
+		return &view.dialogEditor2
 	}
-	if hit != hitSFTPDialogField || session.files.dialog == sftpDialogNone || session.files.dialog == sftpDialogDelete || session.files.dialog == sftpDialogDeleteForce || session.files.dialog == sftpDialogDiscardEdit || session.files.dialog == sftpDialogReloadEdit || session.files.dialog == sftpDialogRemoteChanged || session.files.dialog == sftpDialogBrowseCreateDirectory || (session.files.dialog == sftpDialogExtract && session.files.extractIntoCurrent) {
+	if hit != hitSFTPDialogField || view.dialog == sftpDialogNone || view.dialog == sftpDialogDelete || view.dialog == sftpDialogDeleteForce || view.dialog == sftpDialogDiscardEdit || view.dialog == sftpDialogReloadEdit || view.dialog == sftpDialogRemoteChanged || view.dialog == sftpDialogBrowseCreateDirectory || (view.dialog == sftpDialogExtract && view.extractIntoCurrent) {
 		return nil
 	}
-	return &session.files.dialogEditor
+	return &view.dialogEditor
 }
 
 func (state *State) selectedSFTPEntry(view *sftpView) (sftpclient.Entry, bool) {
@@ -756,7 +781,13 @@ func (state *State) selectedSFTPEntry(view *sftpView) (sftpclient.Entry, bool) {
 
 // active is the folder the panel shows: the server's, or this computer's.
 func (view *sftpView) active() *sftpFolder {
-	if view.local {
+	return view.folder(view.local)
+}
+
+// folder 按实际文件端点取得目录，另一侧获得焦点或交换屏幕位置时仍指向原目录。
+func (view *sftpView) folder(local bool) *sftpFolder {
+	// 本机和远端各自持有目录、筛选条件和后台搜索。
+	if local {
 		return &view.lfolder
 	}
 	return &view.sftpFolder
@@ -1259,6 +1290,9 @@ func (state *State) applySFTPListingNavigation(view *sftpView, remotePath string
 		return
 	}
 	changed := !sameDirectoryTreePath(false, view.path, remotePath)
+	if changed {
+		state.recordSFTPDirectory(view, pairServer, remotePath, "")
+	}
 	defer state.settleReveal(view)
 	place, restore := view.sftpFolder.acceptNavigation(remotePath, nav)
 	if changed {
@@ -2993,6 +3027,7 @@ func (state *State) pumpSFTP(session *Session) {
 	// again once the pass has drained its results, while other transfers may
 	// still be running.
 	var batchTargetDirs []string
+	var pairDownloadTarget *sftpView
 	noteBatchDir := func(dir string) {
 		clean := path.Clean(dir)
 		if clean != "" && clean != "." && !slices.Contains(batchTargetDirs, clean) {
@@ -3057,6 +3092,7 @@ func (state *State) pumpSFTP(session *Session) {
 			if state.externalEditResult(session, view, result) {
 				continue
 			}
+			state.recordSFTPRemoteResult(view, result)
 			if result.TransferID != 0 {
 				if result.Err != nil {
 					if errors.Is(result.Err, sftpclient.ErrCanceled) {
@@ -3087,6 +3123,12 @@ func (state *State) pumpSFTP(session *Session) {
 					}
 				} else {
 					view.status = fmt.Sprintf(state.messages.SFTPDownloadedFmt, formatBytes(result.Bytes), result.LocalPath)
+					// 只刷新正在展示下载目的地的本机面板，同批结果共享一次目录读取。
+					for _, site := range state.remotePair {
+						if site.kind == pairLocal && site.folder().navigation.id == 0 && sameSFTPPath(true, site.folder().path, filepath.Dir(result.LocalPath)) {
+							pairDownloadTarget = site.view
+						}
+					}
 				}
 				state.refreshSFTPTransfers(view)
 				continue
@@ -3188,6 +3230,9 @@ func (state *State) pumpSFTP(session *Session) {
 				if state.separateFileConnection(session, view, result) {
 					continue
 				}
+				if result.Operation == sftpclient.OperationList && view.journal != nil && view.journal.logStatus == sessionlog.StatusConnecting {
+					state.finishSessionLog(view.journal, sessionlog.StatusFailed, sessionlog.ReasonConnectFailed)
+				}
 				if result.Operation == sftpclient.OperationList {
 					view.navigation = sftpNavigation{}
 				}
@@ -3212,6 +3257,7 @@ func (state *State) pumpSFTP(session *Session) {
 			}
 			switch result.Operation {
 			case sftpclient.OperationList:
+				state.fileJournalListed(view, session, result.Approximate)
 				nav := view.navigation
 				entries := result.Entries
 				if result.LinksPending {
@@ -3312,6 +3358,9 @@ func (state *State) pumpSFTP(session *Session) {
 				state.refreshSFTPAfterRemoteSave(view, result.Path)
 			}
 		default:
+			if pairDownloadTarget != nil {
+				state.refreshLocalDirectory(pairDownloadTarget)
+			}
 			for _, dir := range batchTargetDirs {
 				state.refreshSFTPViewsForDirectory(view, dir)
 			}
@@ -3351,8 +3400,15 @@ func prepareSFTPRows(rows []sftpRow, entries []sftpclient.Entry) []sftpRow {
 			size = "—"
 		}
 		icon, mono := sftpFileIcon(entry)
+		// 扩展名只解析一次，隐藏配置文件和无扩展名文件显示通用文件类型。
+		var extension string
+		if entry.Mode.IsRegular() {
+			if suffix := path.Ext(entry.Name); len(suffix) > 1 && suffix != entry.Name {
+				extension = strings.ToUpper(suffix[1:])
+			}
+		}
 		rows[index] = sftpRow{
-			entry: entry, icon: icon, mono: mono, hidden: strings.HasPrefix(entry.Name, "."),
+			entry: entry, typeExtension: extension, icon: icon, mono: mono, hidden: strings.HasPrefix(entry.Name, "."),
 			cells: [5]string{"", entry.Name, size, entry.ModTime.Local().Format(sftpModifiedLayout), kind},
 		}
 	}
@@ -3506,7 +3562,41 @@ func (state *State) formatSFTPError(err error) string {
 	return fmt.Sprintf(state.messages.SFTPErrorFmt, err)
 }
 
+// sftpFileDialogKey 将回车和退出键交给当前文件确认框，输入法组字期间保留草稿。
+func (state *State) sftpFileDialogKey(view *sftpView, event gfx.KeyEvent) (gfx.EventResult, bool) {
+	// 一次按键只确认一次，输入法确认候选词时不触发文件操作。
+	if event.Release || event.Repeat || event.Key != gfx.KeyEnter && event.Key != gfx.KeyEscape {
+		return gfx.EventResult{}, false
+	}
+	if editor := state.sftpViewEditor(view, event.Target); editor != nil {
+		if _, composing := editor.Composition(); composing {
+			return gfx.EventResult{Handled: true}, true
+		}
+	}
+	if event.Key == gfx.KeyEscape {
+		state.closeSFTPDialog(view)
+	} else if event.Target == hitSFTPDialogField || event.Target == hitSFTPDialogField2 || event.Target == hitSFTPDialogSubmit || view.dialog == sftpDialogExtract && event.Target == hitSFTPExtractDirect && event.Modifiers == 0 {
+		state.submitSFTPDialog(view)
+	} else {
+		return gfx.EventResult{}, false
+	}
+	return gfx.EventResult{Handled: true, Repaint: true}, true
+}
+
 func (state *State) sftpKey(event gfx.KeyEvent) (gfx.EventResult, bool) {
+	if state.activeSection == sectionRemotePair {
+		if view := state.pairEditorView(); view != nil {
+			if view.dialog != sftpDialogNone {
+				if result, handled := state.sftpOwnershipKey(view, event); handled {
+					return result, true
+				}
+				return state.sftpFileDialogKey(view, event)
+			}
+			result := state.sftpRenameKey(view, event)
+			return result, result.Handled
+		}
+		return state.sftpPathKey(event)
+	}
 	if session, ok := state.sessionByIDPointer(state.activeSessionID); ok && session.files != nil && state.modal == modalNone {
 		view := session.files
 		if result := state.sftpRenameKey(view, event); result.Handled {
@@ -3548,24 +3638,7 @@ func (state *State) sftpKey(event gfx.KeyEvent) (gfx.EventResult, bool) {
 	}
 	view := session.files
 	if view.dialog != sftpDialogNone {
-		switch event.Key {
-		case gfx.KeyEscape:
-			state.closeSFTPDialog(view)
-			return gfx.EventResult{Handled: true, Repaint: true}, true
-		case gfx.KeyEnter:
-			if event.Target == hitSFTPDialogField || event.Target == hitSFTPDialogField2 || event.Target == hitSFTPDialogSubmit || (view.dialog == sftpDialogExtract && event.Target == hitSFTPExtractDirect && event.Modifiers == 0) {
-				if view.dialog == sftpDialogCompress || view.dialog == sftpDialogExtract {
-					if editor := state.sftpEditor(event.Target); editor != nil {
-						if _, composing := editor.Composition(); composing {
-							return gfx.EventResult{Handled: true}, true
-						}
-					}
-				}
-				state.submitSFTPDialog(view)
-				return gfx.EventResult{Handled: true, Repaint: true}, true
-			}
-		}
-		return gfx.EventResult{}, false
+		return state.sftpFileDialogKey(view, event)
 	}
 	// A terminal keeps its own keys: an open editor or panel is no reason to take
 	// Escape away from the shell the user is typing into.

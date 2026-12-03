@@ -14,7 +14,7 @@ func (state *State) sessionLogHost(record sessionlog.Record) (Host, bool) {
 		return Host{}, false
 	}
 	for _, host := range state.hosts {
-		if host.CatalogID == record.CatalogID && !host.tunnel {
+		if host.CatalogID == record.CatalogID && !host.tunnel && (record.Protocol != sessionlog.ProtocolSFTP || host.supportsPairSFTP()) {
 			return host, true
 		}
 	}
@@ -22,7 +22,7 @@ func (state *State) sessionLogHost(record sessionlog.Record) (Host, bool) {
 }
 
 func (state *State) sessionLogTargetChanged(record sessionlog.Record, host Host) bool {
-	return record.Protocol != sessionLogProtocol(host) || record.Address != host.Address || record.Account != state.login(host) || record.Port != sessionLogPort(host)
+	return (record.Protocol != sessionlog.ProtocolSFTP && record.Protocol != sessionLogProtocol(host)) || record.Address != host.Address || record.Account != state.login(host) || record.Port != sessionLogPort(host)
 }
 
 func (state *State) reopenSessionLogRecord(id string) {
@@ -39,17 +39,36 @@ func (state *State) reopenSessionLogRecord(id string) {
 	}
 	host, ok := state.sessionLogHost(record)
 	if !ok {
+		if record.Protocol == sessionlog.ProtocolSFTP {
+			// 临时链接或已删除主机只能重新选择，复用当前传输页上的连接选择器。
+			state.setActiveSection(sectionRemotePair)
+			state.openPairPicker(1)
+			state.save()
+			return
+		}
 		state.setActiveSection(sectionHosts)
 		state.save()
 		return
 	}
-	if !state.sessionLogTargetChanged(record, host) {
+	open := func(state *State, host Host) {
+		if record.Protocol == sessionlog.ProtocolSFTP {
+			host.Transfer = transferSFTP
+			state.openHostSFTPWindow(host)
+			return
+		}
 		state.newHostSession(host)
+	}
+	if !state.sessionLogTargetChanged(record, host) {
+		open(state, host)
 		return
 	}
 	m := &state.messages.SessionLogs
 	before := fmt.Sprintf("%s %s@%s:%d", sessionLogProtocolText(m, record.Protocol), record.Account, record.Address, record.Port)
-	after := fmt.Sprintf("%s %s@%s:%d", sessionLogProtocolText(m, sessionLogProtocol(host)), state.login(host), host.Address, host.Port)
+	protocol := sessionLogProtocol(host)
+	if record.Protocol == sessionlog.ProtocolSFTP {
+		protocol = record.Protocol
+	}
+	after := fmt.Sprintf("%s %s@%s:%d", sessionLogProtocolText(m, protocol), state.login(host), host.Address, host.Port)
 	account := state.login(host)
 	state.openForm(formDialog{
 		title: m.Reopen, description: fmt.Sprintf(m.TargetChangedFmt, before, after), submit: m.Reopen,
@@ -58,7 +77,7 @@ func (state *State) reopenSessionLogRecord(id string) {
 			if !ok || !sameSessionLogTarget(current, host) || state.login(current) != account {
 				return m.TargetChangedAgain
 			}
-			state.newHostSession(current)
+			open(state, current)
 			return ""
 		},
 	})

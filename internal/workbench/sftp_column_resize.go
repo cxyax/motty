@@ -35,16 +35,43 @@ func (state *State) measureSFTPColumnText(canvas *gfx.Canvas) {
 	state.sftpColumnShortText = canvas.TextWidth(sftpModifiedLayout[5:], metrics.FontSizeS)
 }
 
-// sftpColumnMetrics is the three widths an SFTP list paints, in pixels.
+// sftpColumnMetrics 保存文件列表各列的实际像素宽度。
 type sftpColumnMetrics struct {
 	name, size, modified float32
+	// kind 是启用文件类型列时为其预留的显示宽度。
+	kind float32
 }
 
 // sftpColumnResizeAvailable reports whether both fixed columns are on. A list
 // that hides one keeps its old width-based layout, where there is no boundary
 // for both dividers to sit on.
 func (state *State) sftpColumnResizeAvailable() bool {
-	return state.sftpColumns.enabled(sftpColumnSize) && state.sftpColumns.enabled(sftpColumnModified)
+	// 两个拖柄分别跟在文件名和大小后，选择其他列序时按该顺序自动分配空间。
+	return state.sftpColumns.entries[1].Key == sftpColumnSize && state.sftpColumns.enabled(sftpColumnSize) && state.sftpColumns.enabled(sftpColumnModified)
+}
+
+// sftpTypeColumnWidth 为不同宽度的文件面板预留类型列空间。
+func (state *State) sftpTypeColumnWidth(width float32) float32 {
+	// 隐藏列时将宽度全部归还文件名。
+	if !state.sftpColumns.enabled(sftpColumnType) {
+		return 0
+	}
+	return min(84, max(50, width*0.16))
+}
+
+// metadataWidth 按文件列表的实际显示次序取得元数据列宽。
+func (m sftpColumnMetrics) metadataWidth(key sftpColumnKey) float32 {
+	// 文件名可伸缩，只有三种元数据列占用固定空间。
+	switch key {
+	case sftpColumnSize:
+		return m.size
+	case sftpColumnType:
+		return m.kind
+	case sftpColumnModified:
+		return m.modified
+	default:
+		return 0
+	}
 }
 
 // sftpColumnMetrics resolves the widths for a list whose columns occupy area.
@@ -56,6 +83,10 @@ func (state *State) sftpColumnMetrics(area, gap float32) sftpColumnMetrics {
 	}
 	size := max(state.sftpColumnSizeWidth, sftpColumnMinSize)
 	modified := max(state.sftpColumnModifiedWidth, sftpColumnMinModified)
+	kind := state.sftpTypeColumnWidth(area)
+	if kind > 0 {
+		area -= kind + gap
+	}
 	name := area - size - modified - 2*gap
 	if name < sftpColumnMinName {
 		need := sftpColumnMinName - name
@@ -67,7 +98,7 @@ func (state *State) sftpColumnMetrics(area, gap float32) sftpColumnMetrics {
 		}
 		name = area - size - modified - 2*gap
 	}
-	return sftpColumnMetrics{name: max(name, 0), size: size, modified: modified}
+	return sftpColumnMetrics{name: max(name, 0), size: size, modified: modified, kind: kind}
 }
 
 // applySFTPColumnFit gives the left column of a divider the width its content

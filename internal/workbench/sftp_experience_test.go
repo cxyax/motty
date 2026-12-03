@@ -29,9 +29,10 @@ func TestSFTPSidebarHeadersSortEveryColumnWithFoldersFirst(t *testing.T) {
 	var canvas gfx.Canvas
 	state.Paint(&canvas, gfx.Size{Width: 1400, Height: 900})
 	for column, label := range []string{
-		state.messages.SFTPWindow.Name,
-		state.messages.SFTPWindow.Size,
-		state.messages.SFTPWindow.Modified,
+		state.sftpColumnLabel(sftpColumnName),
+		state.sftpColumnLabel(sftpColumnSize),
+		state.sftpColumnLabel(sftpColumnModified),
+		state.sftpColumnLabel(sftpColumnType),
 	} {
 		if _, ok := hitByID(&canvas, contextID(hitSFTPColumnList.At(column))); !ok {
 			t.Fatalf("column %d (%q) has no header hit", column, label)
@@ -72,12 +73,17 @@ func TestSFTPSidebarHeadersSortEveryColumnWithFoldersFirst(t *testing.T) {
 	}
 	canvas.Reset()
 	state.Paint(&canvas, gfx.Size{Width: 1400, Height: 900})
-	foundDirection := false
-	for _, text := range canvas.Texts() {
-		foundDirection = foundDirection || text.Value == state.messages.SFTPWindow.Modified+" ↑"
-	}
-	if !foundDirection {
+	header, found := hitByID(&canvas, contextID(hitSFTPColumnList.At(int(sftpColumnModified))))
+	if !found || header.Label != state.sftpColumnLabel(sftpColumnModified)+" ↑" {
 		t.Fatal("the active header does not show its sort direction")
+	}
+	state.Click(hitSFTPColumnList.At(int(sftpColumnType)))
+	if got := names()[2:]; !slices.Equal(got, []string{"large.bin", "alpha.txt", "notes.txt"}) {
+		t.Fatalf("type ascending = %v", got)
+	}
+	state.Click(hitSFTPColumnList.At(int(sftpColumnType)))
+	if got := names()[2:]; !slices.Equal(got, []string{"notes.txt", "alpha.txt", "large.bin"}) {
+		t.Fatalf("type descending = %v", got)
 	}
 }
 
@@ -85,12 +91,13 @@ func TestSFTPSidebarColumnVisibilityTracksSettings(t *testing.T) {
 	state, _, _, _ := openTestSFTP(t)
 	state.sftpColumns.setEnabled(sftpColumnSize, false)
 	state.sftpColumns.setEnabled(sftpColumnModified, false)
+	state.sftpColumns.setEnabled(sftpColumnType, false)
 	var canvas gfx.Canvas
 	state.Paint(&canvas, gfx.Size{Width: 1400, Height: 900})
 	if _, ok := hitByID(&canvas, contextID(hitSFTPColumnList.At(0))); !ok {
 		t.Fatal("the fixed name header was hidden")
 	}
-	for column := 1; column < 3; column++ {
+	for column := 1; column < int(sftpColumnCount); column++ {
 		if _, ok := hitByID(&canvas, contextID(hitSFTPColumnList.At(column))); ok {
 			t.Fatalf("hidden column %d still has a header hit", column)
 		}
@@ -99,10 +106,10 @@ func TestSFTPSidebarColumnVisibilityTracksSettings(t *testing.T) {
 
 func TestSFTPColumnOrderAppliesToSidebarAndDetachedWindow(t *testing.T) {
 	state, session, _, _ := openTestSFTP(t)
-	if !state.sftpColumns.moveOptional(1, 2) {
+	if !state.sftpColumns.moveOptional(1, 3) {
 		t.Fatal("the size column did not move after modified time")
 	}
-	if got, want := state.sftpColumns.String(), "name:1,modified:1,size:1"; got != want {
+	if got, want := state.sftpColumns.String(), "name:1,type:1,modified:1,size:1"; got != want {
 		t.Fatalf("column order = %q, want %q", got, want)
 	}
 
@@ -126,7 +133,7 @@ func TestSFTPColumnOrderAppliesToSidebarAndDetachedWindow(t *testing.T) {
 
 func TestSFTPColumnPreferencesKeepNameFirstAndIgnoreInvalidEntries(t *testing.T) {
 	columns := restoreSFTPColumnPreferences("modified:false,size:true,name:false,size:true,unknown:true")
-	if got, want := columns.String(), "name:1,modified:0,size:1"; got != want {
+	if got, want := columns.String(), "name:1,type:1,modified:0,size:1"; got != want {
 		t.Fatalf("normalized columns = %q, want %q", got, want)
 	}
 	if !columns.enabled(sftpColumnName) || columns.enabled(sftpColumnModified) || !columns.enabled(sftpColumnSize) {
@@ -145,7 +152,7 @@ func TestSFTPColumnAndDownloadSettingsPersistAndUpgrade(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if saved.SFTPColumns != "name:1,size:0,modified:1" || saved.SFTPDownloadDirectory != state.sftpDownloadDirectory {
+	if saved.SFTPColumns != "name:1,size:0,type:1,modified:1" || saved.SFTPDownloadDirectory != state.sftpDownloadDirectory {
 		t.Fatalf("saved columns=%q directory=%q", saved.SFTPColumns, saved.SFTPDownloadDirectory)
 	}
 	restored, _, err := loadState(options.StatePath)
@@ -259,8 +266,9 @@ func TestSFTPWindowColumnVisibilityMatchesSidebarSettings(t *testing.T) {
 
 	state.sftpColumns.setEnabled(sftpColumnSize, false)
 	state.sftpColumns.setEnabled(sftpColumnModified, false)
+	state.sftpColumns.setEnabled(sftpColumnType, false)
 	canvas, texts := paint()
-	for column := 1; column < 3; column++ {
+	for column := 1; column < int(sftpColumnCount); column++ {
 		if _, ok := hitByID(canvas, sftpWindowSortHits[1].At(column)); ok {
 			t.Fatalf("hidden column %d still has a window header", column)
 		}
@@ -273,8 +281,9 @@ func TestSFTPWindowColumnVisibilityMatchesSidebarSettings(t *testing.T) {
 
 	state.sftpColumns.setEnabled(sftpColumnSize, true)
 	state.sftpColumns.setEnabled(sftpColumnModified, true)
+	state.sftpColumns.setEnabled(sftpColumnType, true)
 	canvas, texts = paint()
-	for column := 1; column < 3; column++ {
+	for column := 1; column < int(sftpColumnCount); column++ {
 		if _, ok := hitByID(canvas, sftpWindowSortHits[1].At(column)); !ok {
 			t.Fatalf("shown column %d has no window header", column)
 		}

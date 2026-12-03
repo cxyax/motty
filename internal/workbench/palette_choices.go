@@ -5,6 +5,9 @@ import "github.com/vivaui/viva/gfx"
 // hitCommandGuide 是打开离线命令手册的稳定入口。
 var hitCommandGuide = tree.ID(commandPaletteHits, "command-guide")
 
+// hitRemotePair 从传输中心切换到双栏文件传输页面。
+var hitRemotePair = tree.ID(commandPaletteHits, "remote-pair")
+
 // hitServiceEnvironment 是打开客户环境选择器的命令。
 var hitServiceEnvironment = tree.ID(commandPaletteHits, "service-environment")
 

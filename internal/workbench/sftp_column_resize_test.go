@@ -8,6 +8,12 @@ import (
 
 func TestSFTPColumnMetricsFollowTheRoomUntilChosen(t *testing.T) {
 	state := newTestState(t, testOptions(t))
+	// 四列共享可用空间，隐藏类型列后沿用原来的三列宽度。
+	full := state.sftpColumnMetrics(500, sftpColumnNameGap)
+	if full.kind <= 0 || full.name+full.size+full.kind+full.modified+3*sftpColumnNameGap != 500 {
+		t.Fatalf("four-column widths = %+v", full)
+	}
+	state.sftpColumns.setEnabled(sftpColumnType, false)
 	metrics := state.sftpColumnMetrics(500, 0)
 	if metrics.size != 64 || metrics.modified != 108 || metrics.name != 328 {
 		t.Fatalf("default metrics = %+v, want 328/64/108", metrics)
@@ -54,6 +60,7 @@ func TestSFTPColumnFitTakesTheDifferenceFromTheNeighbour(t *testing.T) {
 
 func TestResizeSFTPColumnsMovesTheDividers(t *testing.T) {
 	state := newTestState(t, testOptions(t))
+	state.sftpColumns.setEnabled(sftpColumnType, false)
 	area := gfx.Rect{X: 10, Width: 500}
 	if !state.resizeSFTPColumns(0, 210, area, 0) {
 		t.Fatal("the name divider refused the drag")
@@ -95,6 +102,7 @@ func TestSFTPColumnDragKeepsTheWidthItShows(t *testing.T) {
 
 func TestSFTPWindowColumnDividerRoutesItsDrag(t *testing.T) {
 	state := newTestState(t, testOptions(t))
+	state.sftpColumns.setEnabled(sftpColumnType, false)
 	w := &sftpWindow{owner: state}
 	w.ui.columnArea[0] = gfx.Rect{X: 10, Width: 500}
 	w.ui.columnWidths[0] = [3]float32{328, 64, 108}

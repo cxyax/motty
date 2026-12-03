@@ -292,7 +292,7 @@ func (w *sftpWindow) transferConflictOpen() bool {
 // listBlocked reports a layer above the file lists that owns the keyboard or
 // the pointer, so a row key must not reach the folder behind it.
 func (w *sftpWindow) listBlocked() bool {
-	return w.view.worker == nil || w.localListBlocked()
+	return w.view.worker == nil && !w.disconnected || w.localListBlocked()
 }
 
 // localListBlocked is listBlocked for this computer's files, which need no
@@ -317,26 +317,32 @@ func (w *sftpWindow) listTypeahead(event gfx.KeyEvent) (gfx.EventResult, bool) {
 	for side := range 2 {
 		folder := w.folder(side == 0)
 		scope := folder.listRowsScope
-		if scope.IsZero() || len(folder.rows) == 0 {
+		shown := folder.shownRows()
+		if scope.IsZero() || len(shown) == 0 {
 			continue
 		}
 		if _, inside := event.Target.In(scope); !inside {
 			continue
 		}
 		rows := components.MenuTypeaheadRows{
-			N:     len(folder.rows),
+			N:     len(shown),
 			ID:    func(i int) gfx.ID { return scope.At(i) },
-			Label: func(i int) string { return folder.rows[i].entry.Name },
+			Label: func(i int) string { return shown[i].entry.Name },
 		}
 		id, ok := w.ui.typeahead[side].TypeRows(text, time.Now(), rows, event.Target)
 		if !ok {
 			return gfx.EventResult{}, false
 		}
 		index, ok := id.In(scope)
-		if !ok || index < 0 || index >= len(folder.rows) {
+		if !ok || index < 0 || index >= len(shown) {
 			return gfx.EventResult{}, false
 		}
-		folder.selectRow(index, 0)
+		if folder.searching() {
+			folder.search.selectRow(index)
+			folder.listNeedsSeed = true
+		} else {
+			folder.selectRow(index, 0)
+		}
 		folder.list.Select(index)
 		folder.list.ScrollIntoView(index)
 		w.selectionChanged(side == 0)
@@ -400,7 +406,7 @@ func (w *sftpWindow) dropTargetSide(local bool, x, y float32) (target string, ro
 		return
 	}
 	folder := w.folder(local)
-	if folder.path == "" {
+	if folder.path == "" || folder.searching() {
 		return
 	}
 	target = folder.path
@@ -436,7 +442,7 @@ func (w *sftpWindow) sameSideMoveTarget(x, y float32) sftpMoveTarget {
 	}
 	side := sideIndex(local)
 	folder := w.folder(local)
-	if folder.path == "" {
+	if folder.path == "" || folder.searching() {
 		return sftpMoveTarget{}
 	}
 	// 1. Subfolder row in the same pane's file list.
@@ -495,7 +501,7 @@ func (w *sftpWindow) sameSideMoveTarget(x, y float32) sftpMoveTarget {
 // the scroll bars, the row drags and drops, and the popups. The panes' Lists are
 // part of the window page now, so their clicks complete there first.
 func (w *sftpWindow) pointer(event gfx.PointerEvent) gfx.EventResult {
-	if w.view.worker == nil {
+	if w.view.worker == nil && !w.disconnected {
 		return gfx.EventResult{}
 	}
 	handled := gfx.EventResult{Handled: true, Repaint: true}
@@ -596,6 +602,9 @@ func (w *sftpWindow) pointer(event gfx.PointerEvent) gfx.EventResult {
 			if event.Target == id && event.Button == gfx.PointerButtonSecondary {
 				w.cancelDrag()
 				w.activeLocal, w.view.local = side == 0, side == 0
+				if w.folder(side == 0).searching() {
+					return handled
+				}
 				w.folder(side == 0).clearSelection()
 				w.selectionChanged(side == 0)
 				w.ui.menuOpen, w.ui.menuAt = true, gfx.Point{X: event.X, Y: event.Y}
@@ -605,6 +614,20 @@ func (w *sftpWindow) pointer(event gfx.PointerEvent) gfx.EventResult {
 		return gfx.EventResult{}
 	}
 	folder := w.folder(local)
+	if folder.searching() {
+		// 递归结果的行号只属于结果集，不能传给当前目录的拖放、菜单或删除操作。
+		w.activeLocal, w.view.local = local, local
+		handled.Focus = event.Target
+		if event.Button == gfx.PointerButtonPrimary && (!w.view.busy || local) {
+			if event.DoubleClick() {
+				w.openEntry(local, index)
+			} else {
+				folder.search.selectRow(index)
+				folder.listNeedsSeed = true
+			}
+		}
+		return handled
+	}
 	if index < 0 || index >= len(folder.rows) || (!local && w.view.busy) {
 		return handled
 	}
@@ -642,7 +665,7 @@ func (w *sftpWindow) click(id gfx.ID) {
 		return
 	}
 	defer w.invalidate()
-	if w.view.worker == nil {
+	if w.view.worker == nil && !w.disconnected {
 		return
 	}
 	if w.clickFileProperties(id) {
@@ -716,7 +739,7 @@ func (w *sftpWindow) click(id gfx.ID) {
 		return
 	}
 	for side := range 2 {
-		if column, ok := id.In(sftpWindowSortHits[side]); ok && column < 3 {
+		if column, ok := id.In(sftpWindowSortHits[side]); ok && column < int(sftpColumnCount) {
 			w.cancelDrag()
 			w.activeLocal, w.view.local = side == 0, side == 0
 			order := &w.ui.sort[side]
@@ -931,6 +954,9 @@ func (w *sftpWindow) moveSplitter(event gfx.KeyEvent) (gfx.EventResult, bool) {
 }
 
 func (w *sftpWindow) key(event gfx.KeyEvent) gfx.EventResult {
+	if editingConnectionField(event.Target) {
+		return gfx.EventResult{}
+	}
 	if result, handled := w.owner.transferConflictKey(w.view, event); handled {
 		return result
 	}
@@ -950,7 +976,7 @@ func (w *sftpWindow) key(event gfx.KeyEvent) gfx.EventResult {
 		}
 	}
 	handled := gfx.EventResult{Handled: true, Repaint: true}
-	if w.view.worker == nil {
+	if w.view.worker == nil && !w.disconnected {
 		if event.Key == gfx.KeyEscape && !event.Repeat {
 			w.requestHostClose()
 			return handled
@@ -1137,6 +1163,9 @@ func (w *sftpWindow) key(event gfx.KeyEvent) gfx.EventResult {
 		w.activeLocal, w.view.local = local, local
 	}
 	folder := w.folder(w.activeLocal)
+	if folder.searching() && (event.Key == gfx.KeyDelete || event.Key == gfx.KeyF2 || event.Key == gfx.KeyF5) {
+		return handled
+	}
 	switch event.Key {
 	case gfx.KeyF5:
 		w.queueSelection(w.activeLocal)
@@ -1181,10 +1210,14 @@ func (w *sftpWindow) key(event gfx.KeyEvent) gfx.EventResult {
 		w.navigate(w.activeLocal, parent)
 		return handled
 	case gfx.KeyUp, gfx.KeyDown, gfx.KeyHome, gfx.KeyEnd, gfx.KeyPageUp, gfx.KeyPageDown:
-		if len(folder.rows) == 0 {
+		shown := folder.shownRows()
+		if len(shown) == 0 {
 			return handled
 		}
 		next := folder.selected
+		if folder.searching() {
+			next = folder.search.selected
+		}
 		switch event.Key {
 		case gfx.KeyUp:
 			next--
@@ -1193,14 +1226,19 @@ func (w *sftpWindow) key(event gfx.KeyEvent) gfx.EventResult {
 		case gfx.KeyHome:
 			next = 0
 		case gfx.KeyEnd:
-			next = len(folder.rows) - 1
+			next = len(shown) - 1
 		case gfx.KeyPageUp:
 			next -= folder.visibleRows
 		case gfx.KeyPageDown:
 			next += folder.visibleRows
 		}
-		next = max(0, min(next, len(folder.rows)-1))
-		folder.selectRow(next, event.Modifiers&gfx.ModifierShift)
+		next = max(0, min(next, len(shown)-1))
+		if folder.searching() {
+			folder.search.selectRow(next)
+			folder.listNeedsSeed = true
+		} else {
+			folder.selectRow(next, event.Modifiers&gfx.ModifierShift)
+		}
 		w.selectionChanged(w.activeLocal)
 		side := sideIndex(w.activeLocal)
 		top, bottom := float32(next)*sftpRowHeight, float32(next+1)*sftpRowHeight
@@ -1216,7 +1254,7 @@ func (w *sftpWindow) key(event gfx.KeyEvent) gfx.EventResult {
 }
 
 func (w *sftpWindow) shortcut(event gfx.KeyEvent) gfx.EventResult {
-	if event.Release || event.Target == hitSFTPInlineRename {
+	if event.Release || event.Target == hitSFTPInlineRename || editingConnectionField(event.Target) {
 		return gfx.EventResult{}
 	}
 	// A printable key while a List row has the keyboard is the List's typeahead.
@@ -1229,7 +1267,7 @@ func (w *sftpWindow) shortcut(event gfx.KeyEvent) gfx.EventResult {
 	if event.Modifiers&(gfx.ModifierControl|gfx.ModifierMeta) == 0 {
 		return gfx.EventResult{}
 	}
-	if w.view.worker == nil && strings.ToLower(event.Text) != "w" {
+	if w.view.worker == nil && !w.disconnected && strings.ToLower(event.Text) != "w" {
 		return gfx.EventResult{}
 	}
 	for _, id := range sftpWindowPath {
@@ -1294,6 +1332,9 @@ func (w *sftpWindow) shortcut(event gfx.KeyEvent) gfx.EventResult {
 		}
 	case "a":
 		folder := w.folder(w.activeLocal)
+		if folder.searching() {
+			return handled
+		}
 		for index := range folder.rows {
 			folder.rows[index].selected = true
 		}

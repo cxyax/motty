@@ -14,6 +14,8 @@ const (
 	sftpColumnName sftpColumnKey = iota
 	sftpColumnSize
 	sftpColumnModified
+	// sftpColumnType 标记文件分类列，保留已存储的修改时间排序编号。
+	sftpColumnType
 	sftpColumnCount
 )
 
@@ -32,6 +34,7 @@ func defaultSFTPColumnPreferences() sftpColumnPreferences {
 	return sftpColumnPreferences{entries: [...]sftpColumnEntry{
 		{Key: sftpColumnName, Enabled: true},
 		{Key: sftpColumnSize, Enabled: true},
+		{Key: sftpColumnType, Enabled: true},
 		{Key: sftpColumnModified, Enabled: true},
 	}}
 }
@@ -99,7 +102,7 @@ func (prefs sftpColumnPreferences) visibleOptional() int {
 	return count
 }
 
-// String is the persisted form: name:1,size:0,modified:1.
+// String is the persisted form: name:1,size:0,type:1,modified:1.
 func (prefs sftpColumnPreferences) String() string {
 	var values [sftpColumnCount]string
 	for index, entry := range prefs.entries {
@@ -118,6 +121,8 @@ func sftpColumnKeyName(key sftpColumnKey) string {
 		return "name"
 	case sftpColumnSize:
 		return "size"
+	case sftpColumnType:
+		return "type"
 	case sftpColumnModified:
 		return "modified"
 	}
@@ -130,6 +135,8 @@ func sftpColumnKeyFromName(value string) (sftpColumnKey, bool) {
 		return sftpColumnName, true
 	case "size":
 		return sftpColumnSize, true
+	case "type":
+		return sftpColumnType, true
 	case "modified":
 		return sftpColumnModified, true
 	}
@@ -185,6 +192,16 @@ func restoreSFTPColumnPreferences(value string) sftpColumnPreferences {
 		}
 		result.entries[count] = sftpColumnEntry{Key: key}
 		count++
+	}
+	// 旧版本只保存大小和修改时间，保留原有顺序与可见性，在修改时间前补上文件类型。
+	if !seen[sftpColumnType] {
+		for index := 1; index < count; index++ {
+			if result.entries[index].Key == sftpColumnModified {
+				copy(result.entries[index+1:], result.entries[index:count])
+				result.entries[index] = sftpColumnEntry{Key: sftpColumnType, Enabled: true}
+				break
+			}
+		}
 	}
 	return result
 }

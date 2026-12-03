@@ -29,6 +29,11 @@ type sftpWindowSelection struct {
 
 func (w *sftpWindow) selection(local bool) sftpWindowSelection {
 	cache := &w.ui.selection[sideIndex(local)]
+	if w.folder(local).searching() {
+		// 结果来自多个目录，目录操作只在定位到真实文件后使用选区。
+		cache.valid = false
+		return sftpWindowSelection{index: -1}
+	}
 	if !cache.valid {
 		cache.count, cache.index = 0, -1
 		rows := w.folder(local).rows
@@ -100,6 +105,9 @@ func (w *sftpWindow) selectionActions(local bool) []sftpWindowAction {
 }
 
 func (w *sftpWindow) fileAction(local bool, id gfx.ID) {
+	if w.folder(local).searching() {
+		return
+	}
 	defer w.invalidate()
 	w.selectionChanged(local)
 	w.activeLocal, w.view.local = local, local

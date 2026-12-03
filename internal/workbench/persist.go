@@ -166,6 +166,8 @@ type savedState struct {
 	SFTPClearCompleted        bool         `json:"sftp_clear_uploads,omitempty"`
 	SFTPTransferAutoOpenOff   bool         `json:"sftp_transfer_auto_open_off,omitempty"`
 	SFTPDirectoryTree         bool         `json:"sftp_directory_tree,omitempty"`
+	// SFTPTreeDocks 保存两栏目录树的停靠位置，零值沿用侧边布局。
+	SFTPTreeDocks [2]directoryTreeDock `json:"sftp_tree_docks,omitzero"`
 	SFTPHiddenOff             bool         `json:"sftp_hidden_off,omitempty"`
 	SFTPLocalShowHidden       bool         `json:"sftp_local_show_hidden,omitempty"`
 	// SFTPPanelSide is where a file of before the panels followed their tools
@@ -194,6 +196,8 @@ type savedState struct {
 	TrayIconOff           bool                `json:"tray_icon_off,omitempty"`
 	UpdateSkipped         string              `json:"update_skipped,omitempty"`
 	SFTPBookmarks         []savedBookmark     `json:"sftp_bookmarks,omitempty"`
+	// SFTPPairLinks 保存双栏传输页收藏的服务器地址，可包含初始目录。
+	SFTPPairLinks []string `json:"sftp_pair_links,omitempty"`
 	SFTPLocalBookmarks    []string            `json:"sftp_local_bookmarks,omitempty"`
 	OutboundProxy         *savedOutboundProxy `json:"outbound_proxy,omitempty"`
 	SSHBrowser            string              `json:"ssh_browser,omitempty"` // which Chromium-family browser the SSH tab opens
@@ -723,11 +727,13 @@ func (state *State) snapshot() savedState {
 		SFTPClearCompleted:         state.sftpClearCompleted,
 		SFTPTransferAutoOpenOff:    state.sftpTransferAutoOpenOff,
 		SFTPDirectoryTree:          state.sftpDirectoryTree,
+		SFTPTreeDocks:              state.sftpTreeDocks,
 		// Stored negated so a state written before the choice was remembered
 		// keeps the server pane's default of showing dotfiles.
 		SFTPHiddenOff:              !state.sftpShowHidden,
 		SFTPLocalShowHidden:        state.sftpLocalShowHidden,
 		SFTPPanelWidth:             state.sftpPanelWidth,
+		SFTPPairLinks:              slices.Clone(state.pairLinks),
 		SFTPWindowOrder:            state.sftpWindowOrder.String(),
 		SFTPOpenMode:               state.sftpOpenMode.String(),
 		FilePreviewMB:              state.filePreviewMB,
@@ -1514,6 +1520,8 @@ func (state *State) workspaceName() string {
 	switch state.activeSection {
 	case sectionWorkspaces:
 		return "workspaces"
+	case sectionRemotePair:
+		return navPageSFTP.key()
 	case sectionDashboard:
 		return "monitor"
 	case sectionSessionLogs:
@@ -1597,6 +1605,8 @@ func (state *State) restoreWorkspace(workspace string) {
 	switch workspace {
 	case "workspaces":
 		state.activeSection = sectionWorkspaces
+	case navPageSFTP.key():
+		state.setActiveSection(sectionRemotePair)
 	case "monitor":
 		state.activeSection = sectionDashboard
 	case "session-logs":

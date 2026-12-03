@@ -435,7 +435,19 @@ func (state *State) jumpToLogSession(id string) bool {
 	if session == nil {
 		return false
 	}
-	owner.ActivatePane(session.ID)
+	// 用记录的实际所有者定位，借用 SSH 的文件会话可以与终端具有相同的窗格 ID。
+	if w := owner.sftpWindows[session.ID]; w != nil && w.view.journal == session {
+		if w.sidebarOnly && (owner.remotePair[0].view == w.view || owner.remotePair[1].view == w.view) {
+			owner.setActiveSection(sectionRemotePair)
+		} else {
+			w.reveal()
+		}
+	} else {
+		owner.ActivatePane(session.ID)
+		if s, ok := owner.sessionByIDPointer(session.ID); ok && s.files != nil && s.files.journal == session {
+			owner.showFilesPanel(s)
+		}
+	}
 	owner.status = owner.messages.StatusOpened + session.Title
 	owner.save()
 	if owner != state && owner.options.Raise != nil {

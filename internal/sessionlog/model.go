@@ -77,10 +77,12 @@ const (
 	ProtocolSerial
 	ProtocolVNC
 	ProtocolRDP
+	// ProtocolSFTP 标识独立于终端的 SSH 文件传输会话。
+	ProtocolSFTP
 )
 
 func (protocol Protocol) valid() bool {
-	return protocol >= ProtocolSSH && protocol <= ProtocolRDP
+	return protocol >= ProtocolSSH && protocol <= ProtocolSFTP
 }
 
 // Reason is a known, non-sensitive result code. It never carries an error
@@ -437,7 +439,7 @@ func normalizeStart(record Record, now time.Time) (Record, error) {
 func statusAfterEvent(kind EventKind, protocol Protocol) (Status, bool) {
 	switch kind {
 	case EventConnected:
-		if protocol == ProtocolVNC || protocol == ProtocolRDP {
+		if protocol == ProtocolVNC || protocol == ProtocolRDP || protocol == ProtocolSFTP {
 			return StatusActive, true
 		}
 		return 0, false

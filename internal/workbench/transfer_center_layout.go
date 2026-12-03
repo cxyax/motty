@@ -233,6 +233,9 @@ func (state *State) declareTransferBody(c ui.C, height float32) {
 			} else {
 				ui.Spacer(c)
 			}
+			if !state.terminalOnly && !state.elevated {
+				state.declareIconButton(c, hitRemotePair, iconTransfer, state.messages.RemotePair, false, iconButtonQuiet).Size(28, 28)
+			}
 			state.declareIconButton(c, hitTransfersClose, iconClose, m.Close, false, iconButtonQuiet).Size(28, 28)
 		})
 		state.declareTransferOverview(c, width)

@@ -6,6 +6,9 @@ import (
 	"github.com/vivaui/viva/ui"
 )
 
+// hitSFTPMoveHost 标识双栏文件管理器“更多”菜单中的窗口切换操作。
+var hitSFTPMoveHost = tree.ID(sftpWindowHits, "move-transfer-host")
+
 func (w *sftpWindow) headerMenu() (int, bool) {
 	for side := range 2 {
 		if w.folder(side == 0).headerMenuOpen {
@@ -59,7 +62,7 @@ func (w *sftpWindow) targetSide(id gfx.ID) (bool, bool) {
 		if _, ok := id.In(sftpWindowActions[side]); ok {
 			return side == 0, true
 		}
-		for _, ids := range [][2]gfx.ID{sftpWindowPath, sftpWindowFilter, sftpWindowList, sftpWindowMore, sftpWindowFilterClear, sftpWindowFilterToggle, sftpWindowHidden, sftpWindowRefresh, sftpWindowUp, sftpWindowNewFile, sftpWindowNewFolder, sftpWindowTreeBar} {
+		for _, ids := range [][2]gfx.ID{sftpWindowPath, sftpWindowFilter, sftpWindowList, sftpWindowMore, sftpWindowFilterClear, sftpWindowFilterToggle, sftpWindowSearchButton, sftpWindowHidden, sftpWindowRefresh, sftpWindowUp, sftpWindowNewFile, sftpWindowNewFolder, sftpWindowTreeBar} {
 			if id == ids[side] {
 				return side == 0, true
 			}
@@ -77,6 +80,10 @@ func (w *sftpWindow) applyFolderFilter(local bool) {
 }
 
 func (w *sftpWindow) clickFilterControl(id gfx.ID) bool {
+	if id == hitSFTPMoveHost {
+		w.moveTransferHost()
+		return true
+	}
 	if local, ok := w.targetSide(id); ok {
 		w.activeLocal, w.view.local = local, local
 	}
@@ -98,9 +105,9 @@ func (w *sftpWindow) clickFilterControl(id gfx.ID) bool {
 			w.activeLocal, w.view.local = local, local
 			folder.headerMenuOpen = true
 			return true
-		case sftpWindowFilterToggle[side]:
+		case sftpWindowFilterToggle[side], sftpWindowSearchButton[side]:
 			w.activeLocal, w.view.local = local, local
-			folder.filterOpen = !folder.filterOpen
+			folder.toggleFilterField()
 			return true
 		case sftpWindowHeaderEditor[side]:
 			w.activeLocal, w.view.local = local, local
@@ -153,6 +160,10 @@ func (w *sftpWindow) headerMenuRows(side int, paneWidth float32) menuRows {
 	m, folder, local := w.owner.messages, w.folder(side == 0), side == 0
 	tools := m.Tools
 	var rows menuRows
+	if w.window != nil || w.owner.options.OpenContentWindow != nil {
+		rows.add(components.ContextMenuItem{ID: hitSFTPMoveHost, Label: w.moveTransferLabel()})
+		rows.separate()
+	}
 	ready := w.owner.sftpNavigationReady(w.view, local)
 	_, canBack := folder.historyTarget(-1)
 	_, canForward := folder.historyTarget(1)

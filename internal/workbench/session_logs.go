@@ -325,6 +325,12 @@ func (state *State) sessionLogWriteSettled(operation sessionlog.Operation, err e
 // startSessionLog opens a row for a user-dialed session. A manual redial is a
 // new logical session, so any row the tab still owns is finalized first.
 func (state *State) startSessionLog(session *Session, host Host) {
+	state.startProtocolLog(session, host, sessionLogProtocol(host))
+}
+
+// startProtocolLog 按应用层协议创建会话记录，复用现有隐私过滤、状态开关及异步写入队列。
+func (state *State) startProtocolLog(session *Session, host Host, protocol sessionlog.Protocol) {
+	// 使用实际功能协议标识文件会话，同一 SSH 传输上的终端独立记账。
 	if session == nil {
 		return
 	}
@@ -343,7 +349,7 @@ func (state *State) startSessionLog(session *Session, host Host) {
 		Host:      sessionLogHostName(host),
 		Address:   sessionLogText(host.Address),
 		Account:   sessionLogText(state.login(host)),
-		Protocol:  sessionLogProtocol(host),
+		Protocol:  protocol,
 		StartedAt: state.wallNow().UTC(),
 		Port:      sessionLogPort(host),
 	}
@@ -525,8 +531,7 @@ func (state *State) setSessionLogsEnabled(on bool) {
 	if !on {
 		// Close the open rows while the writer still accepts them, then stop
 		// taking new ones.
-		for index := range state.sessions {
-			session := &state.sessions[index]
+		for session := range state.journalSessions {
 			if session.logRecordID == "" || session.logFinished {
 				continue
 			}
@@ -785,16 +790,81 @@ func (state *State) sessionLogRecord(id string) (sessionlog.Record, bool) {
 	return sessionlog.Record{}, false
 }
 
+// journalSessions 遍历本窗口中可从日志定位的终端、侧面板及文件管理器，每个记录有独立身份。
+func (state *State) journalSessions(yield func(*Session) bool) {
+	for i := range state.sessions {
+		s := &state.sessions[i]
+		if !yield(s) {
+			return
+		}
+		if v := s.files; v != nil && v.journal != nil && !yield(v.journal) {
+			return
+		}
+	}
+	// 原生窗口、主窗口标签和传输页均由同一个文件管理器集合持有。
+	for _, w := range state.sftpWindows {
+		if w != nil && !w.closed && w.view != nil && w.view.journal != nil && !yield(w.view.journal) {
+			return
+		}
+	}
+}
+
+// beginFileJournal 为文件连接分配独立日志；后台重试和移动文件窗口共用同一记录。
+func (state *State) beginFileJournal(view *sftpView, source *Session) {
+	if view == nil || view.localOnly || source.host.Transfer == transferSCP {
+		return
+	}
+	if view.detached != nil {
+		view.journal = &view.detached.session
+	} else {
+		// 终端自己的日志编号不能被侧面文件浏览器覆盖。
+		view.journal = &Session{ID: source.ID, Title: source.Title, phase: source.phase}
+	}
+	state.startProtocolLog(view.journal, source.host, sessionlog.ProtocolSFTP)
+}
+
+// fileJournalListed 用第一份实际的目录响应判定 SFTP 子系统是否可用。
+func (state *State) fileJournalListed(view *sftpView, source *Session, approximate bool) {
+	j := view.journal
+	if j == nil || j.logRecordID == "" || view.detached != nil && !view.detached.connected() {
+		return
+	}
+	if approximate {
+		// 自动回退到 SCP 说明本次 SFTP 握手未成功。
+		if j.logStatus == sessionlog.StatusConnecting {
+			state.finishSessionLog(j, sessionlog.StatusFailed, sessionlog.ReasonConnectFailed)
+		}
+		return
+	}
+	if j.logFinished && j.logStatus == sessionlog.StatusFailed {
+		state.beginFileJournal(view, source)
+		j = view.journal
+	}
+	if !j.logFinished && j.logStatus != sessionlog.StatusActive {
+		state.submitSessionLogEvent(j, sessionlog.EventConnected, 0)
+		j.logStatus, j.phase = sessionlog.StatusActive, sshconn.PhaseConnected
+	}
+}
+
+// endFileJournal 结束文件端点自己的记录，保留已经写入的失败或停止跟踪原因。
+func (state *State) endFileJournal(view *sftpView) {
+	if view == nil || view.journal == nil {
+		return
+	}
+	// 先登记断开事件，再封存时间线，后续释放重复调用时由日志层去重。
+	state.submitSessionLogEvent(view.journal, sessionlog.EventDisconnected, 0)
+	state.finishSessionLog(view.journal, sessionlog.StatusEnded, sessionlog.ReasonUserClosed)
+}
+
 // sessionForLogRecord resolves a still-open tab by its stable record ID. A
 // closed or moved tab whose integer session ID was reused is never matched.
 func (state *State) sessionForLogRecord(id string) *Session {
 	if id == "" {
 		return nil
 	}
-	for index := range state.sessions {
-		session := &state.sessions[index]
+	for session := range state.journalSessions {
 		if session.logRecordID == id && (!session.logFinished || session.logStatus == sessionlog.StatusTrackingStopped && session.phase == sshconn.PhaseConnected) {
-			return &state.sessions[index]
+			return session
 		}
 	}
 	return nil

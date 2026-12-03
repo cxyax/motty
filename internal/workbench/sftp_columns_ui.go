@@ -27,6 +27,8 @@ func (state *State) sftpColumnLabel(key sftpColumnKey) string {
 		return m.FilesColumnName
 	case sftpColumnSize:
 		return m.FilesColumnSize
+	case sftpColumnType:
+		return m.FilesColumnType
 	case sftpColumnModified:
 		return m.FilesColumnModified
 	}

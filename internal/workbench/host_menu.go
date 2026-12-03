@@ -104,6 +104,10 @@ func (state *State) declareHostMenu(c ui.C) {
 	if host, ok := state.hostByID(state.hostMenu.host); ok && host.isSSH() && !host.bootTerminal() {
 		rows.add(components.ContextMenuItem{ID: hitHostMenuSFTP, Label: messages.SFTPWindow.Open, Icon: icon(iconSFTPTransfer), Disabled: several || !state.sftpManagersAvailable()})
 	}
+	if several {
+		_, _, allowed := state.selectedPairHosts()
+		rows.add(components.ContextMenuItem{ID: hitHostPairTransfer, Label: messages.PairHostTransfer, Icon: icon(iconSFTPTransfer), Disabled: !allowed})
+	}
 	rows.separate()
 	host, _ := state.hostByID(state.hostMenu.host)
 	address := connectionAddressAndPort(host)
@@ -139,6 +143,10 @@ func (state *State) chooseHostMenu(id gfx.ID) {
 			state.newHostSession(host)
 		} else {
 			state.openHostSession(host)
+		}
+	case hitHostPairTransfer:
+		if state.hostMenu.checked {
+			state.openSelectedPairHosts()
 		}
 	case hitHostMenuSFTP:
 		state.openHostSFTPWindow(host)

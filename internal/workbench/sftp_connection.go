@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"sync"
 
+	"motty/internal/sessionlog"
 	"motty/internal/sftpclient"
 	"motty/internal/sshconn"
 )
@@ -80,6 +81,7 @@ func (state *State) startFileConnection(session *Session, view *sftpView, path s
 	config.PrimaryShell = false
 	config.NoProbes = true
 	if !valid {
+		state.finishSessionLog(view.journal, sessionlog.StatusFailed, sessionlog.ReasonConnectFailed)
 		view.busy, view.operation = false, 0
 		view.errorText = fmt.Sprintf(state.messages.SFTPDedicatedFailedFmt, state.messages.SFTPUnavailable)
 		return
@@ -157,6 +159,7 @@ func (state *State) pumpFileConnection(session *Session, view *sftpView) {
 		state.rememberSecret(hidden)
 		state.listSFTP(view, dedicated.path)
 	case sshconn.PhaseFailed, sshconn.PhaseClosed:
+		state.journalConnectionOutcome(view.journal, status)
 		view.dedicated = nil
 		view.busy, view.operation = false, 0
 		view.status = ""

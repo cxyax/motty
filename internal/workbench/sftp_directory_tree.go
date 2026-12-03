@@ -54,6 +54,8 @@ type sftpTreeVisibleRow struct {
 }
 
 type sftpDirectoryTree struct {
+	// dockDrag 仅处理本树标题的停靠手势，目录行继续交给 Tree 导航。
+	dockDrag     ui.DragState
 	enabled      bool
 	overridden   bool
 	rootPath     string
@@ -93,7 +95,7 @@ func (w *sftpWindow) enableDirectoryTree(side int, location string) {
 func (w *sftpWindow) setDirectoryTreeDefault(enabled bool) {
 	for side := range 2 {
 		tree := &w.directoryTree[side]
-		if tree.overridden {
+		if tree.overridden || side == 1 && w.view.localOnly {
 			continue
 		}
 		location := w.folder(side == 0).path
@@ -128,6 +130,7 @@ func (w *sftpWindow) toggleDirectoryTree(local bool) {
 }
 
 func resetDirectoryTree(tree *sftpDirectoryTree) {
+	tree.dockDrag.Cancel()
 	tree.generation++
 	tree.rootPath = ""
 	tree.roots = nil
@@ -245,11 +248,6 @@ func directoryTreePaneWidths(contentWidth float32) (float32, bool) {
 	treeWidth := min(float32(240), max(directoryTreeMinWidth, contentWidth*.28))
 	treeWidth = min(treeWidth, contentWidth-directoryListMinWidth-directoryTreeGap)
 	return treeWidth, true
-}
-
-func directoryTreeToggleDisabled(enabled bool, contentWidth float32) bool {
-	_, fits := directoryTreePaneWidths(contentWidth)
-	return !enabled && !fits
 }
 
 func directoryTreeDisplayDepth(depth uint8, width float32) uint8 {
@@ -532,6 +530,10 @@ func (w *sftpWindow) applyLocalDirectoryTreeResult(tree *sftpDirectoryTree, node
 	if w.closed || tree.generation != generation || node.requestID != requestID {
 		return
 	}
+	// 本机对本机时没有连接生命周期；被替换的端点不再追加后台目录读取。
+	if w.view.localTree == w && w.owner.remotePair[0].view != w.view && w.owner.remotePair[1].view != w.view {
+		return
+	}
 	// The map lookup is not enough: a refresh can remove this path and create a
 	// new node with the same name before an old local read returns. The pointer
 	// check keeps that stale result away from the replacement node.
@@ -739,13 +741,23 @@ func (w *sftpWindow) flattenDirectoryTree(side int) []sftpTreeVisibleRow {
 // frame the window always drew around it, and inside it the page Tree. The page
 // owns the rows, their scroll offset, their choice and their keys; the window
 // reads what it delivered after the declaration and opens, closes or navigates.
-func (w *sftpWindow) declareDirectoryTreePane(c ui.C, side int, width float32) ui.Box {
+func (w *sftpWindow) declareDirectoryTreePane(c ui.C, side, displaySide int, bar gfx.ID, leftWidth, paneWidth float32) ui.Box {
 	tree := &w.directoryTree[side]
 	if !tree.enabled {
 		tree.visible = tree.visible[:0]
 		return ui.Box{}
 	}
 	theme := w.owner.Theme()
+	width := paneWidth
+	frame := ui.Column(c).Pad(2).MinHeight(0).Clip().Background(theme.Background).Radius(cornerPx(6)).
+		Border(1, theme.Border.Mix(theme.MutedForeground, .35))
+	// 左侧树占固定宽度，顶部树按本栏剩余高度分配，给文件表保留空间。
+	if leftWidth > 0 {
+		width = leftWidth
+		frame.Width(leftWidth).FillHeight().Shrink(0)
+	} else {
+		frame.FillWidth().HeightPercent(30).MaxHeight(directoryTreeMaxHeight).Shrink(0)
+	}
 	tree.bounds = gfx.Rect{Width: width}
 	rows := w.flattenDirectoryTree(side)
 	w.initDirectoryTreeState(side)
@@ -763,19 +775,19 @@ func (w *sftpWindow) declareDirectoryTreePane(c ui.C, side int, width float32) u
 		}
 		tree.revealSelected = false
 	}
-	frame := ui.Column(c).Width(width).Grow(1).Pad(2).Background(theme.Background).Radius(cornerPx(6)).
-		Border(1, theme.Border.Mix(theme.MutedForeground, .35))
 	frame.Children(func() {
+		// 手柄和标题位于滚动区之外，拖动目录行不会移动面板。
+		ui.Row(c).Height(24).Shrink(0).Items(ui.Center).Children(func() {
+			reorderHandle(c, directoryTreeHandles.At(displaySide), w.owner.messages.SFTPWindow.DirectoryTree, false, 28).DragSource(&tree.dockDrag)
+			ui.Text(c, w.owner.messages.SFTPWindow.DirectoryTree).FontSize(theme.Metrics.FontSizeS).Color(theme.MutedForeground).Ellipsis()
+		})
 		if len(rows) == 0 {
-			ui.Column(c).Grow(1).Items(ui.Center).Justify(ui.Center).Children(func() {
-				ui.Text(c, w.owner.messages.SFTPWindow.DirectoryTree).
-					FontSize(theme.Metrics.FontSizeS).Color(theme.MutedForeground)
-			})
+			tree.treeBox = ui.Box{}
 			return
 		}
 		tree.c = c
 		tree.treeBox = ui.Tree(c, &tree.tree, len(rows), tree.label, tree.content).Grow(1).AlwaysScrollbars().ScrollbarSize(10).
-			ScrollbarIDs(sftpWindowTreeBar[side], gfx.ID{}).ScrollbarLabels(w.owner.messages.SFTPWindow.DirectoryTree, "")
+			ScrollbarIDs(bar, gfx.ID{}).ScrollbarLabels(w.owner.messages.SFTPWindow.DirectoryTree, "")
 		w.directoryTreeChanges(side, rows)
 		tree.c = nil
 	})
@@ -918,7 +930,11 @@ func (w *sftpWindow) chooseDirectoryTreeRow(side, index int) {
 	tree.revealSelected = true
 	w.activeLocal, w.view.local = side == 0, side == 0
 	if !sameDirectoryTreePath(side == 0, w.folder(side == 0).path, node.path) {
-		w.navigate(side == 0, node.path)
+		if w.view.localOnly {
+			w.owner.navigateLocalDirectory(w.view, node.path)
+		} else {
+			w.navigate(side == 0, node.path)
+		}
 	}
 	w.invalidate()
 }

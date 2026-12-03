@@ -50,6 +50,8 @@ func (state *State) declareCatalogDescription(c ui.C, text string) ui.Box {
 // does not use this path (hosts, the dashboard and notes) declares itself.
 func (state *State) declareCatalogSection(c ui.C) {
 	switch state.activeSection {
+	case sectionRemotePair:
+		state.declareRemotePair(c)
 	case sectionWorkspaces:
 		state.declareWorkspaceLibrary(c)
 	case sectionKeys:
