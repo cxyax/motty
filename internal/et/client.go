@@ -78,10 +78,8 @@ type Client struct {
 	ctx    context.Context
 	cancel context.CancelFunc
 
-	// watch, while set, receives output wakes instead of Notify.
-	watch atomic.Pointer[func()]
-	mu    sync.Mutex
-	cond  *sync.Cond
+	mu   sync.Mutex
+	cond *sync.Cond
 
 	// conn is the live connection; nil while there is none, including during a
 	// reconnect's handshake, so that writes made then wait in the backup.
@@ -116,6 +114,10 @@ type Client struct {
 	lostTimer    *time.Timer
 	lost         bool
 	killAck      chan struct{}
+
+	// watch, while set, takes the wakes about output and the session's end in
+	// place of Config.Notify (see WatchOutput).
+	watch atomic.Pointer[func()]
 
 	done chan struct{}
 }
@@ -392,17 +394,24 @@ func (c *Client) finish(err error) {
 		conn.Close()
 	}
 	close(c.done)
-	c.notify()
+	c.notifyOwner()
 }
 
+// notify 负责连接状态通知，使输出监听器不会截获连接状态事件。
 func (c *Client) notify() {
+	if c.cfg.Notify != nil {
+		c.cfg.Notify()
+	}
+}
+
+// notifyOwner wakes whoever is reading the output: the watcher while one is
+// set, otherwise Config.Notify.
+func (c *Client) notifyOwner() {
 	if watch := c.watch.Load(); watch != nil && *watch != nil {
 		(*watch)()
 		return
 	}
-	if c.cfg.Notify != nil {
-		c.cfg.Notify()
-	}
+	c.notify()
 }
 
 // WatchOutput hands output wakes to fn until it is called with nil. fn may run
@@ -411,8 +420,11 @@ func (c *Client) notify() {
 func (c *Client) WatchOutput(fn func()) {
 	if fn == nil {
 		c.watch.Store(nil)
-		if c.hasOutput() && c.cfg.Notify != nil {
-			c.cfg.Notify()
+		c.mu.Lock()
+		pending := len(c.output) > 0
+		c.mu.Unlock()
+		if pending {
+			c.notify()
 		}
 		return
 	}
@@ -652,7 +664,7 @@ func (c *Client) accept(header byte, payload []byte) error {
 	}
 	c.mu.Unlock()
 	if header == packetTerminalBuffer && len(data) > 0 {
-		c.notify()
+		c.notifyOwner()
 	}
 	return nil
 }

@@ -62,6 +62,7 @@ func assistantTestSession(t *testing.T, model llm.Provider) (*State, *fakeShell)
 	// The capture tests start at a ready prompt; prompt ordering itself is
 	// covered by the terminal/startup tests.
 	term := state.sessions[0].term
+	term.integrated = false
 	term.folderIntegrationSeen = true
 	term.promptStarted = true
 	term.promptReady = true

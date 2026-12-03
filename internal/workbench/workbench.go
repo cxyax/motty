@@ -642,6 +642,7 @@ type State struct {
 	selectedBastionTargets map[uint32]bool
 	proxyChecked           map[uint32]bool
 	proxyPendingDeleteID   uint32
+	proxyDeleteFromForm    bool
 	bastionHubs            []bastionHub
 	bastionAllChipText     string
 	bastionAllCountText    string
@@ -739,6 +740,11 @@ type State struct {
 	groupActions          hostGroupActions
 	tabRename             tabRename
 	tabInline             tabInline
+	// hostsSearchFocusDone records that the first paint of this window has
+	// decided where the keyboard goes; an empty window hands it to the hosts
+	// search box, where its first connection is named.
+	hostsSearchFocusDone bool
+
 	// pendingFocus asks the click that just ran for the keyboard, for a click
 	// that opened a field of its own and has no event result to carry it out.
 	pendingFocus      gfx.ID
@@ -812,6 +818,7 @@ type State struct {
 	search               text.Editor
 	visible              []int
 	visibleQuery         string
+	hostSearchGroups     hostSearchGroups
 	visibleHosts         int
 	status               string
 	language             i18n.Language
@@ -911,6 +918,7 @@ type State struct {
 	// asks for through ConPTY does not cover spaces and backspaced cells.
 	terminalCursorProgram bool
 	connectionReconnect   reconnectPolicy
+	closeOnEnd            closeOnEndPolicy
 	restoreConnect        restoreConnectPolicy
 	// What a launch opens once, from the first Wake (see openStartupSessions):
 	// a local terminal, and the saved hosts to connect, by catalog id.
@@ -993,15 +1001,11 @@ type State struct {
 	// sftpTypeIcons is the system icon of each file extension, shared by every
 	// row and every listing. A nil map means none has been asked for yet.
 	sftpTypeIcons map[string]*fileIconSlot
-	// sftpColumnSizeWidth and sftpColumnModifiedWidth are the widths the user
-	// dragged the file lists' columns to; zero until a width was chosen, when
-	// the lists keep their width-based defaults. sftpColumnWidthsChosen says a
-	// drag or a double click has replaced those defaults.
+	// Column widths are keyed by their identity, so a reordered column keeps its width.
 	// sftpColumnModifiedText and sftpColumnShortText are what the modification
 	// time and its year-less form measure at the current interface font and
 	// text size, refreshed on every paint.
-	sftpColumnSizeWidth     float32
-	sftpColumnModifiedWidth float32
+	sftpColumnDraggedWidths sftpColumnMetrics
 	sftpColumnWidthsChosen  bool
 	sftpColumnModifiedText  float32
 	sftpColumnShortText     float32
@@ -1038,9 +1042,9 @@ type State struct {
 	terminalCursorSteady bool
 	// terminalCursorThickness is how thick the bar and underline cursors draw.
 	terminalCursorThickness cursorThickness
-	// terminalCopyOnSelect copies a selection the moment the mouse finishes it,
-	// and terminalRightClickPaste makes a right click paste instead of opening
-	// the terminal menu.
+	// terminalCopyOnSelect copies a selection when the mouse finishes it or Select
+	// All creates it. terminalRightClickPaste makes a right click paste instead of
+	// opening the terminal menu.
 	terminalCopyOnSelect, terminalRightClickPaste bool
 	terminalWordSeparators                        string
 	terminalWordEditor                            text.Editor
@@ -1215,10 +1219,15 @@ type State struct {
 	completion       completionUI
 	// broadcast is the tab whose panes type together, or zero.
 	broadcast layoutcore.WorkspaceID
-	// broadcastAll sends typing to every connected pane of every tab.
+	// broadcastAll sends typing to the panes the user picked, of any tab, or to
+	// every pane while broadcastPanes is nil.
 	broadcastAll bool
-	// broadcastTabs narrows broadcastAll to some tabs; nil is every tab.
-	broadcastTabs []layoutcore.WorkspaceID
+	// broadcastPanes narrows broadcastAll to those panes, as session IDs; nil is
+	// every pane of the window.
+	broadcastPanes []uint32
+	// broadcastRows is the picker's pane order: every pane's session, tab by
+	// tab. It is rebuilt while the picker is open and reused between paints.
+	broadcastRows []uint32
 	broadcastMenu broadcastMenu
 	encodingMenu  encodingMenu
 
@@ -1267,7 +1276,10 @@ type State struct {
 	panes                           []Pane
 	paneSplits                      []PaneSplit
 	paneSplitters                   []paneSplitterUI
-	terminalDrop                    terminalDrop // the terminal that files being dragged over would be uploaded from
+	paneRatioUnsaved                bool             // a keyboard resize changed a pane ratio the store does not have yet
+	paneRatioChangedAt              time.Duration    // when the last keyboard resize changed it
+	terminalDrop                    terminalDrop     // the terminal that files being dragged over would be uploaded from
+	terminalPathDrop                terminalPathDrop // the terminal a file window's drag would type the row's path into
 	terminalUploads                 []terminalUploadBatch
 	deck                            layoutcore.Deck
 	workspaceViewCacheID            layoutcore.WorkspaceID
@@ -1292,6 +1304,7 @@ type State struct {
 	sudoSFTP                    sudoSFTPDialog
 	passwordInputs              []dialogField
 	passwordQuestions           []sshconn.Question
+	passwordContextScratch      []string
 	passwordError               string
 	passwordDescription         string
 	passwordCredential          string
@@ -1532,6 +1545,9 @@ func New(options Options) *State {
 		_ = json.Unmarshal(prefs, &saved)
 		if state.winChrome.remember {
 			window, _ := configstore.ReadLocal(context.Background(), state.options.StatePath, configFormat, windowKey(state.windowID, buildinfo.Development))
+			if len(window) == 0 && state.windowID == 1 {
+				window, _ = configstore.ReadLocal(context.Background(), state.options.StatePath, configFormat, discardedWindowPlacementKey())
+			}
 			state.restoreWindowPlacement(applyWindowState(saved, window, state.windowID))
 		}
 		state.restoreWindowAppearance(saved)
@@ -2177,6 +2193,9 @@ func (state *State) click(id gfx.ID, feedback bool) {
 		return
 	case modalNewProxy:
 		state.clickProxyDialog(id)
+		return
+	case modalProxyDeleteConfirm:
+		state.clickProxyDeleteConfirm(id)
 		return
 	case modalProxyBatchAssociate:
 		state.clickProxyBatchDialog(id)
@@ -3026,6 +3045,9 @@ func (state *State) connectParsed(parsed connection) {
 	}
 	adhoc.finish()
 	adhoc.Label = adhoc.target
+	if parsed.label != "" {
+		adhoc.Label = parsed.label
+	}
 	state.openParsedHost(adhoc, parsed.files)
 }
 
@@ -4157,7 +4179,14 @@ func (state *State) hostsKey(event gfx.KeyEvent) (gfx.EventResult, bool) {
 	case gfx.KeyEnter:
 		switch {
 		case event.Target == hitSearch:
-			state.connectTyped()
+			if state.typedQuery() != "" {
+				state.connectTyped()
+				return handled, true
+			}
+			// The window opens with the keyboard in this box, so an empty box
+			// keeps the old no-focus meaning: connect the selected host,
+			// provided the search box has not hidden it.
+			state.connectSelectedHost()
 			return handled, true
 		case state.isHostRow(event.Target):
 			host, _ := state.hostForRow(event.Target)
@@ -4165,15 +4194,23 @@ func (state *State) hostsKey(event gfx.KeyEvent) (gfx.EventResult, bool) {
 			state.openHostSession(host)
 			return handled, true
 		case event.Target.IsZero():
-			// Nothing is focused: Enter connects the selected host, provided
-			// the search box has not hidden it.
-			if host, ok := state.selectedHost(); ok && state.hostIsVisible(host.ID) {
-				state.openHostSession(host)
+			if state.connectSelectedHost() {
 				return handled, true
 			}
 		}
 	}
 	return gfx.EventResult{}, false
+}
+
+// connectSelectedHost connects the selected host unless the search box hides
+// it, and reports whether a session started.
+func (state *State) connectSelectedHost() bool {
+	host, ok := state.selectedHost()
+	if !ok || !state.hostIsVisible(host.ID) {
+		return false
+	}
+	state.openHostSession(host)
+	return true
 }
 
 func (state *State) isHostRow(id gfx.ID) bool {

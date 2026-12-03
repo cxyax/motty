@@ -2,11 +2,19 @@
 
 package localshell
 
-import "strings"
+import (
+	"runtime"
+	"strings"
+
+	"motty/internal/buildinfo"
+)
+
+// terminalTerm is the terminal type local shells are told they run in.
+const terminalTerm = "xterm-256color"
 
 // unixTerminalDefaults 声明本机 PTY 的颜色能力，并在 macOS 未指定颜色策略时开启 ls 的文件类型配色。
 func unixTerminalDefaults(goos string, inherited, overrides []string) []string {
-	defaults := []string{"TERM=xterm-256color", "COLORTERM=truecolor"}
+	defaults := []string{"TERM=" + terminalTerm, "COLORTERM=truecolor"}
 	if goos != "darwin" {
 		return defaults
 	}
@@ -66,4 +74,42 @@ func withUTF8Locale(environment []string) []string {
 		return result
 	}
 	return append(result, "LANG="+shellLocale)
+}
+
+// terminalEnvironment is the environment a local shell starts in. TERM,
+// COLORTERM and TERM_PROGRAM describe the terminal the shell runs on, so the
+// values inherited from whatever started this program are dropped: a shell
+// opened from another terminal would otherwise report that terminal's identity,
+// and a duplicate TERM_PROGRAM would keep the inherited one. extra is applied
+// last, so the caller can override any of it.
+func terminalEnvironment(inherited, extra []string) []string {
+	environment := make([]string, 0, len(inherited)+len(extra)+4)
+	for _, entry := range inherited {
+		if name, _, _ := strings.Cut(entry, "="); terminalVariable(name) {
+			continue
+		}
+		environment = append(environment, entry)
+	}
+	// 颜色策略尊重会话配置，终端身份始终由本程序提供。
+	defaults := unixTerminalDefaults(runtime.GOOS, inherited, extra)
+	if len(defaults) == 0 {
+		// 用户选择 dumb 时保留终端类型，避免向应用声明颜色能力。
+		defaults = []string{"TERM=dumb"}
+	}
+	environment = append(environment, defaults...)
+	environment = append(environment,
+		"TERM_PROGRAM="+buildinfo.TerminalProgram,
+		"TERM_PROGRAM_VERSION="+buildinfo.Version,
+	)
+	return append(environment, extra...)
+}
+
+// terminalVariable reports whether name describes the terminal itself rather
+// than the program's surroundings.
+func terminalVariable(name string) bool {
+	switch name {
+	case "TERM", "COLORTERM", "TERM_PROGRAM", "TERM_PROGRAM_VERSION":
+		return true
+	}
+	return false
 }

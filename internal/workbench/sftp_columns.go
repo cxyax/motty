@@ -16,6 +16,9 @@ const (
 	sftpColumnModified
 	// sftpColumnType 标记文件分类列，保留已存储的修改时间排序编号。
 	sftpColumnType
+	sftpColumnOwner
+	sftpColumnGroup
+	sftpColumnPermissions
 	sftpColumnCount
 )
 
@@ -36,6 +39,7 @@ func defaultSFTPColumnPreferences() sftpColumnPreferences {
 		{Key: sftpColumnSize, Enabled: true},
 		{Key: sftpColumnType, Enabled: true},
 		{Key: sftpColumnModified, Enabled: true},
+		{Key: sftpColumnOwner}, {Key: sftpColumnGroup}, {Key: sftpColumnPermissions},
 	}}
 }
 
@@ -115,30 +119,17 @@ func (prefs sftpColumnPreferences) String() string {
 	return strings.Join(values[:], ",")
 }
 
+var sftpColumnNames = [sftpColumnCount]string{"name", "size", "modified", "type", "owner", "group", "permissions"}
+
 func sftpColumnKeyName(key sftpColumnKey) string {
-	switch key {
-	case sftpColumnName:
-		return "name"
-	case sftpColumnSize:
-		return "size"
-	case sftpColumnType:
-		return "type"
-	case sftpColumnModified:
-		return "modified"
-	}
-	return ""
+	return sftpColumnNames[key]
 }
 
 func sftpColumnKeyFromName(value string) (sftpColumnKey, bool) {
-	switch value {
-	case "name":
-		return sftpColumnName, true
-	case "size":
-		return sftpColumnSize, true
-	case "type":
-		return sftpColumnType, true
-	case "modified":
-		return sftpColumnModified, true
+	for key, name := range sftpColumnNames {
+		if name == value {
+			return sftpColumnKey(key), true
+		}
 	}
 	return 0, false
 }
@@ -186,21 +177,25 @@ func restoreSFTPColumnPreferences(value string) sftpColumnPreferences {
 	if recognized == 0 {
 		return defaultSFTPColumnPreferences()
 	}
-	for _, key := range [...]sftpColumnKey{sftpColumnSize, sftpColumnModified} {
-		if seen[key] {
-			continue
-		}
-		result.entries[count] = sftpColumnEntry{Key: key}
-		count++
-	}
-	// 旧版本只保存大小和修改时间，保留原有顺序与可见性，在修改时间前补上文件类型。
+	// 旧配置含修改时间时，在该列之前启用类型列；否则保留精简列表的选择。
 	if !seen[sftpColumnType] {
+		position := count
 		for index := 1; index < count; index++ {
 			if result.entries[index].Key == sftpColumnModified {
-				copy(result.entries[index+1:], result.entries[index:count])
-				result.entries[index] = sftpColumnEntry{Key: sftpColumnType, Enabled: true}
+				position = index
 				break
 			}
+		}
+		copy(result.entries[position+1:], result.entries[position:count])
+		result.entries[position] = sftpColumnEntry{Key: sftpColumnType, Enabled: position < count}
+		seen[sftpColumnType] = true
+		count++
+	}
+	// 新增的属主、用户组和权限列默认隐藏，旧配置继续保留既有列。
+	for key := sftpColumnSize; key < sftpColumnCount; key++ {
+		if !seen[key] {
+			result.entries[count] = sftpColumnEntry{Key: key}
+			count++
 		}
 	}
 	return result

@@ -61,15 +61,9 @@ type sftpPanelScratch struct {
 	header, crumbs, starBox, listHeader, listSlot, moreButton ui.Box
 	// How the List's rows were declared this paint: the column widths and the
 	// width of a row, which the header shares.
-	rowWidth                 float32
-	// columnArea is where the header's columns lie, and columnWidths the three
-	// widths painted there. The divider geometry the pointer reads and the
-	// rectangles painted over the header are kept here so a repaint reuses them.
-	columnArea     gfx.Rect
-	columnWidths   [3]float32
-	columnColumns  [3]gfx.Rect
-	columnDividers [2]gfx.Rect
-	columnHits     [2]gfx.Rect
+	rowWidth     float32
+	columnArea   gfx.Rect
+	columnWidths sftpColumnMetrics
 }
 
 // sftpEditorScratch is the room the editor page leaves for its text area and
@@ -322,21 +316,15 @@ func (state *State) declareSFTPPanel(c ui.C) {
 		}
 		s.rowWidth = rowWidth
 		resizable := state.sftpColumnResizeAvailable()
-		var columns sftpColumnMetrics
-		if resizable {
-			columnAreaWidth := max(rowWidth-16, 0)
-			columns = state.pendingSFTPColumnMetrics(view, folder, c.Canvas(), columnAreaWidth, 0)
-			s.columnWidths = [3]float32{columns.name, columns.size, columns.modified}
-		} else {
-			columns.size, columns.modified = state.sftpColumnWidths(rowWidth)
-			columns.kind = state.sftpTypeColumnWidth(rowWidth)
-		}
+		columnAreaWidth := max(rowWidth-16, 0)
+		columns := state.pendingSFTPColumnMetrics(view, folder, c.Canvas(), columnAreaWidth, 0)
+		s.columnWidths = columns
 		if !searching {
 			s.listHeader = ui.Row(c).Width(rowWidth).Height(sftpListHeaderHeight).Shrink(0).PadX(8).Items(ui.Center).Background(c.Theme().Muted).Children(func() {
-				state.declareSFTPSortHeader(c, hitSFTPColumnList.At(int(sftpColumnName)), sftpColumnName, folder.sortOrder, folder.sortChosen, columns.name, !resizable, false)
+				state.declareSFTPSortHeader(c, hitSFTPColumnList.At(int(sftpColumnName)), sftpColumnName, folder.sortOrder, folder.sortChosen, columns[sftpColumnName], !resizable, false)
 				for _, entry := range state.sftpColumns.entries[1:] {
 					if entry.Enabled {
-						state.declareSFTPSortHeader(c, hitSFTPColumnList.At(int(entry.Key)), entry.Key, folder.sortOrder, folder.sortChosen, columns.metadataWidth(entry.Key), false, entry.Key == sftpColumnModified)
+						state.declareSFTPSortHeader(c, hitSFTPColumnList.At(int(entry.Key)), entry.Key, folder.sortOrder, folder.sortChosen, columns[entry.Key], false, entry.Key == sftpColumnModified)
 					}
 				}
 			})
@@ -516,9 +504,7 @@ func (state *State) paintSFTPPanelColumnDividers(canvas *gfx.Canvas) {
 		return
 	}
 	s.columnArea = gfx.Rect{X: header.X + 8, Y: header.Y, Width: header.Width - 16, Height: header.Height}
-	ids := [2]gfx.ID{hitSFTPPanelColumnDivider.At(0), hitSFTPPanelColumnDivider.At(1)}
-	paintSFTPColumnResize(canvas, state.Theme(), s.columnArea, s.columnWidths, 0, ids,
-		state.messages.Tools.FilesResizeColumn, s.columnColumns[:], s.columnDividers[:], s.columnHits[:])
+	state.paintSFTPColumnResize(canvas, s.columnArea, s.columnWidths, 0, hitSFTPPanelColumnDivider, 0)
 }
 
 func (state *State) paintSFTPList(canvas *gfx.Canvas, s *sftpPanelScratch, session *Session, view *sftpView) {
@@ -715,17 +701,7 @@ func (state *State) declareSFTPListRow(row ui.ListRow, folder *sftpFolder, view 
 				return
 			}
 			nameText := ui.Text(c, name).FontSize(metrics.FontSizeM).Color(nameColor).Ellipsis().Grow(1)
-			available := rowWidth - 16 - sftpColumnIconWidth - sftpColumnNameGap
-			if state.sftpColumnResizeAvailable() {
-				available = columns.name - sftpColumnIconWidth - sftpColumnNameGap
-			} else {
-				for _, column := range state.sftpColumns.entries[1:] {
-					if !column.Enabled {
-						continue
-					}
-					available -= columns.metadataWidth(column.Key)
-				}
-			}
+			available := columns[sftpColumnName] - sftpColumnIconWidth - sftpColumnNameGap
 			if available > 0 && canvas.TextWidth(name, metrics.FontSizeM) > available {
 				nameText.HitWith(row.ID, name, gfx.HitOptions{Hint: name, SkipFocus: true})
 			}
@@ -734,7 +710,7 @@ func (state *State) declareSFTPListRow(row ui.ListRow, folder *sftpFolder, view 
 			if !column.Enabled || result {
 				continue
 			}
-			state.declareSFTPMetadataCell(c, entry, column.Key, columns.metadataWidth(column.Key), false, true)
+			state.declareSFTPMetadataCell(c, entry, column.Key, columns[column.Key], false, true)
 		}
 	}
 	box := row.Element.Height(sftpRowHeight).Shrink(0).Width(rowWidth).Items(ui.Center)
@@ -764,6 +740,8 @@ func (state *State) declareSFTPMetadataCell(c ui.C, row *sftpRow, key sftpColumn
 		if value == "" {
 			value = state.sftpEntryKind(row.entry)
 		}
+	case sftpColumnOwner, sftpColumnGroup, sftpColumnPermissions:
+		value = row.columnText(key)
 	case sftpColumnModified:
 		value = row.cells[3]
 		switch {

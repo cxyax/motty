@@ -6,7 +6,6 @@ import (
 	"errors"
 	"os"
 	"os/exec"
-	"runtime"
 	"slices"
 	"syscall"
 
@@ -41,10 +40,7 @@ func startBackend(config Config) (backend, error) {
 			cmd.Dir = home
 		}
 	}
-	inherited := os.Environ()
-	cmd.Env = append(inherited, unixTerminalDefaults(runtime.GOOS, inherited, config.Env)...)
-	cmd.Env = append(cmd.Env, config.Env...)
-	cmd.Env = withUTF8Locale(cmd.Env)
+	cmd.Env = withUTF8Locale(terminalEnvironment(os.Environ(), config.Env))
 	size := &pty.Winsize{
 		Cols: uint16(max(config.Cols, 1)), Rows: uint16(max(config.Rows, 1)),
 		X: pixel16(config.PixelWidth), Y: pixel16(config.PixelHeight),
@@ -55,6 +51,7 @@ func startBackend(config Config) (backend, error) {
 	}
 	return backend{
 		io:         master,
+		integrated: config.Integrated,
 		foreground: func() ([]string, bool) { return foregroundArgs(master) },
 		resize: func(size termsize.Size) {
 			control, err := master.SyscallConn()

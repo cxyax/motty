@@ -2,6 +2,7 @@ package workbench
 
 import (
 	"fmt"
+	"math"
 	"time"
 
 	"github.com/vivaui/viva/components"
@@ -15,10 +16,20 @@ import (
 // three so the bar reads as a row.
 const workspaceHeaderLabelSize = float32(13)
 
-// workspaceHeaderButtonHeight 统一标题栏按钮的绘制高度和图标尺寸计算依据。
-const workspaceHeaderButtonHeight = float32(30)
+const (
+	workspaceHeaderHeight       = float32(38)
+	// workspaceHeaderButtonHeight 统一标题栏按钮的绘制高度和图标尺寸计算依据。
+	workspaceHeaderButtonHeight = float32(30)
+)
 
-const workspaceHeaderHeight = float32(38)
+// workspaceHeaderActionWidth sizes a small icon+label ui.Button in the header
+// to its full content width (padding, icon, gap and label) so Button.paint
+// never clips the label.
+func workspaceHeaderActionWidth(canvas *gfx.Canvas, label string) float32 {
+	_, padding, _, _ := style.ButtonGeometry(metrics, style.SizeSmall)
+	chrome := padding*2 + style.ButtonIconExtent(workspaceHeaderButtonHeight) + style.ButtonIconGap
+	return float32(math.Ceil(float64(canvas.TextWidthWeight(label, workspaceHeaderLabelSize, gfx.WeightMedium)))) + chrome
+}
 
 var workspaceHeaderHits = tree.Feature("workspace-header")
 
@@ -96,7 +107,7 @@ func (state *State) planWorkspaceHeader(canvas *gfx.Canvas, size gfx.Size) (work
 	plan.broadcasting = state.broadcastAll || state.broadcast == workspaceID
 	plan.broadcastLabel = m.WorkspaceHeaderBroadcast
 	if plan.broadcasting {
-		connected := plan.status.Connected
+		connected, _ := state.workspaceBroadcastStatus(workspaceID)
 		if state.broadcastAll {
 			connected, _ = state.broadcastAllStatus()
 		}
@@ -105,13 +116,13 @@ func (state *State) planWorkspaceHeader(canvas *gfx.Canvas, size gfx.Size) (work
 	// 使用按钮组件的图标、间距和内边距计算宽度，避免实际绘制时裁掉两端。
 	button := components.BeginButton(canvas, state.Theme(), gfx.ID{}, gfx.Rect{}).
 		Small().Height(workspaceHeaderButtonHeight).FontSize(workspaceHeaderLabelSize)
-	plan.broadcastWidth = button.WithIcon(lucideIcons[iconRadio]).SizeToFit(plan.broadcastLabel).BoundsWidth()
+	plan.broadcastWidth = max(button.WithIcon(lucideIcons[iconRadio]).SizeToFit(plan.broadcastLabel).BoundsWidth(), workspaceHeaderActionWidth(canvas, plan.broadcastLabel))
 	plan.layoutLabel = m.WorkspaceHeaderLayout
-	plan.layoutWidth = button.WithIcon(lucideIcons[iconColumns2]).SizeToFit(plan.layoutLabel).BoundsWidth()
+	plan.layoutWidth = max(button.WithIcon(lucideIcons[iconColumns2]).SizeToFit(plan.layoutLabel).BoundsWidth(), workspaceHeaderActionWidth(canvas, plan.layoutLabel))
 	_, plan.temporary = state.temporaryWorkspaceLayouts[workspaceID]
 	compactWidth := float32(640)
 	if plan.temporary {
-		plan.saveWidth = button.WithIcon(lucideIcons[iconFolderPlus]).SizeToFit(m.WorkspaceDraftSave).BoundsWidth()
+		plan.saveWidth = max(button.WithIcon(lucideIcons[iconFolderPlus]).SizeToFit(m.WorkspaceDraftSave).BoundsWidth(), workspaceHeaderActionWidth(canvas, m.WorkspaceDraftSave))
 		compactWidth = max(compactWidth, connectionWidth+plan.broadcastWidth+plan.layoutWidth+plan.saveWidth+180)
 	}
 	if plan.rdp {
@@ -193,7 +204,8 @@ func (state *State) declareWorkspaceHeader(c ui.C, size gfx.Size) {
 				if plan.compact {
 					state.declareIconButton(c, hitWorkspaceHeaderBroadcast, iconRadio, m.WorkspaceHeaderBroadcast, false, iconButtonQuiet).Size(30, 30)
 				} else {
-					ui.Button(c, m.WorkspaceHeaderBroadcast).Small().Ghost().Icon(lucideIcons[iconRadio]).Hit(hitWorkspaceHeaderBroadcast, m.WorkspaceHeaderBroadcast).Width(plan.broadcastWidth)
+					ui.Button(c, m.WorkspaceHeaderBroadcast).Small().Ghost().Icon(lucideIcons[iconRadio]).FontSize(workspaceHeaderLabelSize).
+						Hit(hitWorkspaceHeaderBroadcast, m.WorkspaceHeaderBroadcast).Size(plan.broadcastWidth, workspaceHeaderButtonHeight).Shrink(0)
 				}
 			} else {
 				slots.broadcast = ui.Slot(c).Size(plan.broadcastWidth, workspaceHeaderButtonHeight).Shrink(0)
@@ -228,7 +240,10 @@ func (state *State) paintWorkspaceHeader(canvas *gfx.Canvas, size gfx.Size) (ope
 			gfx.TextStyle{Size: metrics.FontSizeS, Weight: gfx.WeightMedium, Color: plan.color})
 	}
 	if !plan.rdp {
-		state.paintWorkspaceBroadcast(canvas, slots.broadcast.Rect(), plan.broadcastLabel, plan.status, plan.broadcasting)
+		// 连接状态仍展示全部窗格，终端广播能力仅统计能接收键盘的会话。
+		status := plan.status
+		status.Connected, status.Pending = state.workspaceBroadcastStatus(plan.workspaceID)
+		state.paintWorkspaceBroadcast(canvas, slots.broadcast.Rect(), plan.broadcastLabel, status, plan.broadcasting)
 	}
 
 	// The layout popover is part of the page; the header only reports the menus

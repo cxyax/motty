@@ -32,15 +32,15 @@ type sftpCrumb struct {
 
 type sftpRow struct {
 	// typeExtension 缓存普通文件的扩展名，用于类型列的显示与排序。
-	typeExtension string
+	typeExtension        string
 	entry                sftpclient.Entry
 	sortName             string
 	selected             bool
-	cells                [5]string
-	icon                 *gfx.Icon     // the file-type glyph, chosen when the listing arrives
-	mono                 bool          // the glyph has no colors of its own and is tinted
-	appIcon              *fileIconSlot // the system's icon for a local application bundle, once it has answered
-	typeIcon             *fileIconSlot // the system's icon for this file type, shared by every row with the extension
+	cells                [1 + sftpColumnCount]string // selection mark followed by display columns
+	icon                 *gfx.Icon                   // the file-type glyph, chosen when the listing arrives
+	mono                 bool                        // the glyph has no colors of its own and is tinted
+	appIcon              *fileIconSlot               // the system's icon for a local application bundle, once it has answered
+	typeIcon             *fileIconSlot               // the system's icon for this file type, shared by every row with the extension
 	hidden               bool
 	matchStart, matchEnd int // byte range highlighted by the current folder filter
 	// where is the folder a search result is in, relative to where the search
@@ -129,10 +129,10 @@ type sftpFolder struct {
 	filterReady      bool
 	filterOpen       bool
 	// focusFilter 表示下一次绘制只向用户刚打开的这一栏搜索框交付焦点。
-	focusFilter      bool
-	showHidden       bool
-	pathEditing      bool
-	headerMenuOpen   bool
+	focusFilter    bool
+	showHidden     bool
+	pathEditing    bool
+	headerMenuOpen bool
 	// menuWindow is the window view a docked panel's More menu is declared
 	// through: the page owns the menu, but its rows and actions are the
 	// window's. Made when the menu first opens.
@@ -3394,7 +3394,6 @@ func prepareSFTPRows(rows []sftpRow, entries []sftpclient.Entry) []sftpRow {
 		rows = rows[:len(entries)]
 	}
 	for index, entry := range entries {
-		kind := entry.Mode.String()
 		size := formatBytes(entry.Size)
 		if entry.IsDir() {
 			size = "—"
@@ -3409,10 +3408,31 @@ func prepareSFTPRows(rows []sftpRow, entries []sftpclient.Entry) []sftpRow {
 		}
 		rows[index] = sftpRow{
 			entry: entry, typeExtension: extension, icon: icon, mono: mono, hidden: strings.HasPrefix(entry.Name, "."),
-			cells: [5]string{"", entry.Name, size, entry.ModTime.Local().Format(sftpModifiedLayout), kind},
+			cells: [1 + sftpColumnCount]string{"", entry.Name, size, entry.ModTime.Local().Format(sftpModifiedLayout), kind,
+				sftpOwnershipValue(entry.Owner, entry.UID, entry.HasOwner),
+				sftpOwnershipValue(entry.Group, entry.GID, entry.HasOwner), sftpPermissionText(entry.Mode)},
 		}
 	}
 	return rows
+}
+
+// sftpPermissionText includes the special POSIX bits above the nine rwx bits.
+func sftpPermissionText(mode os.FileMode) string {
+	bits := uint32(mode.Perm())
+	if mode&os.ModeSetuid != 0 {
+		bits |= 0o4000
+	}
+	if mode&os.ModeSetgid != 0 {
+		bits |= 0o2000
+	}
+	if mode&os.ModeSticky != 0 {
+		bits |= 0o1000
+	}
+	return fmt.Sprintf("%04o", bits)
+}
+
+func (row *sftpRow) columnText(key sftpColumnKey) string {
+	return row.cells[1+key]
 }
 
 func prepareSFTPCrumbs(crumbs []sftpCrumb, remotePath string) []sftpCrumb {

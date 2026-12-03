@@ -3,10 +3,13 @@
 package localshell
 
 import (
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"motty/internal/buildinfo"
 )
 
 // TestUnixTerminalColorDefaults 覆盖 macOS 文件类型着色的默认值及用户显式环境的优先级。
@@ -65,6 +68,44 @@ func TestShellLocaleFillsOnlyAnEnvironmentThatNamesNoLocale(t *testing.T) {
 	}
 }
 
+// The shell must describe this terminal, not the one this program happened to
+// be started from, and it must keep one copy of each variable it sets.
+func TestTerminalEnvironmentDescribesThisTerminal(t *testing.T) {
+	inherited := []string{
+		"TERM=screen-256color",
+		"COLORTERM=",
+		"TERM_PROGRAM=iTerm.app",
+		"TERM_PROGRAM_VERSION=3.5.0",
+		"HOME=/home/me",
+	}
+	got := terminalEnvironment(inherited, []string{"HTTP_PROXY=http://proxy"})
+	want := []string{
+		"HOME=/home/me",
+		"TERM=xterm-256color",
+		"COLORTERM=truecolor",
+		"TERM_PROGRAM=" + buildinfo.TerminalProgram,
+		"TERM_PROGRAM_VERSION=" + buildinfo.Version,
+		"HTTP_PROXY=http://proxy",
+	}
+	if runtime.GOOS == "darwin" {
+		want = slices.Insert(want, 3, "CLICOLOR=1")
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("terminalEnvironment(%q) = %q, want %q", inherited, got, want)
+	}
+	// 终端身份与用户禁用颜色的设置应同时保留。
+	withoutColor := terminalEnvironment([]string{"NO_COLOR=1", "TERM_PROGRAM=other"}, nil)
+	if slices.Contains(withoutColor, "CLICOLOR=1") || !slices.Contains(withoutColor, "TERM_PROGRAM="+buildinfo.TerminalProgram) {
+		t.Fatalf("color policy or terminal identity lost: %q", withoutColor)
+	}
+	if runtime.GOOS == "darwin" {
+		dumb := terminalEnvironment([]string{"TERM=dumb"}, nil)
+		if !slices.Contains(dumb, "TERM=dumb") || slices.Contains(dumb, "COLORTERM=truecolor") {
+			t.Fatalf("dumb terminal gained color capability: %q", dumb)
+		}
+	}
+}
+
 func TestShellEnvironmentOverridesInheritedValue(t *testing.T) {
 	t.Setenv("HTTP_PROXY", "http://inherited:8080")
 	shell, err := Start(Config{Shell: "/bin/sh", Args: []string{"-c", `printf 'proxy=%s' "$HTTP_PROXY"`}, Env: []string{"HTTP_PROXY="}, Cols: 80, Rows: 24})
@@ -85,4 +126,30 @@ func TestShellEnvironmentOverridesInheritedValue(t *testing.T) {
 		time.Sleep(10 * time.Millisecond)
 	}
 	t.Fatalf("no proxy output: %q", output)
+}
+
+// A shell started here must see this terminal's identity, not the one of the
+// terminal this program happened to be started from.
+func TestShellReportsThisTerminal(t *testing.T) {
+	t.Setenv("TERM_PROGRAM", "iTerm.app")
+	t.Setenv("TERM_PROGRAM_VERSION", "3.5.0")
+	shell, err := Start(Config{Shell: "/bin/sh", Args: []string{"-c", `printf 'program=%s version=%s' "$TERM_PROGRAM" "$TERM_PROGRAM_VERSION"`}, Cols: 80, Rows: 24})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer shell.Close()
+	want := "program=" + buildinfo.TerminalProgram + " version=" + buildinfo.Version
+	var output []byte
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		output = shell.Drain(output)
+		if strings.Contains(string(output), "program=") {
+			if got := strings.TrimSpace(string(output)); got != want {
+				t.Fatalf("output = %q, want %q", got, want)
+			}
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatalf("no environment output: %q", output)
 }

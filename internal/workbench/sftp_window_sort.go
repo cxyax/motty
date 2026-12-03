@@ -48,13 +48,19 @@ func (folder *sftpFolder) sortRows(order sftpWindowSort) {
 			return 1
 		}
 		result := 0
-		switch order.column {
-		case int(sftpColumnSize):
+		switch sftpColumnKey(order.column) {
+		case sftpColumnSize:
 			result = cmp.Compare(a.entry.Size, b.entry.Size)
-		case int(sftpColumnModified):
+		case sftpColumnModified:
 			result = a.entry.ModTime.Compare(b.entry.ModTime)
-		case int(sftpColumnType):
-			// 同类条目再按扩展名和文件名排列，符号链接仍作为独立类型。
+		case sftpColumnOwner:
+			result = compareSFTPOwnership(a.entry.Owner, b.entry.Owner, a.entry.UID, b.entry.UID, a.entry.HasOwner, b.entry.HasOwner)
+		case sftpColumnGroup:
+			result = compareSFTPOwnership(a.entry.Group, b.entry.Group, a.entry.GID, b.entry.GID, a.entry.HasOwner, b.entry.HasOwner)
+		case sftpColumnPermissions:
+			result = strings.Compare(a.columnText(sftpColumnPermissions), b.columnText(sftpColumnPermissions))
+		case sftpColumnType:
+			// 文件类型相同的条目按扩展名排序。
 			result = cmp.Compare(a.entry.Mode.Type(), b.entry.Mode.Type())
 			if result == 0 {
 				result = strings.Compare(a.typeExtension, b.typeExtension)
@@ -119,4 +125,17 @@ func (state *State) sftpSession(view *sftpView) (*Session, bool) {
 		}
 	}
 	return nil, false
+}
+
+func compareSFTPOwnership(a, b string, aid, bid uint32, aKnown, bKnown bool) int {
+	if aKnown != bKnown {
+		if aKnown {
+			return 1
+		}
+		return -1
+	}
+	if a != b {
+		return strings.Compare(a, b)
+	}
+	return cmp.Compare(aid, bid)
 }
