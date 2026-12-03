@@ -125,6 +125,8 @@ type palette struct {
 	accentHot  gfx.Color
 	accentSoft gfx.Color // tinted backgrounds for accent icons
 	onAccent   gfx.Color
+	// selection 为独立界面主题提供选区色，缺省沿用现有终端蓝色。
+	selection gfx.Color
 
 	success gfx.Color
 	warning gfx.Color
@@ -342,6 +344,9 @@ func (pal *palette) theme() gfx.Theme {
 	theme.Primary = pal.accent
 	theme.PrimaryForeground = pal.onAccent
 	theme.Selection = gfx.RGB(pal.ansi[4][0], pal.ansi[4][1], pal.ansi[4][2])
+	if pal.selection.Alpha > 0 {
+		theme.Selection = pal.selection
+	}
 	theme.Selection.Alpha = 0.30
 	if !pal.dark {
 		theme.Selection.Alpha = 0.22

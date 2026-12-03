@@ -48,9 +48,22 @@ func (state *State) declareIconButton(c ui.C, id gfx.ID, icon uint8, hint string
 }
 
 func (state *State) declareIconButtonWithOptions(c ui.C, id gfx.ID, icon uint8, hint string, disabled bool, style iconButtonStyle, iconSize float32, options gfx.HitOptions) ui.Box {
+	return state.declareIconButtonOn(c, id, icon, hint, disabled, style, iconSize, options, gfx.Color{})
+}
+
+// declareIconButtonOn 按工具实际所在表面绘制图标，导航栏独立设色时仍可辨识操作和悬停状态。
+func (state *State) declareIconButtonOn(c ui.C, id gfx.ID, icon uint8, hint string, disabled bool, style iconButtonStyle, iconSize float32, options gfx.HitOptions, behind gfx.Color) ui.Box {
 	pal := state.pal
 	look := state.iconButtonAppearance(style)
 	foreground, soft := look.foreground, look.soft
+	hoverInk, pressedInk := pal.text, pal.text
+	if behind.Alpha > 0 && state.activeInterfaceTheme() != nil {
+		// 工具启用态和悬停态均按组合后的实际背景选择前景。
+		rest := soft.Over(behind)
+		foreground = interfaceInk(rest, foreground)
+		hoverInk = interfaceInk(withAlpha(pal.surfaceHot, .7).Over(rest), pal.text)
+		pressedInk = interfaceInk(pal.surfaceHot, pal.text)
+	}
 	if disabled {
 		foreground.Alpha *= 0.4
 		soft.Alpha *= 0.4
@@ -70,8 +83,8 @@ func (state *State) declareIconButtonWithOptions(c ui.C, id gfx.ID, icon uint8, 
 		hoverLook := ui.Look{}.Background(hover)
 		pressedLook := ui.Look{}.Background(pressed)
 		if style == iconButtonQuiet {
-			hoverLook = hoverLook.Color(pal.text)
-			pressedLook = pressedLook.Color(pal.text)
+			hoverLook = hoverLook.Color(hoverInk)
+			pressedLook = pressedLook.Color(pressedInk)
 		}
 		button = button.Hover(hoverLook).Pressed(pressedLook).
 			Focus(ui.Look{}.Ring(1.5, withAlpha(pal.focus, 0.5)))
@@ -90,8 +103,8 @@ func (state *State) declareIconButtonWithOptions(c ui.C, id gfx.ID, icon uint8, 
 			// The wordless button brightens with the pointer; the glyph follows
 			// the button's state rather than its own, which the pointer never hits.
 			glyph.StateFrom(button).
-				Hover(ui.Look{}.Color(pal.text)).
-				Pressed(ui.Look{}.Color(pal.text))
+				Hover(ui.Look{}.Color(hoverInk)).
+				Pressed(ui.Look{}.Color(pressedInk))
 		}
 	})
 	return button
@@ -136,6 +149,9 @@ func (state *State) paintIconButtonWithOptions(canvas *gfx.Canvas, id gfx.ID, ic
 		if style == iconButtonQuiet {
 			foreground = pal.text
 		}
+	}
+	if behind.Alpha > 0 && state.activeInterfaceTheme() != nil {
+		foreground = interfaceInk(wash.Over(soft.Over(behind)), foreground)
 	}
 	if disabled {
 		foreground.Alpha *= 0.4

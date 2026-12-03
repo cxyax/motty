@@ -159,6 +159,11 @@ func (state *State) schemeByID(id string) (*colorScheme, bool) {
 	if index, ok := communitySchemeIndex[id]; ok {
 		return &communitySchemes[index], true
 	}
+	for look, saved := range state.customSchemes {
+		if saved != nil && id == customSchemeID(appearance(look)) {
+			return state.customScheme(appearance(look)), true
+		}
+	}
 	if index, ok := state.dirSchemeIndex[id]; ok {
 		return &state.dirSchemes[index], true
 	}
@@ -240,6 +245,12 @@ func (state *State) rebuildTerminalLook() {
 		look.epoch = state.termEpoch
 		state.termPal = look
 	}
+	// 终端颜色已独立生成。界面选择仅覆盖工作台和附属窗口共用的调色板。
+	if choice := state.activeInterfaceTheme(); choice != nil {
+		state.uiPal = choice.interfacePalette(basePal)
+		state.pal = &state.uiPal
+		state.theme = state.pal.theme()
+	}
 	for index := range state.sessions {
 		state.reportTerminalColors(state.sessions[index].term)
 	}
@@ -247,6 +258,9 @@ func (state *State) rebuildTerminalLook() {
 		state.reportTerminalColors(login.term)
 	}
 	if previous != nil && previousPalette != *state.pal {
+		for _, document := range state.fileWindows.documents {
+			document.invalidateWindows()
+		}
 		if len(state.sftpWindows) > 0 {
 			state.invalidateSFTPWindows()
 		}
@@ -395,7 +409,13 @@ func schemeDrawerHit(index int) gfx.ID { return hitSchemeDrawerList.At(index) }
 // schemeTotal is how many cards the browser has: the hand-written built-ins,
 // the embedded community collection and the user's directory.
 func (state *State) schemeTotal() int {
-	return schemeCount + len(communitySchemes) + len(state.dirSchemes)
+	total := schemeCount + len(communitySchemes) + len(state.dirSchemes)
+	for _, scheme := range state.customSchemes {
+		if scheme != nil {
+			total++
+		}
+	}
+	return total
 }
 
 // schemeAt is the id and name of the card at index, Default first, then the
@@ -417,6 +437,17 @@ func (state *State) schemeAt(index int) (id, name string, scheme *colorScheme) {
 	if index < len(state.dirSchemes) {
 		scheme = &state.dirSchemes[index]
 		return scheme.id, scheme.name, scheme
+	}
+	index -= len(state.dirSchemes)
+	for look, saved := range state.customSchemes {
+		if saved == nil {
+			continue
+		}
+		if index == 0 {
+			scheme = state.customScheme(appearance(look))
+			return scheme.id, scheme.name, scheme
+		}
+		index--
 	}
 	return "", "", nil
 }
@@ -442,9 +473,15 @@ func (state *State) paintSchemePicks(page *settingsPage) {
 			ui.Text(c, look).FontSize(metrics.FontSizeS).Weight(gfx.WeightSemibold).Color(pal.text).LineHeight(20).MarginSides(0, 0, 14, 0)
 			ui.Row(c).Items(ui.Center).MarginSides(0, 0, 10, 0).Children(func() {
 				ui.Text(c, m.SchemeQuickPicks).FontSize(metrics.FontSizeS).Weight(gfx.WeightSemibold).Color(pal.text).LineHeight(20).Grow(1)
+				if ui.Button(c, m.SchemeCustom).Small().Outline().Icon(lucideIcons[iconPencil]).Clicked() {
+					c.After(state.openCustomSchemeEditor)
+				}
 				page.button(hitSchemeBrowseAll, fmt.Sprintf(m.SchemeMoreFmt, state.schemeTotal()), aiButtonOutline, false)
 			})
 			state.paintSchemeCards(page, state.schemeQuickPicks())
+			if edit := state.customSchemeEditor; edit != nil && edit.look == state.appearance {
+				state.declareCustomSchemeEditor(c, edit)
+			}
 		})
 	})
 }
@@ -662,8 +699,8 @@ func (state *State) communitySchemeIndices() (dark, light []int) {
 
 // userSchemeIndices lists the cards from the data folder's schemes directory.
 func (state *State) userSchemeIndices() []int {
-	indices := make([]int, len(state.dirSchemes))
 	base := schemeCount + len(communitySchemes)
+	indices := make([]int, state.schemeTotal()-base)
 	for index := range indices {
 		indices[index] = base + index
 	}
@@ -767,7 +804,8 @@ func (state *State) declareSchemeDrawerBody(c ui.C, columns int) {
 			dark, light := state.communitySchemeIndices()
 			state.paintSchemeDrawerGroup(c, fmt.Sprintf("%s · %s (%d)", m.SchemeCommunity, m.SchemeDark, len(dark)), dark, columns)
 			state.paintSchemeDrawerGroup(c, fmt.Sprintf("%s · %s (%d)", m.SchemeCommunity, m.SchemeLight, len(light)), light, columns)
-			state.paintSchemeDrawerGroup(c, fmt.Sprintf("%s (%d)", m.SchemeMine, len(state.dirSchemes)), state.userSchemeIndices(), columns)
+			mine := state.userSchemeIndices()
+			state.paintSchemeDrawerGroup(c, fmt.Sprintf("%s (%d)", m.SchemeMine, len(mine)), mine, columns)
 			ui.Spacer(c).Height(10)
 		})
 	})

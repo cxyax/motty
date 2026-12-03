@@ -414,10 +414,8 @@ func (state *State) paintGeneralSettings(page *settingsPage) {
 func (state *State) paintAppearanceSettings(page *settingsPage) {
 	messages := state.messages
 	page.groups(func() {
+		state.declareInterfaceThemeSettings(page)
 		page.group("", func() {
-			settingsChoiceRow(page, messages.SettingsAppearance, "", &state.appearanceMode, settingsAppearanceChoices[:], state.settingsAppearanceLabel,
-				func() { state.chooseAppearanceMode(state.appearanceMode); state.save() }, nil)
-			page.toggleRow(messages.SettingsAppearanceFollowTerminal, "", state.appearanceFollowTerminal, hitSettingsAppearanceFollowTerminal)
 			if state.terminalTransparent() {
 				state.paintTerminalTransparencySetting(page)
 			}

@@ -43,7 +43,12 @@ var (
 func (state *State) paintLockup(canvas *gfx.Canvas, bounds gfx.Rect) {
 	art := state.iconColor.artwork()
 	bitmap := art.light
-	if state.pal.dark {
+	dark := state.pal.dark
+	if state.activeInterfaceTheme() != nil {
+		// 侧栏可独立设色，品牌文字随其实际底色切换明暗资源。
+		dark = interfaceInk(state.pal.shell, gfx.RGB(0, 0, 0)) == gfx.RGB(255, 255, 255)
+	}
+	if dark {
 		bitmap = art.dark
 	}
 	canvas.DrawBitmap(bitmap, bounds)

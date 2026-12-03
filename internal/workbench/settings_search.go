@@ -178,7 +178,9 @@ func (state *State) eachSettingsEntry(add func(settingsEntry)) {
 		row(settingsGeneral, m.SettingsSidebar, m.SettingsSidebarHint)
 	}
 	row(settingsGeneral, tools.DiagnosticsRow, tools.DiagnosticsDescription)
-	row(settingsAppearance, m.SettingsAppearance, "")
+	rowSearch(settingsAppearance, m.SettingsAppearance, "", "theme system light dark 主题 主題 跟随系统")
+	rowSearch(settingsAppearance, m.InterfaceThemes.Title, "", "theme preset accent background navigation 主题 配色 导航栏 主色 背景")
+	row(settingsAppearance, m.SettingsAppearanceFollowTerminal, m.InterfaceThemes.FollowHint)
 	if state.terminalTransparent() {
 		rowSearch(settingsAppearance, m.SettingsTransparency, m.SettingsTransparencyDescription, "opacity transparency translucent")
 	}

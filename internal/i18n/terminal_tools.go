@@ -3,6 +3,16 @@ package i18n
 // ToolsMessages are the texts of the terminal's own tools: color schemes,
 // keyword highlighting, snippets and broadcast input.
 type ToolsMessages struct {
+	// SchemeCustom 打开当前外观的配色编辑器。
+	SchemeCustom string
+	// SchemeFromCurrent 复制正在使用的调色板作为草稿。
+	SchemeFromCurrent string
+	// SchemeBackground 标记终端背景色。
+	SchemeBackground string
+	// SchemeForeground 标记终端默认文字色。
+	SchemeForeground string
+	// SchemeCursor 标记终端光标色。
+	SchemeCursor string
 	// Color schemes.
 	SchemeGroup             string
 	SchemeDescription       string

@@ -202,8 +202,8 @@ func (state *State) declareToolbarDockTop(c ui.C, probe bool) {
 			} else {
 				// Titlebar window actions must leave typing focused on the terminal.
 				entry, _ := toolbarDockIdentity(tool.id)
-				box = state.declareIconButtonWithOptions(c, tool.id, tool.icon, tool.hint, tool.disabled, tool.style, 16,
-					gfx.HitOptions{SkipFocus: entry.Group == toolbarWindow}).Size(barButtonSize, barButtonSize).Shrink(0)
+				box = state.declareIconButtonOn(c, tool.id, tool.icon, tool.hint, tool.disabled, tool.style, 16,
+					gfx.HitOptions{SkipFocus: entry.Group == toolbarWindow}, state.windowFrameColor()).Size(barButtonSize, barButtonSize).Shrink(0)
 			}
 			dock.topSlots = append(dock.topSlots, toolbarDockSlot{tool, box})
 			if tool.id == hitAIToggle {

@@ -295,7 +295,15 @@ var TraditionalMessages = Messages{
 	SettingsLanguageEnglish:                "English",
 	SettingsLanguageChinese:                "简体中文",
 	SettingsLanguageTraditionalChinese:     "繁體中文",
-	SettingsAppearance:                     "主題",
+	InterfaceThemes: InterfaceThemeLabels{
+		FollowHint: "關閉「外觀跟隨終端機配色」後即可編輯介面配色。",
+		ProfileHintFmt: "目前編輯%s模式的介面配色。",
+		Title: "介面配色", Restore: "恢復 Motty 預設主題",
+		Colors: [3]string{"主題色", "導覽列顏色", "背景色"},
+		ColorHints: [3]string{"用於主要操作按鈕。", "用於視窗導覽列。", "用於工作區背景。"},
+		Presets: [20]string{"明亮", "暗夜", "朱紅", "翠綠", "銀灰", "天藍", "金黃", "橙黃", "豔紅", "粉紅", "雅紫", "湖青", "深藍", "褐棕", "墨黑", "碧綠", "赤紅", "靛藍", "茶褐", "雪白"},
+	},
+	SettingsAppearance:                     "明暗模式",
 	SettingsAppearanceSystem:               "跟隨系統",
 	SettingsAppearanceDark:                 "深色",
 	SettingsAppearanceLight:                "淺色",
@@ -1945,6 +1953,11 @@ var traditionalAISettings = AISettingsMessages{
 	MCPResetDone:             "權杖已重置",
 }
 var traditionalTools = ToolsMessages{
+	SchemeCustom:            "自訂配色",
+	SchemeFromCurrent:       "複製目前配置",
+	SchemeBackground:        "背景色",
+	SchemeForeground:        "文字色",
+	SchemeCursor:            "游標色",
 	SchemeGroup:             "終端機配色",
 	SchemeDescription:       "終端機的背景、文字和十六種命名顏色。深色和淺色外觀各記住一套，切換外觀時終端機自動換用。",
 	SchemeDefault:           "預設",

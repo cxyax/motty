@@ -712,7 +712,7 @@ func (state *State) aiBackgroundScrollBlocked() bool {
 // so the chrome there takes the workspace surface it frames, as the panes do;
 // the shell around a workspace card stays a step away from the card.
 func (state *State) windowFrameColor() gfx.Color {
-	if state.chrome.shellFullPage {
+	if state.chrome.shellFullPage && state.activeInterfaceTheme() == nil {
 		return state.pal.workspace
 	}
 	return state.pal.shell
@@ -1071,6 +1071,7 @@ func (state *State) declareWindowBar(c ui.C, bar *windowBar, probe, backdrop boo
 								fill, edge, foreground = pal.tabActive, pal.accent, pal.text
 							}
 							entry.background = fill
+							foreground = state.chromeInk(fill, foreground)
 							first := float32(0)
 							if firstPending {
 								first, firstPending = -scroll, false
@@ -1163,6 +1164,7 @@ func (state *State) declareWorkspaceTab(c ui.C, workspace layoutcore.WorkspaceIn
 	fill = tabFill(pal, fill, color, active)
 	edge := tabBorderColor(pal, color, active)
 	entry.background = fill
+	foreground = state.chromeInk(fill, foreground)
 	entry.foreground = foreground
 	label := state.tabLabel(workspace)
 	entry.label = label
@@ -1319,7 +1321,7 @@ func (state *State) barIconButton(c ui.C, id gfx.ID, icon uint8, label, hint str
 	}
 	return ui.Row(c).Size(barButtonSize, barButtonSize).Shrink(0).Center().Radius(radius.item).Background(fill).
 		HitWith(id, label, gfx.HitOptions{Role: gfx.RoleButton, SkipFocus: true, Hint: hint}).Children(func() {
-		ui.Icon(c, lucideIcons[icon]).Color(foreground)
+		ui.Icon(c, lucideIcons[icon]).Color(state.chromeInk(fill, foreground))
 	})
 }
 
@@ -1374,7 +1376,7 @@ func (state *State) paintWindowBarTitle(canvas *gfx.Canvas) {
 	center := column + (state.viewport.Width-column)/2
 	x := min(max(center-width/2, band.X+pad), band.X+band.Width-pad-width)
 	canvas.Label(label, gfx.Rect{X: x, Y: band.Y, Width: width, Height: band.Height},
-		gfx.TextStyle{Size: metrics.FontSizeS, Color: state.pal.muted})
+		gfx.TextStyle{Size: metrics.FontSizeS, Color: state.chromeInk(gfx.Color{}, state.pal.muted)})
 }
 
 // elide shortens text to fit width, ending it with an ellipsis. Weight is the
@@ -1664,8 +1666,9 @@ func (state *State) navigationItem(c ui.C, id gfx.ID, icon uint8, label string, 
 	}
 	ui.Row(c).Height(navigationItemHeight).MarginSides(0, 9, below, 9).PadSides(0, 9, 0, 15).Gap(12).Items(ui.Center).Radius(radius.control).Background(fill).
 		HitWith(id, label, gfx.HitOptions{Role: gfx.RoleMenuItem, Selected: active}).Children(func() {
-		ui.Icon(c, lucideIcons[icon]).IconTransform(state.iconMotion(c.Canvas(), id, icon)).Color(pal.text)
-		ui.Text(c, label).FontSize(metrics.FontSizeM).Weight(gfx.WeightMedium).Color(pal.text)
+		ink := state.chromeInk(fill, pal.text)
+		ui.Icon(c, lucideIcons[icon]).IconTransform(state.iconMotion(c.Canvas(), id, icon)).Color(ink)
+		ui.Text(c, label).FontSize(metrics.FontSizeM).Weight(gfx.WeightMedium).Color(ink)
 	})
 }
 

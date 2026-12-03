@@ -45,6 +45,8 @@ type savedState struct {
 	Version                    int                     `json:"version"`
 	Language                   string                  `json:"language,omitempty"`
 	Theme                      string                  `json:"theme,omitempty"`
+	// InterfaceThemes 分别持久化夜间与日间窗口配色，旧配置缺省时使用内建主题。
+	InterfaceThemes *[2]*interfaceThemeChoice `json:"interface_themes,omitempty"`
 	IconColor                  string                  `json:"icon_color,omitempty"`
 	TerminalTransparency       int                     `json:"terminal_transparency,omitempty"`
 	Corners                    string                  `json:"corners,omitempty"`
@@ -137,6 +139,10 @@ type savedState struct {
 	WindowHeight              int          `json:"window_height,omitempty"`
 	WindowMaximized           bool         `json:"window_maximized,omitempty"`
 	TerminalScheme            string       `json:"terminal_scheme,omitempty"` // read only: before the scheme was kept per look
+	// CustomSchemeDark 保存深色外观的自定义方案，即使用户暂时选择了预设。
+	CustomSchemeDark *customSchemeColors `json:"custom_scheme_dark,omitempty"`
+	// CustomSchemeLight 保存浅色外观独立的自定义方案。
+	CustomSchemeLight *customSchemeColors `json:"custom_scheme_light,omitempty"`
 	TerminalSchemeDark        string       `json:"terminal_scheme_dark,omitempty"`
 	TerminalSchemeLight       string       `json:"terminal_scheme_light,omitempty"`
 	AppearanceFollowTerminal  bool         `json:"appearance_follow_terminal,omitempty"`
@@ -609,6 +615,7 @@ func (state *State) snapshot() savedState {
 		Version:                    stateFileVersion,
 		Language:                   state.savedLanguage(),
 		Theme:                      state.appearanceMode.saved(),
+		InterfaceThemes:            state.savedInterfaceThemes(),
 		IconColor:                  state.iconColor.saved(),
 		Corners:                    state.cornerStyle.saved(),
 		TerminalTransparency:       int(state.terminalTransparency.Value),
@@ -685,6 +692,8 @@ func (state *State) snapshot() savedState {
 		AIPanelWidth:               state.ai.panelWidth,
 		AIComposerHeight:           state.ai.composerHeight,
 		MonitorPanelWidth:          state.monitorWidth,
+		CustomSchemeDark:           state.customSchemes[appearanceDark],
+		CustomSchemeLight:          state.customSchemes[appearanceLight],
 		TerminalSchemeDark:         state.terminalSchemes[appearanceDark],
 		TerminalSchemeLight:        state.terminalSchemes[appearanceLight],
 		AppearanceFollowTerminal:   state.appearanceFollowTerminal,
@@ -1383,6 +1392,7 @@ func (state *State) restoreShared(saved savedState) {
 	state.pasteConfirmOff = saved.TerminalPasteConfirmOff
 	state.terminalInputClickOff = saved.TerminalInputClickOff
 	state.terminalLinkPlainClick = saved.TerminalLinkPlainClick
+	state.customSchemes = [2]*customSchemeColors{saved.CustomSchemeDark, saved.CustomSchemeLight}
 	if saved.TerminalSchemeDark == "" && saved.TerminalSchemeLight == "" && saved.TerminalScheme != "" {
 		state.terminalSchemes[appearanceDark], state.terminalSchemes[appearanceLight] = state.migrateTerminalScheme(saved.TerminalScheme)
 	} else {
@@ -1773,6 +1783,10 @@ func (state *State) restoreWindowAppearance(saved savedState) {
 	state.messages = i18n.For(state.language)
 	state.refreshEditMenu()
 	state.appearanceMode = appearanceModeFromString(saved.Theme)
+	state.interfaceThemes = interfaceThemeSettings{}
+	if saved.InterfaceThemes != nil {
+		state.interfaceThemes.profiles = *saved.InterfaceThemes
+	}
 	state.setIconColor(iconColorFromString(saved.IconColor))
 	state.syncNativeAppearance()
 	// The theme setAppearance builds copies the metrics by value, so the saved

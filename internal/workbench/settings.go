@@ -728,6 +728,8 @@ func (state *State) clickSettings(id gfx.ID) bool {
 		changed = state.setVerticalTabsGrouping(!state.verticalTabs.grouping)
 	case hitSettingsAppearanceFollowTerminal:
 		state.appearanceFollowTerminal = !state.appearanceFollowTerminal
+		// 切换配色来源时关闭手动取色弹层，保留两个模式各自保存的颜色。
+		state.interfaceThemes.pickers = [interfaceColorCount]ui.ColorPickerState{}
 		state.rebuildTerminalLook()
 		state.invalidateRemoteToolsWindows()
 		changed = true

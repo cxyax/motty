@@ -295,7 +295,15 @@ var ChineseMessages = Messages{
 	SettingsLanguageEnglish:                "English",
 	SettingsLanguageChinese:                "简体中文",
 	SettingsLanguageTraditionalChinese:     "繁體中文",
-	SettingsAppearance:                     "主题",
+	InterfaceThemes: InterfaceThemeLabels{
+		FollowHint: "关闭「外观跟随终端配色」后即可编辑界面配色。",
+		ProfileHintFmt: "当前编辑%s模式的界面配色。",
+		Title: "界面配色", Restore: "恢复 Motty 默认主题",
+		Colors: [3]string{"主题色", "导航栏颜色", "背景色"},
+		ColorHints: [3]string{"用于主要操作按钮。", "用于窗口导航栏。", "用于工作区背景。"},
+		Presets: [20]string{"明亮", "暗夜", "朱红", "翠绿", "银灰", "天蓝", "金黄", "橙黄", "艳红", "粉红", "雅紫", "湖青", "深蓝", "褐棕", "墨黑", "碧绿", "赤红", "靛蓝", "茶褐", "雪白"},
+	},
+	SettingsAppearance:                     "明暗模式",
 	SettingsAppearanceSystem:               "跟随系统",
 	SettingsAppearanceDark:                 "深色",
 	SettingsAppearanceLight:                "浅色",
@@ -1945,6 +1953,11 @@ var chineseAISettings = AISettingsMessages{
 	MCPResetDone:             "令牌已重置",
 }
 var chineseTools = ToolsMessages{
+	SchemeCustom:            "自定义配色",
+	SchemeFromCurrent:       "复制当前方案",
+	SchemeBackground:        "背景色",
+	SchemeForeground:        "文字色",
+	SchemeCursor:            "光标色",
 	SchemeGroup:             "终端配色",
 	SchemeDescription:       "终端的背景、文字和十六种命名颜色。深色和浅色外观各记住一套，切换外观时终端自动换用。",
 	SchemeDefault:           "默认",

@@ -274,6 +274,8 @@ type Messages struct {
 	SettingsLanguageEnglish                string
 	SettingsLanguageChinese                string
 	SettingsLanguageTraditionalChinese     string
+	// InterfaceThemes 收纳窗口配色面板及其预设和颜色槽的可读名称。
+	InterfaceThemes InterfaceThemeLabels
 	SettingsAppearance                     string
 	SettingsAppearanceSystem               string
 	SettingsAppearanceDark                 string
@@ -1473,6 +1475,24 @@ type Messages struct {
 	ConnExportedFmt            string
 	ConnExportFailedFmt        string
 	ConnChangedShort           string
+}
+
+// InterfaceThemeLabels 为窗口主题选择、颜色覆盖和恢复默认操作提供本地化标签。
+type InterfaceThemeLabels struct {
+	// Title 标记外观设置中编辑窗口配色的分组。
+	Title string
+	// Restore 指明回到当前明暗模式的 Motty 默认主题。
+	Restore string
+	// FollowHint 提示用户如何从跟随终端配色切换到手动编辑。
+	FollowHint string
+	// ProfileHintFmt 显示本次界面配色修改所作用的明暗模式。
+	ProfileHintFmt string
+	// Colors 依次命名主色、导航栏与背景颜色。
+	Colors [3]string
+	// ColorHints 依次说明主题色、导航栏颜色和背景色实际作用的界面区域。
+	ColorHints [3]string
+	// Presets 按 OpenTerm 预设目录顺序命名各主题。
+	Presets [20]string
 }
 
 // English catalog.

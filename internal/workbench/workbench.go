@@ -1090,6 +1090,8 @@ type State struct {
 	reconnectWaiters         int
 	pal                      *palette
 	uiPal                    palette
+	// interfaceThemes 独立保存深浅两种窗口外观的预设与自定义颜色。
+	interfaceThemes interfaceThemeSettings
 	theme                    gfx.Theme
 	appearanceFollowTerminal bool
 	terminalScrollbarSize    scrollbarSize
@@ -1100,6 +1102,10 @@ type State struct {
 	// terminalSchemes is the terminal color scheme of each look, indexed by
 	// appearance: the terminal follows the window between light and dark.
 	terminalSchemes [2]string
+	// customSchemes 保存深色和浅色外观各自可编辑的终端调色板。
+	customSchemes [2]*customSchemeColors
+	// customSchemeEditor 隔离尚未应用的调色草稿。
+	customSchemeEditor *customSchemeEditor
 	// dirSchemes are the user's own schemes from the data folder, loaded before
 	// the saved state restores the ids that select them.
 	dirSchemes     []colorScheme
@@ -1653,13 +1659,12 @@ func (state *State) systemAppearanceChanged() {
 
 func (state *State) setAppearance(appearance appearance) {
 	if state.appearance != appearance {
+		state.interfaceThemes.pickers = [interfaceColorCount]ui.ColorPickerState{}
 		state.schemePreview.shown = ""
 		state.schemePreview.hovered = ""
 		state.schemePreview.sawHover = false
 	}
 	state.appearance = appearance
-	state.pal = appearance.palette()
-	state.theme = state.pal.theme()
 	state.rebuildTerminalLook()
 	state.invalidateRemoteToolsWindows()
 }

@@ -295,7 +295,15 @@ var EnglishMessages = Messages{
 	SettingsLanguageEnglish:                "English",
 	SettingsLanguageChinese:                "简体中文",
 	SettingsLanguageTraditionalChinese:     "繁體中文",
-	SettingsAppearance:                     "Theme",
+	InterfaceThemes: InterfaceThemeLabels{
+		FollowHint: "Turn off “Follow terminal color scheme” to edit interface colors.",
+		ProfileHintFmt: "Editing interface colors for %s mode.",
+		Title: "Interface colors", Restore: "Restore Motty theme",
+		Colors: [3]string{"Accent color", "Navigation bar color", "Background color"},
+		ColorHints: [3]string{"Used for primary action buttons.", "Used for the window navigation bar.", "Used for the workspace background."},
+		Presets: [20]string{"Light", "Night", "Crimson", "Emerald", "Silver", "Sky blue", "Gold", "Orange", "Scarlet", "Pink", "Violet", "Cyan", "Deep blue", "Brown", "Ink", "Jade", "Ruby", "Indigo", "Tea brown", "Snow"},
+	},
+	SettingsAppearance:                     "Light and dark mode",
 	SettingsAppearanceSystem:               "System",
 	SettingsAppearanceDark:                 "Dark",
 	SettingsAppearanceLight:                "Light",
@@ -1945,6 +1953,11 @@ var englishAISettings = AISettingsMessages{
 	MCPResetDone:             "Token reset",
 }
 var englishTools = ToolsMessages{
+	SchemeCustom:            "Custom colors",
+	SchemeFromCurrent:       "Copy current scheme",
+	SchemeBackground:        "Background",
+	SchemeForeground:        "Foreground",
+	SchemeCursor:            "Cursor",
 	SchemeGroup:             "Terminal colors",
 	SchemeDescription:       "The terminal's background, text and the sixteen named colors. The dark and light looks each keep their own, and the terminal switches with the window.",
 	SchemeDefault:           "Default",
