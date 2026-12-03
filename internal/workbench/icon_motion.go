@@ -274,6 +274,33 @@ var (
 		},
 	}
 
+	// iconMotionTransfer 沿纵向分别移动上传和下载箭头，再让它们回到原位。
+	iconMotionTransfer = iconMotion{
+		duration: 900 * time.Millisecond,
+		parts: []iconPartMotion{
+			part(0, iconMotionTrack{axis: iconAxisDown, stops: []iconMotionStop{
+				{at: 0, value: 0, ease: easeSqueeze},
+				{at: 210, value: 2, ease: easeLand},
+				{at: 900, value: 0},
+			}}),
+			part(1, iconMotionTrack{axis: iconAxisDown, stops: []iconMotionStop{
+				{at: 0, value: 0, ease: easeSqueeze},
+				{at: 210, value: 2, ease: easeLand},
+				{at: 900, value: 0},
+			}}),
+			part(2, iconMotionTrack{axis: iconAxisDown, stops: []iconMotionStop{
+				{at: 100, value: 0, ease: easeSqueeze},
+				{at: 310, value: -2, ease: easeLand},
+				{at: 900, value: 0},
+			}}),
+			part(3, iconMotionTrack{axis: iconAxisDown, stops: []iconMotionStop{
+				{at: 100, value: 0, ease: easeSqueeze},
+				{at: 310, value: -2, ease: easeLand},
+				{at: 900, value: 0},
+			}}),
+		},
+	}
+
 	// iconMotionUnlock lifts a lock's shackle clear of the body and drops it back
 	// onto the lock: contour 0 is the body, which stays where it is, and contour 1
 	// the shackle.
@@ -521,6 +548,8 @@ func iconMotionFor(icon uint8) (iconMotion, bool) {
 		return iconMotionCursor, true
 	case iconForward:
 		return iconMotionExchange, true
+	case iconTransfer:
+		return iconMotionTransfer, true
 	case iconFolderOpen:
 		return iconMotionSink, true
 	case iconArchive:
@@ -590,7 +619,7 @@ func playsIconMotion(id gfx.ID) bool {
 		return true
 	}
 	switch id {
-	case hitHosts, hitWorkspaces, hitDashboard, hitSessionLogs, hitKeychain, hitProxies, hitPortForwarding,
+	case hitHosts, hitWorkspaces, hitSFTPPage, hitDashboard, hitSessionLogs, hitKeychain, hitProxies, hitPortForwarding,
 		hitKnownHosts, hitSnippets, hitNotes, hitSettings:
 		return true
 	}
