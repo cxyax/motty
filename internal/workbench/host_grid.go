@@ -510,12 +510,12 @@ func (state *State) paintHostGridHeader(canvas *gfx.Canvas, cell gfx.Rect, group
 		pin = 20 // the star and the gap after it
 		paintIcon(canvas, uint8(iconStar), gfx.Rect{X: textX, Y: content.Y + (content.Height-14)/2, Width: 14, Height: 14}, pal.accent)
 	}
-	countWidth := canvas.TextWidthWeight(group.Count, metrics.FontSizeS, gfx.WeightMedium)
+	countWidth := canvas.TextWidthWeight(group.pageCount, metrics.FontSizeS, gfx.WeightMedium)
 	labelWidth := min(canvas.TextWidthWeight(label, metrics.FontSizeS, gfx.WeightSemibold), max(textWidth-pin-6-countWidth, 0))
 	textX += pin
 	paintHostGridLine(canvas, label, gfx.Rect{X: textX, Y: content.Y, Width: labelWidth, Height: content.Height},
 		23, gfx.TextStyle{Size: metrics.FontSizeS, Weight: gfx.WeightSemibold, Color: pal.text})
-	paintHostGridLine(canvas, group.Count, gfx.Rect{X: textX + labelWidth + 6, Y: content.Y, Width: countWidth, Height: content.Height},
+	paintHostGridLine(canvas, group.pageCount, gfx.Rect{X: textX + labelWidth + 6, Y: content.Y, Width: countWidth, Height: content.Height},
 		21, gfx.TextStyle{Size: metrics.FontSizeS, Weight: gfx.WeightMedium, Color: pal.faint})
 	paintIcon(canvas, uint8(chevron), icon, pal.muted)
 	state.hostGroupRowEvents(canvas, hitHostGroupOpenList.At(groupIndex), groupIndex, cell)

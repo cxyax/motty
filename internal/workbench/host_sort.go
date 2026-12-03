@@ -356,7 +356,7 @@ func (state *State) hostRowReorderKey(event gfx.KeyEvent) (gfx.EventResult, bool
 	}
 	target := -1
 	for index := from + step; index >= 0 && index < len(state.hosts); index += step {
-		if state.hosts[index].Group == host.Group {
+		if state.hosts[index].Group == host.Group && state.matchesHostProtocol(state.hosts[index]) {
 			target = index
 			break
 		}

@@ -42,6 +42,15 @@ const (
 	hostsListTopGap       = float32(8)
 )
 
+const (
+	// hostsProtocolWidth 为八个协议分类保留等宽按钮。
+	hostsProtocolWidth = float32(416)
+	// hostsSearchMinWidth 保留足够空间输入地址或主机关键词。
+	hostsSearchMinWidth = float32(140)
+	// hostsToolbarGap 分隔协议选择、搜索框和工具栏操作。
+	hostsToolbarGap = float32(10)
+)
+
 // hostSideRowKind says what one row of the group tree is: the all-hosts row,
 // a group, or a host under its group.
 type hostSideRowKind uint8
@@ -59,10 +68,19 @@ type hostSideRow struct {
 	Depth      uint8
 }
 
-// hostsToolbarHeight is the room the toolbar row keeps: its top margin, the
-// row itself and the air before the panes below it.
-func hostsToolbarHeight() float32 {
-	return hostsToolbarTop + toolbarHeight + hostsBodyGap
+// hostsSearchRowOffset 在一行放不下协议、搜索框和四个图标操作时，为搜索栏另起一行。
+func hostsSearchRowOffset(width float32) float32 {
+	// 四项操作全部收成图标后，仍保留完整协议分类与可输入的搜索框。
+	if width-2*hostsBodyMargin < hostsProtocolWidth+hostsSearchMinWidth+4*toolbarIconButton+5*hostsToolbarGap {
+		return toolbarHeight + hostsToolbarGap
+	}
+	return 0
+}
+
+// hostsToolbarHeight 预留实际显示的一行或两行工具栏以及主机目录上方的间距。
+func hostsToolbarHeight(width float32) float32 {
+	// 绘制和点击布局共用相同的目录起点。
+	return hostsToolbarTop + hostsSearchRowOffset(width) + toolbarHeight + hostsBodyGap
 }
 
 // hostsLayout places the toolbar, the group tree and the host list inside the
@@ -86,7 +104,7 @@ type hostsLayout struct {
 
 func (state *State) hostsLayout(width, height float32) hostsLayout {
 	layout := hostsLayout{pageWidth: width}
-	top := hostsToolbarHeight()
+	top := hostsToolbarHeight(width)
 	bodyHeight := max(height-top-hostsBodyBottom, 0)
 	inner := max(width-2*hostsBodyMargin, 0)
 	if state.hostSide.open && state.hasHostFilter() && width >= hostsTwoPaneWidth {
@@ -312,7 +330,7 @@ func (state *State) hostSideDeclareRow(i int) {
 			}
 			ui.Icon(c, folder).Size(16, 16).Shrink(0)
 			ui.Text(c, label).FontSize(metrics.FontSizeM).Weight(gfx.WeightSemibold).Color(textColor).Ellipsis().Shrink(1)
-			ui.Text(c, g.Digits).FontSize(metrics.FontSizeS).Weight(gfx.WeightMedium).Color(countColor).Shrink(0)
+			ui.Text(c, g.pageDigits).FontSize(metrics.FontSizeS).Weight(gfx.WeightMedium).Color(countColor).Shrink(0)
 		case hostSideRowHost:
 			host := state.hosts[row.HostIndex]
 			ui.Slot(c).Size(hostsPanelBadge, hostsPanelBadge).Shrink(0)
@@ -362,8 +380,10 @@ func (state *State) rebuildHostSideRows() {
 	rows := state.hostSideRows[:0]
 	rows = append(rows, hostSideRow{Kind: hostSideRowAll})
 	visible := make([]int, 0, len(state.hosts))
-	for index := range state.hosts {
-		visible = append(visible, index)
+	for index, host := range state.hosts {
+		if state.matchesHostProtocol(host) {
+			visible = append(visible, index)
+		}
 	}
 	state.sortHostIndexes(visible)
 	words := strings.Fields(strings.ToLower(state.visibleQuery))
@@ -376,7 +396,7 @@ func (state *State) rebuildHostSideRows() {
 		}
 		visible = kept
 	}
-	treeRows := state.appendHostTreeRows(nil, visible, words, false, false, "", hostGroupExpanded)
+	treeRows := state.appendHostTreeRows(nil, visible, words, false, false, "", hostGroupExpanded, state.hostProtocolFilter == nil)
 	for _, entry := range treeRows {
 		kind := hostSideRowGroup
 		if entry.Kind == hostTreeHost {

@@ -73,7 +73,7 @@ func (state *State) hostGroupChipLabel(group hostGroup) string {
 // own: "School › Tianshui", with that group's count.
 func (state *State) hostChipView(index int) (label, digits string, chosen bool) {
 	group := state.hostGroups[index]
-	label, digits = state.hostGroupChipLabel(group), group.Digits
+	label, digits = state.hostGroupChipLabel(group), group.pageDigits
 	if !state.hostFilterOn {
 		return label, digits, false
 	}
@@ -84,7 +84,7 @@ func (state *State) hostChipView(index int) (label, digits string, chosen bool) 
 		return label, digits, false
 	}
 	if nested := state.hostGroupIndex(state.hostFilter); nested >= 0 {
-		return label + " › " + state.hostGroupChipLabel(state.hostGroups[nested]), state.hostGroups[nested].Digits, true
+		return label + " › " + state.hostGroupChipLabel(state.hostGroups[nested]), state.hostGroups[nested].pageDigits, true
 	}
 	return label, digits, true
 }

@@ -302,6 +302,10 @@ type hostGroup struct {
 	Order    int
 	Count    string // "(3)": how many hosts, after the name
 	Digits   string // how many hosts, alone, for the filter chip
+	// pageDigits 是主机页当前协议下该分组及其子组的主机数量。
+	pageDigits string
+	// pageCount 是主机页列表和网格使用的带括号数量。
+	pageCount string
 }
 
 type hostTreeRowKind uint8
@@ -369,21 +373,44 @@ func (state *State) refreshHostGroups() {
 		group := &state.hostGroups[index]
 		group.Label = hostGroupLeaf(group.Name)
 		group.Depth = uint8(min(strings.Count(group.Name, "/"), 12))
-		count := 0
-		for _, host := range state.hosts {
-			if hostGroupWithin(strings.TrimSpace(host.Group), group.Name) {
-				count++
-			}
-		}
-		state.hostGroups[index].Digits = strconv.Itoa(count)
-		state.hostGroups[index].Count = "(" + state.hostGroups[index].Digits + ")"
 	}
-	state.hostTotalDigits = strconv.Itoa(len(state.hosts))
+	state.refreshHostCatalogCounts()
 	if state.hostFilterOn && state.hostGroupIndex(state.hostFilter) < 0 {
 		state.hostFilterOn = false
 	}
 	state.rebuildHostTreeRows()
 	state.refreshHostSelection()
+}
+
+// refreshHostCatalogCounts 分别更新共享目录的总量和主机协议页各分组的数量。
+func (state *State) refreshHostCatalogCounts() {
+	matchingHosts := 0
+	for _, host := range state.hosts {
+		if state.matchesHostProtocol(host) {
+			matchingHosts++
+		}
+	}
+	state.hostTotalDigits = strconv.Itoa(matchingHosts)
+	// 同一次遍历统计子树中全部主机和当前协议主机，其他设备选择器继续使用全部数量。
+	for i := range state.hostGroups {
+		group := &state.hostGroups[i]
+		total, matched := 0, 0
+		for _, host := range state.hosts {
+			if hostGroupWithin(strings.TrimSpace(host.Group), group.Name) {
+				total++
+				if state.matchesHostProtocol(host) {
+					matched++
+				}
+			}
+		}
+		group.Digits = strconv.Itoa(total)
+		group.Count = "(" + group.Digits + ")"
+		group.pageDigits, group.pageCount = group.Digits, group.Count
+		if matched != total {
+			group.pageDigits = strconv.Itoa(matched)
+			group.pageCount = "(" + group.pageDigits + ")"
+		}
+	}
 }
 
 func hostGroupLeaf(path string) string {
@@ -484,6 +511,33 @@ func (state *State) setHostFilter(on bool, group string) {
 	state.rebuildHostTreeRows()
 }
 
+// setHostProtocolFilter 切换主机页的连接协议并按现有关键词和分组刷新可见范围。
+func (state *State) setHostProtocolFilter(kind *hostConnectionType) {
+	current := state.hostProtocolFilter
+	if current == kind || current != nil && kind != nil && *current == *kind {
+		return
+	}
+	// 协议变化后结束拖动及批量选择，避免旧目标参与后续操作。
+	state.endHostSort()
+	state.hostProtocolFilter = kind
+	state.hostSelections = state.hostSelections[:0]
+	state.hostActionIDs = state.hostActionIDs[:0]
+	state.hostsScroll, state.hostRevealID = 0, 0
+	state.visible = nil
+	state.refreshHostCatalogCounts()
+	state.syncVisible()
+	if !state.hostIsVisible(state.selectedHostID) {
+		state.selectedHostID = 0
+	}
+}
+
+// matchesHostProtocol 判断主机所用的实际连接方式是否属于主机页当前分类。
+func (state *State) matchesHostProtocol(host Host) bool {
+	kind := state.hostProtocolFilter
+	// Mosh 与 ET 共用 SSH 握手，需要按保存的终端传输方式进一步区分。
+	return kind == nil || host.Protocol == kind.protocol() && (!host.isSSH() || host.Terminal == kind.terminal())
+}
+
 // revealHostFilterGroup opens the groups above the chosen one, so the tree
 // shows the row that is selected after a filter was set from the chips or from
 // another view.
@@ -510,7 +564,7 @@ func (state *State) inHostFilter(host Host) bool {
 
 func (state *State) rebuildHostTreeRows() {
 	words := strings.Fields(strings.ToLower(state.visibleQuery))
-	state.hostTreeRows = state.appendHostTreeRows(state.hostTreeRows[:0], state.visible, words, state.hostsFlat(), state.hostFilterOn, state.hostFilter, hostGroupExpanded)
+	state.hostTreeRows = state.appendHostTreeRows(state.hostTreeRows[:0], state.visible, words, state.hostsFlat(), state.hostFilterOn, state.hostFilter, hostGroupExpanded, state.hostProtocolFilter == nil)
 	state.rebuildHostSideRows()
 	state.hostsPanel.stale = true
 }
@@ -524,8 +578,9 @@ func (state *State) rebuildHostTreeRows() {
 // filterOn narrows the tree to the group named filter, whose own header is then
 // not listed; flat leaves the group headers out altogether. open says whether a
 // group shows what is inside it: the hosts page lists the groups it has open,
-// a dialog keeps its own.
-func (state *State) appendHostTreeRows(rows []hostTreeRow, visible []int, words []string, flat, filterOn bool, filter string, open func(hostGroup) bool) []hostTreeRow {
+// a dialog keeps its own. keepEmpty preserves deliberately created folders
+// when browsing the catalog without a protocol filter.
+func (state *State) appendHostTreeRows(rows []hostTreeRow, visible []int, words []string, flat, filterOn bool, filter string, open func(hostGroup) bool, keepEmpty bool) []hostTreeRow {
 	filtering := len(words) != 0
 	filterDepth := 0
 	if filterOn {
@@ -544,6 +599,9 @@ func (state *State) appendHostTreeRows(rows []hostTreeRow, visible []int, words 
 			if hostGroupWithin(strings.TrimSpace(state.hosts[hostIndex].Group), group.Name) {
 				matched++
 			}
+		}
+		if matched == 0 && !keepEmpty {
+			return
 		}
 		explicit := group.Explicit && (!filtering || matchesSearchWords(strings.ToLower(group.Name), words))
 		if !explicit {

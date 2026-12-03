@@ -19,6 +19,44 @@ import (
 	"motty/internal/workbench/icons"
 )
 
+// TestHostProtocolFilterScopesTransportAndSelection 验证 SSH 派生协议的分类、组合搜索及批量选择。
+func TestHostProtocolFilterScopesTransportAndSelection(t *testing.T) {
+	state := newTestState(t, testOptions(t))
+	state.hosts = []Host{
+		{ID: 1, Label: "node-ssh", Group: "Servers"},
+		{ID: 2, Label: "node-mosh", Group: "Servers", Protocol: protocolSSH, Terminal: terminalMosh},
+		{ID: 3, Label: "node-et", Group: "Servers", Protocol: protocolSSH, Terminal: terminalET},
+		{ID: 4, Label: "desktop", Group: "Desktops", Protocol: protocolRDP},
+	}
+	state.visible = nil
+	state.refreshHostGroups()
+	state.syncVisible()
+	state.setHostFilter(true, "Servers")
+	typeSearch(state, "node")
+	// 已勾选的其他协议主机不应参与新分类内的全选操作。
+	state.toggleHostSelection(3)
+	for index, kind := range []hostConnectionType{connectionSSH, connectionMosh, connectionET} {
+		state.setHostProtocolFilter(&kind)
+		want := uint32(index + 1)
+		if len(state.visible) != 1 || state.hosts[state.visible[0]].ID != want || len(state.hostSelections) != 0 {
+			t.Fatalf("type %d: visible=%v selected=%v", kind, state.visible, state.hostSelections)
+		}
+		state.toggleHostScope("", false)
+		if !reflect.DeepEqual(state.hostSelections, []uint32{want}) {
+			t.Fatalf("type %d: selected=%v, want %d", kind, state.hostSelections, want)
+		}
+		group := state.hostGroups[state.hostGroupIndex("Servers")]
+		if group.pageDigits != "1" || group.Digits != "3" {
+			t.Fatalf("group counts for type %d: page=%s catalog=%s", kind, group.pageDigits, group.Digits)
+		}
+	}
+	// 清空协议后仍沿用搜索词与分组筛选。
+	state.setHostProtocolFilter(nil)
+	if len(state.visible) != 3 || !state.hostFilterOn || state.hostFilter != "Servers" {
+		t.Fatalf("restored visible=%v group=%s", state.visible, state.hostFilter)
+	}
+}
+
 func TestHostCatalogTreeFilterSelectionAndBatchMoveCompose(t *testing.T) {
 	state := newTestState(t, testOptions(t))
 	servers := state.hostGroupIndex("Servers")

@@ -76,6 +76,9 @@ func (state *State) locateSessionLogHost(id string) {
 		return
 	}
 	if host, ok := state.sessionLogHost(record); ok {
+		if !state.matchesHostProtocol(host) {
+			state.setHostProtocolFilter(nil)
+		}
 		state.selectedHostID = host.ID
 		state.hostSelections = nil
 		state.search = text.Editor{}

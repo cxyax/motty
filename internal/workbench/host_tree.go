@@ -438,8 +438,12 @@ func (state *State) declareHostsWorkspace(c ui.C) {
 		switch {
 		case len(state.hosts) == 0:
 			state.declareEmptyPageRegion(c, layout.list, m.HostsEmpty, m.HostsEmptySub, m.NewHost, state.pal.muted, hitAddHostEmpty, iconHosts, true)
-		case len(state.visible) == 0:
-			state.declareEmptyPageRegion(c, layout.list, m.NoMatches, m.NoMatchesSub, "", state.pal.muted, gfx.ID{}, 0, false)
+		case len(state.visible) == 0 || state.hostProtocolFilter != nil:
+			hint := ""
+			if state.typedQuery() != "" {
+				hint = m.NoMatchesSub
+			}
+			state.declareEmptyPageRegion(c, layout.list, m.NoMatches, hint, "", state.pal.muted, gfx.ID{}, 0, false)
 		}
 		// The toolbar is declared after the rows so Tab walks them first, as it did
 		// when the window painted the toolbar by hand after the page.

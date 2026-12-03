@@ -646,6 +646,8 @@ type State struct {
 	hostTotalDigits        string
 	groupMenu              groupMenuAnchor // where the Move group picker opens
 	moveGroups             *hostMoveGroupMenu
+	// hostProtocolFilter 记录主机页选中的连接类型，空值展示所有协议。
+	hostProtocolFilter *hostConnectionType
 	// hostGroupCopy makes the group picker's choice a destination for copies
 	// rather than for moves; hostClipboard is what Paste duplicates.
 	hostGroupCopy     bool
@@ -2844,7 +2846,7 @@ func (state *State) syncVisible() {
 		state.visible = make([]int, 0, len(state.hosts))
 	}
 	for index, host := range state.hosts {
-		if len(words) == 0 || matchesHost(host, words) {
+		if state.matchesHostProtocol(host) && (len(words) == 0 || matchesHost(host, words)) {
 			state.visible = append(state.visible, index)
 		}
 	}

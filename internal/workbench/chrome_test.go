@@ -253,6 +253,13 @@ func TestTheHostsToolbarCondensesIntoIcons(t *testing.T) {
 		label string
 	}{{hitConnect, m.Connect}, {hitImportMenu, m.ImportMenu}, {hitAddHost, m.NewHost}}
 	wide, _ := paintAt(state, gfx.Size{Width: 1400, Height: 900})
+	search := panelHit(t, wide, hitSearch).Bounds
+	for i := 0; i <= len(hostCatalogProtocols); i++ {
+		segment := panelHit(t, wide, hostProtocolSegments.At(i))
+		if segment.Bounds.X+segment.Bounds.Width > search.X || segment.Checked != (i == 0) {
+			t.Fatalf("protocol segment %d should appear left of search with All selected: %+v", i, segment)
+		}
+	}
 	for _, button := range buttons {
 		if hit := panelHit(t, wide, button.id); hit.Hint != "" || hit.Bounds.Width <= toolbarIconButton {
 			t.Errorf("%q is already condensed in a wide section: %+v", button.label, hit)
@@ -275,8 +282,12 @@ func TestTheHostsToolbarCondensesIntoIcons(t *testing.T) {
 			t.Errorf("condensed %q reaches out of the section: %+v", button.label, hit.Bounds)
 		}
 	}
-	if _, ok := hitByID(canvas, hitSearch); !ok {
-		t.Error("the condensed toolbar dropped the search box")
+	search = panelHit(t, canvas, hitSearch).Bounds
+	for i := 0; i <= len(hostCatalogProtocols); i++ {
+		segment := panelHit(t, canvas, hostProtocolSegments.At(i)).Bounds
+		if segment.Y+segment.Height > search.Y || segment.X+segment.Width > section.X+section.Width {
+			t.Fatalf("compact protocol segment %d should fit above search: %+v", i, segment)
+		}
 	}
 }
 

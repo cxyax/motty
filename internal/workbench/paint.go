@@ -1701,7 +1701,7 @@ func (state *State) paintHostsWorkspace(canvas *gfx.Canvas, bounds gfx.Rect) {
 		state.hostsContent = 0
 		if len(state.hosts) == 0 {
 			state.paintEmptyHosts(canvas)
-		} else if len(state.visible) == 0 {
+		} else if len(state.visible) == 0 || state.hostProtocolFilter != nil {
 			state.paintNoMatches(canvas)
 		}
 	}
@@ -1739,9 +1739,9 @@ func (state *State) hostsHeaderPlan(canvas *gfx.Canvas, layout hostsLayout) host
 	// rather than the other way round: a label that is wider than expected (a
 	// heavier or wider font) must not slide a button under its neighbour.
 	const (
-		toolbarMargin      = float32(18)  // the toolbar row's own margin inside the section card
-		buttonGap          = float32(10)  // the air between the search box and the buttons
-		searchLeast        = float32(140) // the narrowest the search box stays a search box at
+		toolbarMargin      = hostsBodyMargin
+		buttonGap          = hostsToolbarGap
+		searchLeast        = hostsSearchMinWidth
 		rowPad             = float32(18)
 		actionGap          = float32(4)
 		groupControlsWidth = float32(56)
@@ -1755,6 +1755,9 @@ func (state *State) hostsHeaderPlan(canvas *gfx.Canvas, layout hostsLayout) host
 		buttonGap + toolbarButtonWidth(canvas, m.LocalTerminal, true) +
 		buttonGap + toolbarButtonWidth(canvas, m.ImportMenu, true) +
 		buttonGap + toolbarButtonWidth(canvas, m.NewHost, true)
+	if hostsSearchRowOffset(layout.pageWidth) == 0 {
+		labeled += hostsProtocolWidth + buttonGap
+	}
 	plan.condensed = labeled > layout.pageWidth-2*toolbarMargin
 	plan.connectWidth, plan.connectIcon = toolbarButtonLayout(canvas, m.Connect, 0, iconPlug, plan.condensed)
 	plan.localWidth, plan.localIcon = toolbarButtonLayout(canvas, m.LocalTerminal, iconTerminal, iconTerminal, plan.condensed)
@@ -1838,11 +1841,23 @@ func (state *State) declareHostsToolbar(c ui.C, width float32, plan hostsHeaderP
 	m := state.messages
 	b := &state.chrome.headerBoxes
 	const (
-		buttonGap   = float32(10)
-		searchLeast = float32(140)
+		buttonGap   = hostsToolbarGap
+		searchLeast = hostsSearchMinWidth
 	)
 	searchWidth := min(max(width*0.41, 330), 485)
-	ui.Row(c).Absolute().Left(hostsBodyMargin).Right(hostsBodyMargin).Top(hostsToolbarTop).Height(toolbarHeight).Items(ui.Center).Children(func() {
+	searchOffset := hostsSearchRowOffset(width)
+	options, active := state.hostProtocolOptions()
+	trackWidth := min(hostsProtocolWidth, max(0, width-2*hostsBodyMargin))
+	protocols := func() ui.Box {
+		return state.declareCatalogSegments(c, trackWidth, options[:], active, hostProtocolIndicator, state.chooseHostProtocolSegment)
+	}
+	if searchOffset > 0 {
+		ui.Row(c).Absolute().Left(hostsBodyMargin).Right(hostsBodyMargin).Top(hostsToolbarTop).Height(toolbarHeight).Items(ui.Center).Children(func() { protocols() })
+	}
+	ui.Row(c).Absolute().Left(hostsBodyMargin).Right(hostsBodyMargin).Top(hostsToolbarTop + searchOffset).Height(toolbarHeight).Items(ui.Center).Children(func() {
+		if searchOffset == 0 {
+			protocols().MarginSides(0, buttonGap, 0, 0)
+		}
 		b.search = ui.Slot(c).Basis(searchWidth).Shrink(1).MinWidth(searchLeast).Height(toolbarHeight).MarginSides(0, buttonGap, 0, 0)
 		b.search.Children(func() {
 			if !state.chrome.searchBound {
@@ -2604,7 +2619,7 @@ func (state *State) declareHostGroupTreeRow(c ui.C, d *hostRowDrawer, width floa
 		}
 		ui.Icon(c, folder).Size(16, 16).Shrink(0)
 		ui.Text(c, label).FontSize(metrics.FontSizeM).Weight(gfx.WeightSemibold).Color(textColor).LineHeight(23).Ellipsis().Shrink(1)
-		ui.Text(c, group.Count).FontSize(metrics.FontSizeS).Weight(gfx.WeightMedium).Color(countColor).LineHeight(21)
+		ui.Text(c, group.pageCount).FontSize(metrics.FontSizeS).Weight(gfx.WeightMedium).Color(countColor).LineHeight(21)
 	})
 }
 

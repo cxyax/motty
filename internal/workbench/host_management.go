@@ -71,6 +71,10 @@ func (state *State) clickHostManagement(id gfx.ID) bool {
 	if state.activeSection != sectionHosts || state.modal != modalNone {
 		return false
 	}
+	if index, ok := id.In(hostProtocolSegments); ok {
+		state.chooseHostProtocolSegment(index)
+		return true
+	}
 	if state.clickHostScopeSelection(id) {
 		return true
 	}
@@ -1140,7 +1144,7 @@ func (state *State) hostDataChanged() {
 	state.refreshHostGroups()
 	state.pruneHostSelections()
 	selected, ok := state.hostByID(state.selectedHostID)
-	if !ok {
+	if !ok || !state.matchesHostProtocol(selected) {
 		state.selectedHostID = 0
 	} else if !state.inHostFilter(selected) {
 		// The host just made or moved is not in the group on show: show them all
@@ -1161,7 +1165,7 @@ func (state *State) clearHostSelections() {
 func (state *State) pruneHostSelections() {
 	kept := state.hostSelections[:0]
 	for _, id := range state.hostSelections {
-		if host, ok := state.hostByID(id); ok && state.inHostFilter(host) {
+		if host, ok := state.hostByID(id); ok && state.inHostFilter(host) && state.matchesHostProtocol(host) {
 			kept = append(kept, id)
 		}
 	}
@@ -1235,6 +1239,9 @@ func (state *State) hostManagementKey(event gfx.KeyEvent) (gfx.EventResult, bool
 	}
 	if state.activeSection != sectionHosts || state.modal != modalNone || event.Repeat {
 		return gfx.EventResult{}, false
+	}
+	if result, ok := state.hostProtocolSegmentKey(event); ok {
+		return result, true
 	}
 	if event.Target == hitHostSideWidth {
 		if result := state.hostSide.split.Key(event); result.Handled {
