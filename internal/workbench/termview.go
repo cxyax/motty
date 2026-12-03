@@ -1,9 +1,11 @@
 package workbench
 
 import (
+	"bytes"
 	"math"
 	"unicode/utf8"
 
+	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
 	"motty/internal/highlight"
 	"motty/internal/term"
@@ -37,6 +39,8 @@ func (span cellSpan) holds(column int) bool { return column >= span.from && colu
 // an unchanged line costs nothing to paint again, and a line that only moved
 // (the screen scrolled) is found again by its ID.
 type rowEntry struct {
+	// inputColumn 是本行命令起点加一，零值表示普通输出行。
+	inputColumn    int
 	id             uint64
 	version        uint32
 	logicalVersion uint64
@@ -56,6 +60,12 @@ type rowEntry struct {
 
 // rowCache holds the prepared lines of one terminal.
 type rowCache struct {
+	// fileListings 仅在普通终端的文件列表着色开启时，为未带颜色的长列表补色。
+	fileListings bool
+	// input 跟踪 shell 实际报告的可编辑区，避免对普通输出猜测命令起点。
+	input shellInputAnchor
+	// shellRuns 在当前命令变更时复用语法解析结果缓冲区。
+	shellRuns  []components.MarkdownCodeRun
 	entries    map[uint64]*rowEntry
 	free       []*rowEntry
 	generation uint32
@@ -83,6 +93,14 @@ type rowCache struct {
 	logicalSerial  uint64
 }
 
+// shellInputAnchor 将输入起点关联到终端行身份，滚屏后仍能定位同一条命令。
+type shellInputAnchor struct {
+	// rowID 为包含提示符结束标记的行身份，零值表示没有输入区。
+	rowID uint64
+	// column 是命令文字的首个终端单元格。
+	column int
+}
+
 type logicalRowKey struct {
 	id      uint64
 	version uint32
@@ -92,6 +110,8 @@ type logicalRowKey struct {
 }
 
 type logicalHighlight struct {
+	// input 是当前跨行命令的起点，提示符状态变化时必须重算颜色。
+	input     shellInputAnchor
 	rows      []logicalRowKey
 	positions map[uint64]int
 	cells     []highlight.Color
@@ -139,7 +159,7 @@ func (cache *rowCache) row(line term.Row, cols, cursor int, covered cellSpan, pa
 // logical, which holds line, are matched as one text so a match may cross a
 // wrap.
 func (cache *rowCache) rowWithLogical(line term.Row, cols, cursor int, covered cellSpan, pal *palette, inactive bool, logical []term.Row) *rowEntry {
-	epoch := uint32(pal.epoch) << 3
+	epoch := uint32(pal.epoch) << 4
 	if pal.dark {
 		epoch |= 1
 	}
@@ -148,6 +168,9 @@ func (cache *rowCache) rowWithLogical(line term.Row, cols, cursor int, covered c
 	}
 	if pal.hideApplicationBackground {
 		epoch |= 4
+	}
+	if cache.fileListings {
+		epoch |= 8
 	}
 	entry := cache.entries[line.ID]
 	if entry == nil {
@@ -170,8 +193,13 @@ func (cache *rowCache) rowWithLogical(line term.Row, cols, cursor int, covered c
 		group = cache.logicalLine(logical, cols, epoch, pal.highlight)
 		logicalID, logicalVersion = logical[0].ID, group.serial
 	}
-	if entry.version != line.Version || entry.logicalID != logicalID || entry.logicalVersion != logicalVersion || entry.cursor != cursor || entry.covered != covered || entry.epoch != epoch || entry.ligaturesOff != cache.ligaturesOff {
+	inputColumn := 0
+	if cache.input.rowID != 0 && cache.input.rowID == line.ID {
+		inputColumn = cache.input.column + 1
+	}
+	if entry.inputColumn != inputColumn || entry.version != line.Version || entry.logicalID != logicalID || entry.logicalVersion != logicalVersion || entry.cursor != cursor || entry.covered != covered || entry.epoch != epoch || entry.ligaturesOff != cache.ligaturesOff {
 		cache.build(entry, line, cols, cursor, covered, pal, inactive, group)
+		entry.inputColumn = inputColumn
 		entry.version, entry.logicalID, entry.logicalVersion, entry.cursor, entry.covered, entry.epoch, entry.ligaturesOff, entry.cols = line.Version, logicalID, logicalVersion, cursor, covered, epoch, cache.ligaturesOff, cols
 	} else if entry.cols != cols {
 		rebuild := entry.usedCols > min(entry.cols, cols) || pal.highlight.PaddingSensitive()
@@ -229,6 +257,12 @@ func resolveCell(cell term.Cell, pal *palette, inactive bool) cellStyle {
 		inkSource := pal.termColor(cell.BG, pal.terminal) // the background becomes the ink
 		style.bg, style.hasBG = pal.termColor(cell.FG, pal.termFG), true
 		style.fg = inkSource
+	} else if fg == 0 && style.hasBG {
+		// Pi 等程序只给消息块指定底色，默认文字要按这块实际绘制的底色取色。
+		style.fg = pal.defaultInkOn(style.bg)
+	} else if !pal.dark && fg != 0 && (!style.hasBG || style.bg == pal.terminal) {
+		// 终端底色随主题变浅时，按实际底色重新判断程序指定的白字是否可读。
+		style.fg = pal.readableLightInk(style.fg)
 	}
 	if cell.Attr&term.Dim != 0 {
 		style.fg.Alpha *= 0.6
@@ -243,6 +277,38 @@ func resolveCell(cell term.Cell, pal *palette, inactive bool) cellStyle {
 	style.underline = cell.Attr&term.Underline != 0
 	style.strike = cell.Attr&term.Strike != 0
 	return style
+}
+
+// terminalTextMinContrast 是终端正文与底色之间的最低目标对比度。
+const terminalTextMinContrast = 4.5
+
+// defaultInkOn 为只指定底色的终端单元格选择默认文字颜色。
+func (pal *palette) defaultInkOn(background gfx.Color) gfx.Color {
+	// 优先使用会话正文色，让已有足够对比度的消息块延续当前配色。
+	if background == pal.terminal || inkContrast(pal.termFG, background) >= terminalTextMinContrast {
+		return pal.termFG
+	}
+	// 深底使用白字；当白字也达不到阈值时，黑字与该底色的对比度更高。
+	white := gfx.RGB(255, 255, 255)
+	if inkContrast(white, background) >= terminalTextMinContrast {
+		return white
+	}
+	return gfx.RGB(0, 0, 0)
+}
+
+// readableLightInk 为浅色终端底色上的白色或近白色文字选取可读的前景色。
+func (pal *palette) readableLightInk(ink gfx.Color) gfx.Color {
+	// 只处理接近白色的中性色，保留程序用来区分关键字和字符串的彩色高亮。
+	low := min(ink.Red, ink.Green, ink.Blue)
+	if low < 0.8 || max(ink.Red, ink.Green, ink.Blue)-low > 0.1 || ink == pal.termFG {
+		return ink
+	}
+	// 仅在对比度不足且主题正文色更清晰时替换，历史内容重绘时也使用同一规则。
+	contrast := inkContrast(ink, pal.terminal)
+	if contrast < terminalTextMinContrast && inkContrast(pal.termFG, pal.terminal) > contrast {
+		return pal.termFG
+	}
+	return ink
 }
 
 // termColor resolves a terminal color; fallback stands in for the default.
@@ -334,7 +400,7 @@ func (cache *rowCache) build(entry *rowEntry, line term.Row, cols, cursor int, c
 			key, style, styled = k, resolveCell(cell, pal, inactive), true
 		}
 		ink := style
-		if cellSlots != nil && cellSlots[x] != highlight.None && cell.FG.Kind() == term.DefaultColor && cell.Attr&term.Inverse == 0 {
+		if cellSlots != nil && cellSlots[x] != highlight.None && cell.Attr&(term.Inverse|term.Hidden) == 0 && (cell.FG.Kind() == term.DefaultColor || pal.termColor(cell.FG, pal.termFG) == pal.termFG) {
 			ink.fg = pal.highlightColor(cellSlots[x], inactive)
 		}
 		if x == cursor {
@@ -477,13 +543,20 @@ func (pal *palette) highlightColor(ink highlight.Color, inactive bool) gfx.Color
 // each cell, or nil when no rule matched, which is nearly every line of a quiet
 // terminal and costs the caller nothing.
 func (cache *rowCache) markCells(line term.Row, count int, rules *highlight.Set) []highlight.Color {
-	if rules.Empty() {
+	input := cache.input.rowID != 0 && cache.input.rowID == line.ID
+	if rules.Empty() && !input && !cache.fileListings {
 		return nil
 	}
+	offset := -1
 	text, owner := cache.hlText[:0], cache.hlCell[:0]
 	markIndex := 0
+	nativeListingColor := false
 	for x := 0; x < count; x++ {
+		if input && x == cache.input.column {
+			offset = len(text)
+		}
 		cell := line.Cells[x]
+		nativeListingColor = nativeListingColor || cell.FG.Kind() != term.DefaultColor
 		if cell.Attr&term.WideTail != 0 {
 			continue
 		}
@@ -512,7 +585,7 @@ func (cache *rowCache) markCells(line term.Row, count int, rules *highlight.Set)
 	}
 	cache.hlText, cache.hlCell = text, owner
 	marks := markBuffer(&cache.hlMarks, len(text))
-	if !rules.Mark(text, marks) {
+	if !cache.markTerminalText(text, marks, offset, rules, nativeListingColor) {
 		return nil
 	}
 	cells := markBuffer(&cache.hlCells, count)
@@ -522,6 +595,35 @@ func (cache *rowCache) markCells(line term.Row, count int, rules *highlight.Set)
 		}
 	}
 	return cells
+}
+
+// markTerminalText 优先匹配用户规则，再为无色的文件清单或当前正在输入的命令补色。
+func (cache *rowCache) markTerminalText(line []byte, marks []highlight.Color, offset int, rules *highlight.Set, nativeListingColor bool) bool {
+	matched := rules.Mark(line, marks)
+	if offset < 0 {
+		// ls 已设置前景色时沿用其文件类型配色，包括用户自定义的 LSCOLORS。
+		return cache.fileListings && !nativeListingColor && highlight.MarkFileListing(line, marks) || matched
+	}
+	if offset >= len(line) {
+		return matched
+	}
+	// 解析屏幕上已回显的文字，程序指定的颜色仍在单元格绘制阶段优先。
+	input := bytes.TrimRight(line[offset:], " ")
+	cache.shellRuns = highlightCode("shell", string(input), cache.shellRuns[:0])
+	colors := [components.MarkdownCodeClasses]highlight.Color{
+		components.CodeComment: highlight.Blue, components.CodeString: highlight.Green, components.CodeNumber: highlight.Cyan,
+		components.CodeKeyword: highlight.Magenta, components.CodeFunction: highlight.Green,
+		components.CodeVariable: highlight.Yellow, components.CodeFlag: highlight.Cyan,
+	}
+	for _, run := range cache.shellRuns {
+		color := colors[run.Class]
+		for i := offset + run.Start; i < offset+run.End; i++ {
+			if marks[i] == highlight.None {
+				marks[i] = color
+			}
+		}
+	}
+	return matched || len(cache.shellRuns) > 0
 }
 
 func (cache *rowCache) logicalLine(logical []term.Row, cols int, epoch uint32, rules *highlight.Set) *logicalHighlight {
@@ -543,7 +645,16 @@ func (cache *rowCache) logicalLine(logical []term.Row, cols int, epoch uint32, r
 		return group
 	}
 	group.used = cache.generation
-	changed := group.serial == 0 || group.cols != cols || group.epoch != epoch || group.rules != rules || len(group.rows) != len(logical)
+	input := shellInputAnchor{}
+	if cache.input.rowID != 0 {
+		for _, row := range logical {
+			if row.ID == cache.input.rowID {
+				input = cache.input
+				break
+			}
+		}
+	}
+	changed := group.input != input || group.serial == 0 || group.cols != cols || group.epoch != epoch || group.rules != rules || len(group.rows) != len(logical)
 	if !changed {
 		for index, row := range logical {
 			key := logicalRowKey{id: row.ID, version: row.Version, used: row.Used, length: len(row.Cells), wrapped: row.Wrapped}
@@ -556,6 +667,7 @@ func (cache *rowCache) logicalLine(logical []term.Row, cols int, epoch uint32, r
 	if !changed {
 		return group
 	}
+	group.input = input
 	cache.logicalSerial++
 	group.serial, group.cols, group.epoch, group.rules = cache.logicalSerial, cols, epoch, rules
 	group.rows = group.rows[:0]
@@ -574,12 +686,14 @@ func (cache *rowCache) logicalLine(logical []term.Row, cols int, epoch uint32, r
 
 func (cache *rowCache) markLogicalCells(group *logicalHighlight, logical []term.Row, cols int, rules *highlight.Set) {
 	group.cells = group.cells[:0]
-	if rules.Empty() {
+	offset := -1
+	if rules.Empty() && group.input.rowID == 0 && !cache.fileListings {
 		return
 	}
 	text := cache.hlLogicalText[:0]
 	ownerRow := cache.hlOwnerRow[:0]
 	ownerCol := cache.hlOwnerCol[:0]
+	nativeListingColor := false
 
 	for rowIndex, row := range logical {
 		rowCells := row.Cells
@@ -596,7 +710,11 @@ func (cache *rowCache) markLogicalCells(group *logicalHighlight, logical []term.
 		}
 		markIndex := 0
 		for x := 0; x < rowCount; x++ {
+			if row.ID == group.input.rowID && group.input.rowID != 0 && x == group.input.column {
+				offset = len(text)
+			}
 			cell := rowCells[x]
+			nativeListingColor = nativeListingColor || cell.FG.Kind() != term.DefaultColor
 			if cell.Attr&term.WideTail != 0 {
 				continue
 			}
@@ -632,7 +750,7 @@ func (cache *rowCache) markLogicalCells(group *logicalHighlight, logical []term.
 	cache.hlOwnerCol = ownerCol
 
 	marks := markBuffer(&cache.hlLogicalMarks, len(text))
-	if !rules.Mark(text, marks) {
+	if !cache.markTerminalText(text, marks, offset, rules, nativeListingColor) {
 		return
 	}
 

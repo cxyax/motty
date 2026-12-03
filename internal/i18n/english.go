@@ -1964,9 +1964,12 @@ var englishTools = ToolsMessages{
 	SchemeMine:              "Yours",
 	SchemeResultsFmt:        "%d matches",
 
+	HighlightSample:              "Try rule",
+	HighlightExamples:            [7]string{"Use an example", "Linux permissions and users", "File paths", "Shell keywords", "Quoted text", "Environment variables and flags", "Numbers and sizes"},
 	HighlightGroup:               "Keyword highlighting",
 	HighlightEnabled:             "Color terminal text",
 	HighlightEnabledDescription:  "Text a program already colors is left alone.",
+	HighlightFileListings:        "Color plain ls long listings",
 	HighlightRules:               "Highlight rules",
 	HighlightAdd:                 "Add rule",
 	HighlightImport:              "Import rules",

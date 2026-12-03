@@ -245,6 +245,7 @@ func (state *State) eachSettingsEntry(add func(settingsEntry)) {
 	group(settingsTerminal, tools.SchemeGroup, tools.SchemeGroup, tools.SchemeDescription)
 	group(settingsTerminal, tools.HighlightGroup, tools.HighlightGroup, "")
 	row(settingsTerminal, tools.HighlightEnabled, tools.HighlightEnabledDescription)
+	row(settingsTerminal, tools.HighlightFileListings, "")
 	row(settingsTerminal, tools.HighlightRules, "")
 	row(settingsTerminal, m2.Row, m2.RowDescription)
 	row(settingsTerminal, tools.BgRow, tools.BgRowNone)

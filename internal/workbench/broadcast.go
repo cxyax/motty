@@ -388,6 +388,9 @@ func (state *State) clickTerminalTools(id gfx.ID) bool {
 		if state.setHighlighting(state.highlighting.off) {
 			state.save()
 		}
+	case id == hitHighlightFileListings:
+		state.highlighting.fileListingsOff = !state.highlighting.fileListingsOff
+		state.save()
 	case id == hitSettingsCursorToggle:
 		state.terminalCursorSteady = !state.terminalCursorSteady
 		state.save()

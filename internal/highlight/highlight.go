@@ -1,8 +1,3 @@
-// Package highlight finds the words in a line of terminal text that deserve a
-// color: errors, warnings, addresses, and whatever the user asked for. It knows
-// nothing of cells or palettes; it marks bytes of a line with a Color, which the
-// terminal resolves through its scheme when the color is a named one, or draws
-// as the explicit value the rule holds.
 package highlight
 
 import (

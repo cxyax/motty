@@ -26,6 +26,12 @@ type ToolsMessages struct {
 	SchemeMine        string
 	SchemeResultsFmt  string
 
+	// HighlightSample 标记用于试验规则的文本。
+	HighlightSample string
+	// HighlightExamples 列出可复制到自定义规则中的示例类别。
+	HighlightExamples [7]string
+	// HighlightFileListings 是终端纯文本目录清单着色选项的名称。
+	HighlightFileListings string
 	// Keyword highlighting.
 	HighlightGroup               string
 	HighlightEnabled             string

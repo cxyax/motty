@@ -1964,9 +1964,12 @@ var chineseTools = ToolsMessages{
 	SchemeMine:              "我的方案",
 	SchemeResultsFmt:        "%d 个结果",
 
+	HighlightSample:              "试用规则",
+	HighlightExamples:            [7]string{"从示例填写", "Linux 权限和用户", "文件路径", "Shell 关键字", "引号内的文本", "环境变量和参数", "数字和容量"},
 	HighlightGroup:               "关键字高亮",
 	HighlightEnabled:             "为终端文字着色",
 	HighlightEnabledDescription:  "程序自己已经上色的文字保持不变。",
+	HighlightFileListings:        "为无色的 ls 长列表着色",
 	HighlightRules:               "高亮规则",
 	HighlightAdd:                 "添加规则",
 	HighlightImport:              "导入规则",

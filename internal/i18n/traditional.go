@@ -1964,9 +1964,12 @@ var traditionalTools = ToolsMessages{
 	SchemeMine:              "我的方案",
 	SchemeResultsFmt:        "%d 個結果",
 
+	HighlightSample:              "試用規則",
+	HighlightExamples:            [7]string{"從範例填入", "Linux 權限和使用者", "檔案路徑", "Shell 關鍵字", "引號內的文字", "環境變數和參數", "數字和容量"},
 	HighlightGroup:               "關鍵字醒目提示",
 	HighlightEnabled:             "為終端機文字著色",
 	HighlightEnabledDescription:  "程式自己已經上色的文字保持不變。",
+	HighlightFileListings:        "為無色的 ls 長列表著色",
 	HighlightRules:               "醒目提示規則",
 	HighlightAdd:                 "新增規則",
 	HighlightImport:              "匯入規則",

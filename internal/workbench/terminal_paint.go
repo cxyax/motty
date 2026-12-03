@@ -532,7 +532,17 @@ func (state *State) paintGridBody(canvas *gfx.Canvas, session *Session, geometry
 	}
 	canvas.Clip(geometry.area)
 	t.cache.ligaturesOff = state.terminalLigaturesOff
+	t.cache.fileListings = !sensitive && !t.presentedAltScreen() && !state.highlighting.off && !state.highlighting.fileListingsOff
 	t.cache.begin()
+	t.cache.input = shellInputAnchor{}
+	if !sensitive && !state.highlighting.off && t.sync == nil && t.inputLine && (session.isLocal() || session.host.isSSH()) {
+		// 只给 shell 报告的可编辑行上色，密码输入和全屏程序没有此输入锚点。
+		if start, ok := t.screen.InputStart(); ok {
+			if id, found := t.screen.LineIDAt(start.Line); found {
+				t.cache.input = shellInputAnchor{rowID: id, column: start.Column}
+			}
+		}
+	}
 	t.prepareLogicalLines()
 	if gutterShown {
 		// The strip numbers logical lines, so it survives a resize's rewrap;

@@ -247,6 +247,31 @@ func TestTrueAndIndexedColorsResolveAgainstThePalette(t *testing.T) {
 	}
 }
 
+// TestThemeSwitchKeepsTextReadableOnApplicationBackgrounds 覆盖 Pi 消息块在切换主题后重绘已有输出的场景。
+func TestThemeSwitchKeepsTextReadableOnApplicationBackgrounds(t *testing.T) {
+	// 使用截图中命令块、用户消息和失败块的底色，分别写入默认文字、显式灰字和块外正文。
+	for _, rgb := range [][3]uint8{{33, 46, 38}, {31, 44, 52}, {57, 34, 34}} {
+		screen := term.New(12, 2, 0)
+		fmt.Fprintf(screen, "\x1b[1;48;2;%d;%d;%dm$\x1b[22;38;2;150;156;160m.\x1b[0m>", rgb[0], rgb[1], rgb[2])
+		background := gfx.RGB(rgb[0], rgb[1], rgb[2])
+		var cache rowCache
+		// 复用同一行和绘制缓存，验证两次切换都无需终端程序重新输出。
+		for _, pal := range []*palette{&darkPalette, &lightPalette, &darkPalette} {
+			cache.begin()
+			entry := cache.row(screen.Row(0), 12, -1, cellSpan{}, pal, false)
+			if len(entry.spans) != 1 || entry.spans[0].color != background || len(entry.runs) != 3 {
+				t.Fatalf("底色 %v 的背景段或文本段异常：%+v / %+v", rgb, entry.spans, entry.runs)
+			}
+			if inkContrast(entry.runs[0].Color, background) < terminalTextMinContrast {
+				t.Errorf("底色 %v 上的命令文字对比度不足：%v", rgb, entry.runs[0].Color)
+			}
+			if entry.runs[1].Color != gfx.RGB(150, 156, 160) || entry.runs[2].Color != pal.termFG {
+				t.Errorf("底色 %v 的显式灰字或块外正文取色异常：%+v", rgb, entry.runs)
+			}
+		}
+	}
+}
+
 func TestDarkPaletteANSIBlackMatchesTerminalBackground(t *testing.T) {
 	entry := build(t, "\x1b[35;40mroot\x1b[0m ", -1)
 	if len(entry.spans) != 1 {
@@ -330,6 +355,47 @@ func TestChangingThePaletteRebuildsRows(t *testing.T) {
 	light := cache.row(screen.Row(0), 20, -1, cellSpan{}, &lightPalette, false).runs[0].Color
 	if dark == light {
 		t.Fatal("the same cached row served both palettes")
+	}
+}
+
+// TestPlainListingFollowsPalette 检查历史目录行复用当前配色，并尊重开关和原生文件名颜色。
+func TestPlainListingFollowsPalette(t *testing.T) {
+	const prefix = "drwxr-xr-x  11 root admin 352B Dec  2 20:12 "
+	const cols = 28
+	look := darkPalette
+	for _, native := range []bool{false, true} {
+		screen := term.New(cols, 4, 0)
+		name := "Applications"
+		if native {
+			name = "\x1b[38;2;12;34;56m" + name + "\x1b[0m"
+		}
+		screen.Write([]byte(prefix + name))
+		// 文件名跨过换行时，目录类型仍来自逻辑行起点的权限列。
+		var cache rowCache
+		ink := func() gfx.Color {
+			cache.begin()
+			row, col := len(prefix)/cols, int32(len(prefix)%cols)
+			entry := cache.row(screen.Row(row), cols, -1, cellSpan{}, &look, false, screen.LogicalLineRows(row)...)
+			for _, run := range entry.runs {
+				if col >= run.Column && col < run.Column+run.Cells {
+					return run.Color
+				}
+			}
+			t.Fatal("目录名缺少可绘制的文字")
+			return gfx.Color{}
+		}
+		cache.fileListings = true
+		want := look.highlightColor(highlight.Blue, false)
+		if native {
+			want = gfx.RGB(12, 34, 56)
+		}
+		if got := ink(); got != want {
+			t.Fatalf("原生着色 %t，目录颜色 %v，期望 %v", native, got, want)
+		}
+		cache.fileListings = false
+		if got := ink(); !native && got != look.termFG || native && got != want {
+			t.Fatalf("关闭自动补色后历史目录颜色错误：%v", got)
+		}
 	}
 }
 

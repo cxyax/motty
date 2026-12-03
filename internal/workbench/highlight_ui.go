@@ -96,6 +96,7 @@ var highlightUiHits = tree.Feature("highlight-ui")
 
 var (
 	hitSettingsHighlightToggle = tree.ID(highlightUiHits, "settings-highlight")
+	hitHighlightFileListings   = tree.ID(highlightUiHits, "file-listings")
 	hitHighlightName           = tree.ID(highlightUiHits, "highlight-name")
 	hitHighlightPattern        = tree.ID(highlightUiHits, "highlight-pattern")
 	hitHighlightRegex          = tree.ID(highlightUiHits, "highlight-regex")
@@ -114,8 +115,18 @@ var (
 // highlightUI is the state of the rules and of the dialog that adds or edits
 // one.
 type highlightUI struct {
-	off   bool // zero value: the rules color the terminal
-	rules []highlightRule
+	// fileListingsOff 记录用户是否关闭普通文件清单的自动配色，独立于自定义正则。
+	fileListingsOff bool
+	// example 是当前用于填写规则的示例类型。
+	example highlightExample
+	// sample 是编辑器里用于验证匹配效果的样例文本。
+	sample ui.Field
+	// previewRule 和 previewSet 缓存预览表达式，输入样例或重绘时复用。
+	previewRule highlightRule
+	// previewSet 与终端正文共用同一匹配实现。
+	previewSet *highlight.Set
+	off        bool // zero value: the rules color the terminal
+	rules      []highlightRule
 
 	name                 text.Editor
 	pattern              text.Editor
@@ -233,6 +244,7 @@ func (state *State) presetName(id string) string {
 func (state *State) openHighlightDialog() {
 	form := &state.highlighting
 	form.isEditing = false
+	form.example, form.sample, form.previewSet = exampleBlank, ui.Field{}, nil
 	form.editRule = highlightRule{}
 	form.name = text.Editor{}
 	form.pattern = text.Editor{}
@@ -565,13 +577,13 @@ func (state *State) declareHighlightDialog(c ui.C) {
 		title, save = state.messages.RuleManagement.HighlightEditTitle, state.messages.Autofill.Save
 	}
 	viewport := dialogViewport(c)
-	height := dialogContentHeight(c.Canvas(), *c.Theme(), viewport, 520, "", withError(148+2*dialogRowHeight(c.Theme()), form.dialogError)) // the pattern, the name, two boxes and the colors
+	height := dialogContentHeight(c.Canvas(), *c.Theme(), viewport, 520, "", withError(268+2*dialogRowHeight(c.Theme()), form.dialogError)) // the pattern, the name, two boxes and the colors
 	// No scrim dismiss: a press beside the form must not discard its input.
 	dialog := ui.Dialog(c, ui.DialogSpec{
 		Title: title, Width: 520, Height: height, Layer: dialogLayer,
 		Scope: dialogScope, CloseID: hitHighlightClose, InitialFocusID: hitHighlightPattern,
 	})
-	dialog.Body(func() { state.declareHighlightDialogBody(c) })
+	dialog.Body(func() { ui.Scroll(c).Fill().Scrollbars().Children(func() { state.declareHighlightDialogBody(c) }) })
 	dialog.Footer(func() {
 		if preset, shipped := state.highlightFormShipped(); preset {
 			// The click reaches clickHighlightDialog by the button's identity.
@@ -592,12 +604,15 @@ func (state *State) declareHighlightDialog(c ui.C) {
 func (state *State) declareHighlightDialogBody(c ui.C) {
 	form, m, pal := &state.highlighting, state.messages.Tools, state.pal
 	colors := highlight.Colors()
-	column := ui.Column(c).Fill().PadSides(2, 4, 0, 4)
+	column := ui.Column(c).FillWidth().PadSides(2, 4, 0, 4)
 	column.Children(func() {
 		if !form.fieldsBound {
 			form.patternText.Bind(&form.pattern)
 			form.nameText.Bind(&form.name)
 			form.fieldsBound = true
+		}
+		if !form.isEditing {
+			state.declareHighlightExamples(c)
 		}
 		form.patternText.Invalid = form.dialogError != ""
 		ui.FormField(c, &form.patternForm, m.HighlightPattern).FillWidth().Height(dialogRowHeight(c.Theme())).Children(func() {
@@ -644,6 +659,7 @@ func (state *State) declareHighlightDialogBody(c ui.C) {
 				}
 			}
 		})
+		state.declareHighlightSample(c)
 		if form.dialogError != "" {
 			ui.TextSelectionArea(c, &form.dialogErrorSelection).Children(func() {
 				ui.Text(c, form.dialogError).FontSize(metrics.FontSizeS).Weight(gfx.WeightMedium).Color(pal.danger).LineHeight(18).MarginSides(12, 0, 0, 0)
@@ -669,6 +685,9 @@ func (state *State) paintHighlightSettings(page *settingsPage) {
 	m := state.messages.Tools
 	page.group(m.HighlightGroup, func() {
 		page.toggleRow(m.HighlightEnabled, m.HighlightEnabledDescription, !state.highlighting.off, hitSettingsHighlightToggle)
+		if !state.highlighting.off {
+			page.toggleRow(m.HighlightFileListings, "", !state.highlighting.fileListingsOff, hitHighlightFileListings)
+		}
 		page.actionRow(m.HighlightRules, fmt.Sprintf(state.messages.RuleManagement.CountFmt, len(state.highlighting.rules)), false,
 			components.ButtonAction{ID: hitSettingsHighlightManage, Label: state.messages.RuleManagement.Manage, Variant: components.ButtonOutline})
 	})
@@ -683,6 +702,7 @@ func (state *State) paintHighlightSettings(page *settingsPage) {
 // preset, a second entry for one preset) is dropped rather than carried along.
 func (state *State) restoreHighlightRules(saved savedState) {
 	state.highlighting.off = saved.HighlightOff
+	state.highlighting.fileListingsOff = saved.HighlightFileListingsOff || saved.HighlightBuiltin == "off"
 	entries := slices.Clone(saved.Highlights)
 	slices.SortStableFunc(entries, func(left, right savedHighlight) int { return left.Order - right.Order })
 	type placed struct {

@@ -191,6 +191,8 @@ type savedState struct {
 	SFTPLocalBookmarks    []string            `json:"sftp_local_bookmarks,omitempty"`
 	OutboundProxy         *savedOutboundProxy `json:"outbound_proxy,omitempty"`
 	SSHBrowser            string              `json:"ssh_browser,omitempty"` // which Chromium-family browser the SSH tab opens
+	// HighlightFileListingsOff 保存用户对无色 Unix 目录清单的显示选择。
+	HighlightFileListingsOff bool `json:"highlight_file_listings_off,omitempty"`
 	// HighlightBuiltin is read from a file of before the presets were listed,
 	// whose "off" turned all of them off at once; it is no longer written.
 	HighlightBuiltin     string              `json:"highlight_builtin,omitempty"`
@@ -758,6 +760,7 @@ func (state *State) snapshot() savedState {
 	}
 	saved.WindowMaximized = state.savedWindowMaximized()
 	saved.HighlightOff = state.highlighting.off
+	saved.HighlightFileListingsOff = state.highlighting.fileListingsOff
 	saved.Highlights = state.savedHighlightRules()
 	saved.Autofill = state.savedAutofillRules()
 	saved.Credentials = state.savedCredentials()
