@@ -1041,6 +1041,15 @@ func (state *State) paintBackupSettings(page *settingsPage) {
 			)
 		})
 		page.group(m.BackupGroupSync, func() {
+			if state.options.OpenServiceEnvironment != nil && state.options.ServiceEnvironments != nil && !state.elevated {
+				origin := state.options.ServiceURL
+				if origin == "" {
+					origin = state.messages.EnvironmentLocal
+				}
+				page.actionRow(state.messages.ServiceEnvironment, origin, false, components.ButtonAction{
+					ID: hitServiceEnvironment, Label: state.messages.ServiceEnvironment, Variant: components.ButtonOutline,
+				})
+			}
 			// The services are seven buttons: in a narrow card they fold under one
 			// another instead of leaving the card.
 			page.actionRowFlow(m.SyncRow, row, false,

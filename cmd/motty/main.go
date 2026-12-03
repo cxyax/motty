@@ -62,6 +62,9 @@ func main() {
 	if os.Getenv("MOTTY_FIDO_ASKPASS") == "1" {
 		os.Exit(runFidoAskpass(os.Args[1:]))
 	}
+	if err := selectLaunchEnvironment(); err != nil {
+		fatal(err)
+	}
 	if len(os.Args) > 1 && os.Args[1] == "mcp-bridge" {
 		os.Exit(runMCPBridge(os.Args[2:]))
 	}
@@ -224,7 +227,12 @@ func main() {
 	log.Print("motty: exiting normally")
 }
 
-func mainWindowTitle() string { return buildinfo.ProductName }
+func mainWindowTitle() string {
+	if origin := datadir.ServiceURL(); origin != "" {
+		return buildinfo.ProductName + " — " + origin
+	}
+	return buildinfo.ProductName
+}
 
 // newTray makes the status-area list without an icon: the icon is added once
 // the first window is up, because making it delays the window (see show).
@@ -487,7 +495,8 @@ func openWorkbenchWindow(application *app.Application, status *tray, hub *workbe
 	}
 	state = workbench.New(workbench.Options{
 		InitialLocalTerminal: place.localTerminal, NewLocalTerminalWindow: newLocalWindow,
-		DevelopmentSource:    importSource,
+		DevelopmentSource:      importSource,
+		OpenServiceEnvironment: openServiceEnvironment, ServiceEnvironments: datadir.ServiceOrigins, ServiceURL: datadir.ServiceURL(),
 		TerminalTransparency: app.Supports(app.CapabilityTransparentWindow),
 		Invalidate:           invalidate, Invalidator: &invalidator, NewWindow: newWindow,
 		Post:              application.Post,

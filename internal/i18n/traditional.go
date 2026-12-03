@@ -7,6 +7,12 @@ var TraditionalMessages = Messages{
 	CommandGuide:             "離線命令手冊",
 	GuideInsert:              "填入終端",
 	GuideCopy:                "複製範例",
+	EnvironmentProbeMismatch: "服務回應與預期不符",
+	ServiceEnvironment:       "切換客戶環境",
+	EnvironmentLocal:         "預設環境",
+	EnvironmentNew:           "開啟其他服務位址",
+	EnvironmentURL:           "服務位址",
+	EnvironmentHint:          "依服務位址區分本機資料。目前視窗的工作階段與傳輸會繼續執行。「測試連線」可檢查 OpenTerm 服務、資料庫狀態及公開設定。",
 	AppLock: AppLockMessages{
 		Protection:           "主密碼保護",
 		ChangeAction:         "修改",

@@ -1,11 +1,3 @@
-// Package i18n holds the workbench string catalog. Language selection is
-// plain data: the state carries one Messages value and every paint reads
-// from it, so switching languages is one assignment plus a repaint.
-//
-// The catalogs live one per language: english.go, chinese.go, and the
-// generated traditional.go (see tools/zhtw/gen.py). The message structs stay
-// with the area they describe (terminal_tools.go, ai_panel.go, and so on);
-// adding a string touches its struct and every catalog.
 package i18n
 
 import "strings"
@@ -74,6 +66,19 @@ type Messages struct {
 	GuideInsert string
 	// GuideCopy 复制命令示例。
 	GuideCopy string
+	// EnvironmentProbeMismatch 表示服务检测返回的内容不符合预期。
+	EnvironmentProbeMismatch string
+	// ServiceEnvironment 选择独立数据环境。
+	ServiceEnvironment string
+	// EnvironmentLocal 进入默认数据范围。
+	EnvironmentLocal string
+	// EnvironmentNew 添加地址并打开客户环境。
+	EnvironmentNew string
+	// EnvironmentURL 客户环境地址输入标签。
+	EnvironmentURL string
+	// EnvironmentHint 说明切换环境后的窗口与数据行为。
+	EnvironmentHint string
+
 	AppLock        AppLockMessages
 	RemoteLogs     RemoteLogMessages
 	Mux            MuxMessages

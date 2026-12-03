@@ -7,6 +7,12 @@ var ChineseMessages = Messages{
 	CommandGuide:             "离线命令手册",
 	GuideInsert:              "填入终端",
 	GuideCopy:                "复制示例",
+	EnvironmentProbeMismatch: "服务响应与预期不符",
+	ServiceEnvironment:       "切换客户环境",
+	EnvironmentLocal:         "默认环境",
+	EnvironmentNew:           "打开其他服务地址",
+	EnvironmentURL:           "服务地址",
+	EnvironmentHint:          "按服务地址区分本地数据。当前窗口的会话和传输会继续运行。「测试连接」可检查 OpenTerm 服务存活、数据库就绪和公开配置。",
 	AppLock: AppLockMessages{
 		Protection:           "主密码保护",
 		ChangeAction:         "修改",

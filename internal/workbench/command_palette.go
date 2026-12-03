@@ -202,6 +202,9 @@ func (state *State) rebuildCommandPalette() {
 		}
 	}
 	palette.add(messages.CommandGuide, hitCommandGuide)
+	if full && !state.elevated && state.options.OpenServiceEnvironment != nil && state.options.ServiceEnvironments != nil {
+		palette.add(messages.ServiceEnvironment, hitServiceEnvironment)
+	}
 	state.devAddPaletteCommands(palette)
 	if state.options.NewWindow != nil {
 		palette.add(messages.NewWindow, hitNewWindow)

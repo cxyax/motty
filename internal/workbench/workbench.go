@@ -2447,6 +2447,8 @@ func (state *State) click(id gfx.ID, feedback bool) {
 		state.openCommandPalette()
 	case id == hitCommandGuide:
 		state.openCommandGuide()
+	case id == hitServiceEnvironment && !state.elevated:
+		state.openEnvironmentPicker()
 	case id == hitHistoryOpen:
 		state.openHistoryActive()
 	case id == hitSettingsHistoryToggle:

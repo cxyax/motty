@@ -1,10 +1,3 @@
-// Package datadir decides where the application keeps what it saves.
-//
-// There are three answers, in this order: the directory an environment variable
-// names (a test run, a second profile), the folder beside the program when it is
-// a portable copy, and the platform's usual place. A copy is portable when a
-// writable folder named PortableName sits next to its executable; it then keeps
-// everything there and touches nothing else on the machine.
 package datadir
 
 import (
@@ -65,6 +58,16 @@ var (
 // whether the copy is portable is looked up once, since it cannot change while
 // the program runs.
 func Current() Location {
+	// 已选择客户环境的进程固定在它自己的配置目录。
+	if activeService != "" {
+		return serviceLocation
+	}
+	return baseLocation()
+}
+
+// baseLocation 定位默认数据根目录，供默认环境与客户环境共同使用。
+func baseLocation() Location {
+	// 显式目录优先，便携目录只探测一次。
 	if explicit := os.Getenv(Variable); explicit != "" {
 		return Location{Dir: explicit}
 	}

@@ -6,6 +6,7 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"motty/internal/buildinfo"
+	"motty/internal/datadir"
 	"motty/internal/vault"
 )
 
@@ -13,11 +14,16 @@ import (
 // secret store, through Viva.
 type systemKeystore struct {
 	release bool
+	// scope 区分各客户环境的系统密钥项。
+	scope string
 }
 
 func (store systemKeystore) service(name string) string {
 	if store.release {
 		return name
+	}
+	if store.scope != "" {
+		name += " " + store.scope
 	}
 	return keyService(name)
 }
@@ -45,7 +51,7 @@ func keyService(service string) string {
 // defaultKeystore keeps the data key of the vault at path in the system's secret
 // store, and in a key file next to the vault where the system has none.
 func defaultKeystore(vaultPath string) vault.Keystore {
-	return vault.FallbackKeystore{System: systemKeystore{}, File: vault.FileKeystore{Path: filepath.Join(filepath.Dir(vaultPath), "vault.key")}}
+	return vault.FallbackKeystore{System: systemKeystore{scope: datadir.ServiceKeyForDir(filepath.Dir(vaultPath))}, File: vault.FileKeystore{Path: filepath.Join(filepath.Dir(vaultPath), "vault.key")}}
 }
 
 // keystoreError names what the system's store said in the vault's terms.

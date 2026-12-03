@@ -179,6 +179,12 @@ type DragPreview interface {
 }
 
 type Options struct {
+	// OpenServiceEnvironment 启动或唤起指定地址的数据环境，空地址代表默认环境。
+	OpenServiceEnvironment func(string) error
+	// ServiceEnvironments 枚举本机已经创建的客户环境。
+	ServiceEnvironments func() ([]string, error)
+	// ServiceURL 标识当前窗口的数据归属。
+	ServiceURL string
 	// TerminalTransparency enables per-pixel desktop compositing for the main window.
 	TerminalTransparency bool
 	// DevelopmentSource offers a one-way import into an unused development

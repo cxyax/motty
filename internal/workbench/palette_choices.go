@@ -5,6 +5,9 @@ import "github.com/vivaui/viva/gfx"
 // hitCommandGuide 是打开离线命令手册的稳定入口。
 var hitCommandGuide = tree.ID(commandPaletteHits, "command-guide")
 
+// hitServiceEnvironment 是打开客户环境选择器的命令。
+var hitServiceEnvironment = tree.ID(commandPaletteHits, "service-environment")
+
 // hitPaletteChoices 为临时选择器中的选项分配标识。
 var hitPaletteChoices = tree.Sub(commandPaletteHits, tree.Name("choices"))
 

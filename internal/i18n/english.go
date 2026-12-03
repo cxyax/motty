@@ -7,6 +7,12 @@ var EnglishMessages = Messages{
 	CommandGuide:             "Offline command guide",
 	GuideInsert:              "Insert into terminal",
 	GuideCopy:                "Copy example",
+	EnvironmentProbeMismatch: "Unexpected service response",
+	ServiceEnvironment:       "Switch customer environment",
+	EnvironmentLocal:         "Default environment",
+	EnvironmentNew:           "Open another service address",
+	EnvironmentURL:           "Service address",
+	EnvironmentHint:          "The address identifies a local data environment. Current sessions and transfers stay in this window. Test connection checks OpenTerm health, readiness and public configuration.",
 	AppLock: AppLockMessages{
 		Protection:           "Master-password protection",
 		ChangeAction:         "Change",
