@@ -165,8 +165,6 @@ func (shell *etShell) Resize(size termsize.Size) {
 
 func (shell *etShell) Done() <-chan struct{} { return shell.client.Done() }
 
-func (shell *etShell) WatchOutput(fn func()) { shell.client.WatchOutput(fn) }
-
 func (shell *etShell) Err() error { return shell.client.Err() }
 
 func (shell *etShell) Close() { shell.client.Close() }
