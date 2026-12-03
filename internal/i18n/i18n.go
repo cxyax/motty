@@ -66,6 +66,12 @@ func ChineseVariant(tag string) Language {
 // Messages is the complete set of user-visible workbench strings. Adding a
 // language means adding one field initialization, not touching call sites.
 type Messages struct {
+	// CommandGuide 打开本地命令手册。
+	CommandGuide string
+	// GuideInsert 将示例填入终端。
+	GuideInsert string
+	// GuideCopy 复制命令示例。
+	GuideCopy string
 	AppLock        AppLockMessages
 	RemoteLogs     RemoteLogMessages
 	Mux            MuxMessages

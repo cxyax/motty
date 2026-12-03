@@ -2445,6 +2445,8 @@ func (state *State) click(id gfx.ID, feedback bool) {
 		state.save()
 	case id == hitCommandPalette:
 		state.openCommandPalette()
+	case id == hitCommandGuide:
+		state.openCommandGuide()
 	case id == hitHistoryOpen:
 		state.openHistoryActive()
 	case id == hitSettingsHistoryToggle:

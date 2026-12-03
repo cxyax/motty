@@ -3,6 +3,9 @@
 package i18n
 
 var TraditionalMessages = Messages{
+	CommandGuide:             "離線命令手冊",
+	GuideInsert:              "填入終端",
+	GuideCopy:                "複製範例",
 	AppLock: AppLockMessages{
 		Protection:           "主密碼保護",
 		ChangeAction:         "修改",

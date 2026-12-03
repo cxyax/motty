@@ -26,6 +26,8 @@ const (
 	actionReveal                     // show Target in this computer's file manager
 	actionExtract                    // type the command that unpacks Target
 	actionDownload                   // download Target, a file on the server
+	// actionGuide 查阅光标下已收录命令的参数与用法。
+	actionGuide
 )
 
 // detected is one thing the menu offers for the text under the pointer.

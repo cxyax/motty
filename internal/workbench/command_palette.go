@@ -65,6 +65,8 @@ func (entry *commandPaletteEntry) folds() bool { return entry.header && entry.fo
 func (entry *commandPaletteEntry) isLabel() bool { return entry.header && !entry.folds() }
 
 type commandPalette struct {
+	// choices 为当前业务选择器提供标题、候选项和确认动作。
+	choices  *paletteChoices
 	search   text.Editor
 	rawQuery string
 	query    string
@@ -124,6 +126,7 @@ type commandPalette struct {
 }
 
 func (state *State) openCommandPalette() {
+	state.commandPalette.choices = nil
 	state.commandPalette.connect, state.commandPalette.snippets, state.commandPalette.workspaces, state.commandPalette.localShells = false, false, false, false
 	state.modal = modalCommandPalette
 	state.commandPalette.search = text.Editor{}
@@ -134,6 +137,7 @@ func (state *State) openCommandPalette() {
 }
 
 func (state *State) closeCommandPalette() {
+	state.commandPalette.choices = nil
 	state.commandPalette.connect, state.commandPalette.snippets, state.commandPalette.workspaces, state.commandPalette.localShells = false, false, false, false
 	state.modal = modalNone
 	state.commandPalette.search = text.Editor{}
@@ -163,6 +167,12 @@ func (state *State) rebuildCommandPalette() {
 	palette.entries = palette.entries[:0]
 	palette.selected, palette.scroll = 0, 0
 	messages := state.messages
+	if choices := palette.choices; choices != nil && !palette.connect && !palette.snippets {
+		choices.fill(palette)
+		palette.filtered = false
+		state.refreshCommandPalette()
+		return
+	}
 	if palette.connect {
 		state.rebuildConnectPicker()
 		return
@@ -191,6 +201,7 @@ func (state *State) rebuildCommandPalette() {
 			palette.add(messages.SettingsInterfaceTerminalOnlyOff, hitTerminalOnlyToggle)
 		}
 	}
+	palette.add(messages.CommandGuide, hitCommandGuide)
 	state.devAddPaletteCommands(palette)
 	if state.options.NewWindow != nil {
 		palette.add(messages.NewWindow, hitNewWindow)
@@ -576,7 +587,15 @@ func (state *State) executeCommandPalette(visible int) {
 	if target.IsZero() {
 		return
 	}
+	choices := palette.choices
 	state.closeCommandPalette()
+	if choices != nil {
+		choices.choose(target)
+		if state.modal == modalNone && state.terminalPage() {
+			state.returnKeyboardToTerminal()
+		}
+		return
+	}
 	// The entry stands for the row rather than being it, so the row's icon stays
 	// still: only a click on the row itself plays its motion.
 	state.click(target, false)

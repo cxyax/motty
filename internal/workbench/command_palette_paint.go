@@ -89,6 +89,15 @@ func (state *State) commandPaletteTexts() (title, placeholder, empty string) {
 	m := state.messages
 	title, placeholder, empty = m.CommandPaletteTitle, m.CommandPalettePlaceholder, m.CommandPaletteEmpty
 	switch {
+	case state.commandPalette.choices != nil:
+		choices := state.commandPalette.choices
+		title, placeholder = choices.title, choices.title
+		if choices.placeholder != "" {
+			placeholder = choices.placeholder
+		}
+		if choices.empty != "" {
+			empty = choices.empty
+		}
 	case state.commandPalette.connect:
 		title, placeholder, empty = m.LabelNewTab, m.NewTabPickerPlaceholder, m.NewTabPickerEmpty
 		if state.commandPalette.workspaces {

@@ -115,6 +115,13 @@ func (state *State) offerActionsAt(session *Session, position term.Position) {
 			found = append([]detected{{kind: actionReveal, target: target, label: label}}, found...)
 		}
 	}
+	// 命令提示从同一份本地手册生成，精确匹配可执行文件名。
+	for _, example := range commandGuide {
+		if example.guideCommand() == token {
+			found = append(found, detected{kind: actionGuide, target: token, label: token})
+			break
+		}
+	}
 	for _, item := range found {
 		if menu.count == maxMenuActions {
 			break
@@ -181,6 +188,8 @@ func (state *State) actionLabel(item detected) string {
 		format = m.ActionDownloadFmt
 	case actionExtract:
 		format = m.ActionExtractFmt
+	case actionGuide:
+		format = state.messages.CommandGuide + " · %s"
 	}
 	label := []rune(item.label)
 	if over := len([]rune(fmt.Sprintf(format, item.label))) - maxActionLabel; over > 0 && len(label) > over+1 {
@@ -214,6 +223,8 @@ func (state *State) runAction(session *Session, item detected) {
 		state.revealLocalPath(item.target, m.ActionReveal, m.ActionRevealFailed, m.ActionRevealMissing)
 	case actionDownload:
 		state.showInFiles(session, item.target, sftpReveal{download: true, shellStays: item.link})
+	case actionGuide:
+		state.showGuideExamples(session, item.target)
 	case actionExtract:
 		// Typed, not run: the user reads the line and presses Enter.
 		state.typed(session, []byte(item.target))

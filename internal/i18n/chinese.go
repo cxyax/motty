@@ -3,6 +3,9 @@ package i18n
 // The Chinese catalog lives here, one file per language.
 
 var ChineseMessages = Messages{
+	CommandGuide:             "离线命令手册",
+	GuideInsert:              "填入终端",
+	GuideCopy:                "复制示例",
 	AppLock: AppLockMessages{
 		Protection:           "主密码保护",
 		ChangeAction:         "修改",

@@ -3,6 +3,9 @@ package i18n
 // The English catalog lives here, one file per language.
 
 var EnglishMessages = Messages{
+	CommandGuide:             "Offline command guide",
+	GuideInsert:              "Insert into terminal",
+	GuideCopy:                "Copy example",
 	AppLock: AppLockMessages{
 		Protection:           "Master-password protection",
 		ChangeAction:         "Change",
