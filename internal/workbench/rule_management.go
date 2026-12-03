@@ -273,7 +273,11 @@ func (state *State) declareRuleManagerRow(row ui.ListRow) {
 			})
 		}
 		if manager.kind == ruleDeleteHighlight {
-			ui.Slot(c).Size(10, 24).Shrink(0).Background(state.ruleColor(state.highlighting.rules[index].Color)).Radius(cornerPx(2))
+			// 按实际匹配顺序展示优先级，并用终端底色预览当前文字颜色。
+			ui.Text(c, fmt.Sprintf("%d", index+1)).Width(22).TextCenter().Color(state.pal.muted)
+			ui.Row(c).Size(38, 24).Shrink(0).Center().Radius(radius.item).Background(state.termPal.terminal).Children(func() {
+				ui.Text(c, "Aa").Mono().Color(state.ruleColor(state.highlighting.rules[index].Color))
+			})
 		}
 		textColor := state.pal.text
 		if !on {
