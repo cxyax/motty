@@ -146,6 +146,9 @@ func (state *State) sftpColumnFitWidth(folder *sftpFolder, canvas *gfx.Canvas, d
 				name += " → " + row.entry.LinkTarget
 			}
 			longest = max(longest, canvas.TextWidth(name, metrics.FontSizeM))
+		} else if key == sftpColumnType && row.typeExtension == "" {
+			// 文件夹等类型使用当前语言的名称，列宽应与实际展示的文字一致。
+			longest = max(longest, canvas.TextWidth(state.sftpEntryKind(row.entry), metrics.FontSizeS))
 		} else {
 			longest = max(longest, canvas.TextWidth(row.columnText(key), metrics.FontSizeS))
 		}

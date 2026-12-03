@@ -3408,7 +3408,7 @@ func prepareSFTPRows(rows []sftpRow, entries []sftpclient.Entry) []sftpRow {
 		}
 		rows[index] = sftpRow{
 			entry: entry, typeExtension: extension, icon: icon, mono: mono, hidden: strings.HasPrefix(entry.Name, "."),
-			cells: [1 + sftpColumnCount]string{"", entry.Name, size, entry.ModTime.Local().Format(sftpModifiedLayout), kind,
+			cells: [1 + sftpColumnCount]string{"", entry.Name, size, entry.ModTime.Local().Format(sftpModifiedLayout), extension,
 				sftpOwnershipValue(entry.Owner, entry.UID, entry.HasOwner),
 				sftpOwnershipValue(entry.Group, entry.GID, entry.HasOwner), sftpPermissionText(entry.Mode)},
 		}
