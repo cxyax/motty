@@ -10,6 +10,7 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
 	"motty/internal/desktop/rdp"
+	"motty/internal/rfb"
 	"motty/internal/sshconn"
 )
 
@@ -256,6 +257,8 @@ func (state *State) failureLine(session *Session) string {
 	switch {
 	case err == nil:
 		return ""
+	case errors.Is(err, rfb.ErrSSHService):
+		return fmt.Sprintf(m.VNCSSHPortFmt, state.sessionAddress(session.host))
 	case session.shellFailed:
 		return fmt.Sprintf(m.ConnShellFailedFmt, err)
 	case errors.Is(err, sshconn.ErrHostKeyChanged):

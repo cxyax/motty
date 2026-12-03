@@ -45,6 +45,8 @@ var (
 	ErrUnsupported = errors.New("rfb: no supported security type")
 	// ErrProtocol means the server broke the protocol or exceeded a limit.
 	ErrProtocol = errors.New("rfb: protocol error")
+	// ErrSSHService 表示 VNC 目标端口实际返回了 SSH 服务标识。
+	ErrSSHService = fmt.Errorf("%w: received an SSH greeting on the VNC port", ErrProtocol)
 )
 
 // ServerError is a refusal the server explained in words.
@@ -247,6 +249,10 @@ func (client *Client) handshake(config Config) error {
 	}
 	major, minor, ok := parseVersion(banner[:])
 	if !ok {
+		// 保留对一般协议错误的匹配，并让界面能指出 SSH 端口误配。
+		if string(banner[:4]) == "SSH-" {
+			return fmt.Errorf("%w (%q)", ErrSSHService, printable(banner[:]))
+		}
 		return fmt.Errorf("%w: not an RFB server (%q)", ErrProtocol, printable(banner[:]))
 	}
 	switch {

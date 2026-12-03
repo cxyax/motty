@@ -3,6 +3,7 @@ package i18n
 // The Chinese catalog lives here, one file per language.
 
 var ChineseMessages = Messages{
+	VNCSSHPortFmt:            "%s 返回了 SSH 标识。请核对 VNC 服务端口，通常为 5900。",
 	CommandGuide:             "离线命令手册",
 	GuideInsert:              "填入终端",
 	GuideCopy:                "复制示例",

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/gfx"
+	"motty/internal/rfb"
 	"motty/internal/sshconn"
 )
 
@@ -55,7 +56,7 @@ func reconnectDelay(attempt int) time.Duration {
 }
 
 func reconnectTerminalError(err error) bool {
-	return errors.Is(err, sshconn.ErrCanceled) ||
+	return errors.Is(err, rfb.ErrSSHService) || errors.Is(err, sshconn.ErrCanceled) ||
 		errors.Is(err, sshconn.ErrAuthFailed) ||
 		errors.Is(err, sshconn.ErrHostKeyChanged) ||
 		errors.Is(err, sshconn.ErrHostKeyRejected)

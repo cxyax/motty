@@ -66,6 +66,8 @@ func ChineseVariant(tag string) Language {
 // Messages is the complete set of user-visible workbench strings. Adding a
 // language means adding one field initialization, not touching call sites.
 type Messages struct {
+	// VNCSSHPortFmt VNC 误连 SSH 时显示目标和端口建议。
+	VNCSSHPortFmt string
 	// CommandGuide 打开本地命令手册。
 	CommandGuide string
 	// GuideInsert 将示例填入终端。

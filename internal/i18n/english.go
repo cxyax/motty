@@ -3,6 +3,7 @@ package i18n
 // The English catalog lives here, one file per language.
 
 var EnglishMessages = Messages{
+	VNCSSHPortFmt:            "%s returned an SSH greeting. Check the VNC service port (usually 5900).",
 	CommandGuide:             "Offline command guide",
 	GuideInsert:              "Insert into terminal",
 	GuideCopy:                "Copy example",

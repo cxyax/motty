@@ -3,6 +3,7 @@
 package i18n
 
 var TraditionalMessages = Messages{
+	VNCSSHPortFmt:            "%s 回傳 SSH 識別。請核對 VNC 服務連接埠，通常為 5900。",
 	CommandGuide:             "離線命令手冊",
 	GuideInsert:              "填入終端",
 	GuideCopy:                "複製範例",
