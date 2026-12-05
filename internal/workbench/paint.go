@@ -1912,10 +1912,13 @@ func (state *State) hostsHeaderPlan(canvas *gfx.Canvas, layout hostsLayout) host
 	// A section squeezed by the assistant panel has no room for the labels: the
 	// buttons keep only their icons, whose tooltips name them, and the search box
 	// keeps the least width it works at.
-	labeled := searchLeast + hostTypeSelectWidth + 2*buttonGap + toolbarButtonWidth(canvas, m.Connect, false) +
+	labeled := searchLeast + buttonGap + toolbarButtonWidth(canvas, m.Connect, false) +
 		buttonGap + toolbarButtonWidth(canvas, m.LocalTerminal, true) +
 		buttonGap + toolbarButtonWidth(canvas, m.ImportMenu, true) +
 		buttonGap + toolbarButtonWidth(canvas, m.NewHost, true)
+	if showHostsToolbarTypeFilter && layout.pageWidth >= hostTypeSeparateRowWidth {
+		labeled += hostTypeSelectWidth + buttonGap
+	}
 	if hostsSearchRowOffset(layout.pageWidth) == 0 {
 		labeled += hostsProtocolWidth + buttonGap
 	}
@@ -2041,7 +2044,7 @@ func (state *State) declareHostsToolbar(c ui.C, width float32, plan hostsHeaderP
 				}
 			}
 		})
-		if width >= hostTypeSeparateRowWidth {
+		if showHostsToolbarTypeFilter && width >= hostTypeSeparateRowWidth {
 			state.declareHostsTypeFilter(c)
 		}
 		b.connect = state.declareButtonSized(c, hitConnect, m.Connect, plan.connectIcon, false, false, state.typedQuery() != "", toolbarFont, plan.condensed).Size(plan.connectWidth, toolbarHeight).MarginSides(0, buttonGap, 0, 0)
@@ -2052,7 +2055,7 @@ func (state *State) declareHostsToolbar(c ui.C, width float32, plan hostsHeaderP
 		state.declareImportMenu(c, b.importButton)
 		b.newHost = state.declareButtonSized(c, hitAddHost, m.NewHost, plan.newHostIcon, true, false, true, toolbarFont, plan.condensed).Size(plan.newHostWidth, toolbarHeight)
 	})
-	if width < hostTypeSeparateRowWidth {
+	if showHostsToolbarTypeFilter && width < hostTypeSeparateRowWidth {
 		ui.Row(c).Absolute().Left(hostsBodyMargin).Right(hostsBodyMargin).Top(hostsToolbarTop + toolbarHeight + hostsBodyGap).Height(toolbarHeight).
 			Children(func() { state.declareHostsTypeFilter(c) })
 	}

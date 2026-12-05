@@ -27,6 +27,29 @@ func chooseHostSearchType(t *testing.T, view *headless.Session, state *State, op
 	t.Fatalf("missing filter option %q", option)
 }
 
+func TestHostsToolbarHidesOnlyTheProtocolDropdown(t *testing.T) {
+	for _, width := range []float32{1504, 960} {
+		state := newTestState(t, testOptions(t))
+		state.setLanguage(i18n.English)
+		if width == 960 {
+			state.ai.open, state.ai.panelWidth = true, 5000
+		}
+		view := hostFilterContextView(t, state, gfx.Size{Width: width, Height: 900})
+		search := hostFilterContextHit(t, view, hitSearch)
+		connect := hostFilterContextHit(t, view, hitConnect)
+		gap := connect.Bounds.X - search.Bounds.X - search.Bounds.Width
+		if gap < 0 || gap > hostsToolbarGap+2 {
+			t.Fatalf("width %v: unexpected gap between search and Connect: %v", width, gap)
+		}
+		hostFilterContextHit(t, view, hostProtocolSegments.At(0))
+		for _, hit := range view.Snapshot().Hits {
+			if hit.Label == state.messages.SessionLogs.FilterProtocol || hit.Label == state.messages.SessionLogs.ProtocolAll {
+				t.Fatalf("width %v: protocol dropdown still has a hit: %+v", width, hit)
+			}
+		}
+	}
+}
+
 func TestHostSearchFiltersSameNamedHostsByConnectionType(t *testing.T) {
 	state := newTestState(t, testOptions(t))
 	state.setLanguage(i18n.English)
@@ -40,7 +63,8 @@ func TestHostSearchFiltersSameNamedHostsByConnectionType(t *testing.T) {
 	state.ai.open, state.ai.panelWidth = true, 5000
 	view := hostFilterContextView(t, state, gfx.Size{Width: 1262, Height: 900})
 	state.Click(hitHostCheckList.At(1))
-	chooseHostSearchType(t, view, state, "RDP")
+	state.hostSearchType = connectionRDP
+	state.syncVisible()
 	state.captureHostActionIDs()
 	if len(state.hostActionIDs) > 0 {
 		t.Fatalf("hidden checked SSH host was still a batch target: %v", state.hostActionIDs)
@@ -58,7 +82,8 @@ func TestHostSearchFiltersSameNamedHostsByConnectionType(t *testing.T) {
 	if len(state.visible) != 1 || state.hosts[state.visible[0]].ID != 2 {
 		t.Fatalf("RDP and office should only match the Windows host: %v", state.visible)
 	}
-	chooseHostSearchType(t, view, state, state.messages.SessionLogs.ProtocolAll)
+	state.hostSearchType = connectionAll
+	state.syncVisible()
 	if len(state.visible) != 2 || state.search.String() != "office" {
 		t.Fatalf("clearing the type filter lost the text query: %q, %v", state.search.String(), state.visible)
 	}
@@ -159,7 +184,8 @@ func TestHostSearchTypeConnectsOnlyAMatchingSavedHost(t *testing.T) {
 	state.hostDataChanged()
 	state.selectedHostID = 1
 	view := hostFilterContextView(t, state, gfx.Size{Width: 960, Height: 600})
-	chooseHostSearchType(t, view, state, "SSH")
+	state.hostSearchType = connectionSSH
+	state.syncVisible()
 	hostFilterContextClick(t, view, hitSearch, false)
 	if err := view.Type("office"); err != nil {
 		t.Fatal(err)

@@ -2,6 +2,9 @@ package workbench
 
 import "github.com/vivaui/viva/ui"
 
+// 主机页暂时只显示左侧的协议分类；保留下拉入口以便恢复。
+const showHostsToolbarTypeFilter = false
+
 const hostTypeSelectWidth = 124
 
 // When even icon-only toolbar actions would crowd out the search input, the
