@@ -189,6 +189,8 @@ type Options struct {
 	ServiceURL string
 	// TerminalTransparency enables per-pixel desktop compositing for the main window.
 	TerminalTransparency bool
+	// D3D11Renderer reports whether the host uses Viva's Windows renderer.
+	D3D11Renderer bool
 	// DevelopmentSource offers a one-way import into an unused development
 	// profile. Nil disables discovery, including for explicit test profiles.
 	DevelopmentSource *DevelopmentSource
@@ -356,6 +358,11 @@ type Options struct {
 	// SystemAppearance is the system's light or dark look. It decides the look of
 	// a user who has not chosen one. Nil uses app.SystemAppearance.
 	SystemAppearance func() app.Appearance
+	// LockKeys reports which of this computer's lock keys are on, which a remote
+	// desktop tells the system on the other side so that both keyboards type
+	// the same case. Nil uses app.LockKeys. It is asked on the window thread,
+	// where the platform answers.
+	LockKeys func() gfx.LockKeys
 	// WatchSystemAppearance calls its argument whenever the system's look changes
 	// and returns what stops that. Nil uses app.WatchSystemAppearance.
 	WatchSystemAppearance func(changed func()) (stop func())
@@ -528,6 +535,9 @@ func (options Options) withDefaults() Options {
 	if options.SystemAppearance == nil {
 		options.SystemAppearance = app.SystemAppearance
 	}
+	if options.LockKeys == nil {
+		options.LockKeys = app.LockKeys
+	}
 	if options.WatchSystemAppearance == nil {
 		options.WatchSystemAppearance = app.WatchSystemAppearance
 	}
@@ -638,6 +648,7 @@ const (
 	modalSnippetGroupDelete
 	modalSnippetVariables
 	modalImportSessions
+	modalImportAgent
 	modalFontPicker
 	modalOutboundProxy
 	modalForm
@@ -963,6 +974,7 @@ func (state *State) finishStartingConnection(session *Session, automatic bool) {
 	session.stage, session.since, session.finished = stageConnect, state.now(), 0
 	session.showLog, session.serverVersion, session.method = false, "", ""
 	session.err, session.shellFailed, session.keptAfterShell = nil, false, false
+	session.agentErr = nil
 	session.hostKey = sshconn.HostKeyInfo{}
 	if automatic {
 		state.recordConnectionEvent(session, connectionEventReconnectStarted, "")
@@ -1176,7 +1188,7 @@ func (state *State) apply(session *Session, status sshconn.Status) {
 	}
 
 	if status.Err != nil && !session.disconnected {
-		session.err = status.Err
+		session.err, session.agentErr = status.Err, status.AgentErr
 		if errors.Is(status.Err, sshconn.ErrHostKeyChanged) && status.EndpointRole != sshconn.EndpointProxyJump {
 			session.stage = stageHostKey // refused while the key was being checked
 		}
@@ -1510,6 +1522,13 @@ func (state *State) tellFailure(session *Session, status sshconn.Status) {
 	case errors.Is(status.Err, sshconn.ErrTooManyAuthAttempts):
 		t.say(sgrFail, m.ConnTooManyAuthAttempts)
 	case errors.Is(status.Err, sshconn.ErrAuthFailed):
+		if status.AgentErr != nil {
+			// The login offered the server nothing it could accept because
+			// the agent never supplied a key: saying the server refused the
+			// credentials would blame it for a key it never saw.
+			t.say(sgrFail, m.ConnAgentNoKey)
+			break
+		}
 		t.say(sgrFail, m.ConnAuthFailed)
 	default:
 		t.say(sgrFail, fmt.Sprintf(m.ConnFailedFmt, status.Err))

@@ -11,7 +11,6 @@ import (
 	"motty/internal/configstore"
 	"motty/internal/sshconn"
 	"motty/internal/vault"
-	layoutcore "motty/internal/workspace"
 )
 
 type hostDialogMode uint8
@@ -153,7 +152,7 @@ func (state *State) openSelectedHostsWorkspace() {
 }
 
 func (state *State) selectedHostsWorkspaceEligible() bool {
-	if len(state.hostSelections) == 0 || len(state.hostSelections) > layoutcore.MaxPanes {
+	if len(state.hostSelections) == 0 || len(state.hostSelections) > state.workspacePanes() {
 		return false
 	}
 	if state.selectedDesktopHosts() {

@@ -23,6 +23,7 @@ var (
 
 	hitSFTPCopyName               = tree.ID(sftpHits, "copy-name")
 	hitSFTPCopyPath               = tree.ID(sftpHits, "copy-path")
+	hitSFTPCopyCurrentPath        = tree.ID(sftpHits, "copy-current-path")
 	hitSFTPGoToLink               = tree.ID(sftpHits, "go-to-link")
 	hitSFTPProperties             = tree.ID(sftpHits, "properties")
 	hitSFTPCalculateDirectorySize = tree.ID(sftpHits, "calculate-directory-size")
@@ -255,6 +256,24 @@ func (state *State) calculateSFTPPropertiesSize(view *sftpView, folder *sftpFold
 	})
 }
 
+func (state *State) copySFTPCurrentPath(view *sftpView) {
+	folder := view.active()
+	if folder.path == "" {
+		return
+	}
+	if err := state.copySFTPText(folder.displayFilename(folder.path)); err != nil {
+		state.fileOpenNotice(view.detached, state.messages.SFTPWindow.Title, err.Error(), components.ToastError)
+	}
+}
+
+func (state *State) copySFTPText(text string) error {
+	if err := state.options.SetClipboardText(text); err != nil {
+		return err
+	}
+	state.setSFTPRemoteClipboard(sftpClipboard{})
+	return nil
+}
+
 func (state *State) copySFTPPaths(folder *sftpFolder, local bool) error {
 	if folder == nil {
 		return nil
@@ -271,7 +290,7 @@ func (state *State) copySFTPPaths(folder *sftpFolder, local bool) error {
 		}
 		locations = append(locations, folder.displayFilename(location))
 	}
-	return state.options.SetClipboardText(strings.Join(locations, "\n"))
+	return state.copySFTPText(strings.Join(locations, "\n"))
 }
 
 // copySFTPNames puts the selected entries' names, one per line, on the
@@ -286,7 +305,7 @@ func (state *State) copySFTPNames(folder *sftpFolder) error {
 			names = append(names, folder.displayFilename(row.entry.Name))
 		}
 	}
-	return state.options.SetClipboardText(strings.Join(names, "\n"))
+	return state.copySFTPText(strings.Join(names, "\n"))
 }
 
 // sftpEntryKind 为文件列表和属性视图提供一致的本地化文件类型。

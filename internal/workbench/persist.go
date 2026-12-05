@@ -53,9 +53,11 @@ type savedState struct {
 	// LastCustomIconColor 是本机上次应用的 Logo 色值，供切换模板后再次使用。
 	LastCustomIconColor string `json:"last_custom_icon_color,omitempty"`
 	TerminalTransparency       int                     `json:"terminal_transparency,omitempty"`
+	D3D11LowMemoryUploads      bool                    `json:"d3d11_low_memory_uploads,omitempty"`
 	Corners                    string                  `json:"corners,omitempty"`
 	BackgroundOutputAlerts     bool                    `json:"background_output_alerts,omitempty"`
 	TabOrientation             string                  `json:"tab_orientation,omitempty"`
+	HorizontalTabWidth         int                     `json:"horizontal_tab_width,omitempty"`
 	TabDoubleClick             string                  `json:"tab_double_click,omitempty"`
 	TabNumbers                 bool                    `json:"tab_numbers,omitempty"`
 	HiddenNav                  []string                `json:"hidden_nav,omitempty"`
@@ -92,9 +94,11 @@ type savedState struct {
 	TerminalFontFallbacks      []string                `json:"terminal_font_fallbacks,omitempty"`
 	TerminalFind               terminalFindPreferences `json:"terminal_find,omitzero"`
 	TerminalScrollback         int                     `json:"terminal_scrollback,omitempty"`
+	WorkspaceMaxPanes          int                     `json:"workspace_max_panes,omitempty"`
 	TerminalCursor             string                  `json:"terminal_cursor,omitempty"`
 	TerminalCursorProgram      bool                    `json:"terminal_cursor_program,omitempty"`
 	ConnectionTimeoutSeconds   int                     `json:"connection_timeout_seconds,omitempty"`
+	DefaultSSHPort             int                     `json:"default_ssh_port,omitempty"`
 	ConnectionKeepAliveSeconds int                     `json:"connection_keepalive_seconds,omitempty"`
 	// ConnectionKeepAliveOff records the user's "off" choice. The interval
 	// above cannot: zero is dropped from the file, so it would be
@@ -222,6 +226,7 @@ type savedState struct {
 	CommandHistory       bool                `json:"command_history,omitempty"`
 	CommandSuggestOff    bool                `json:"command_suggest_off,omitempty"`
 	CommandAcceptHintOff bool                `json:"command_accept_hint_off,omitempty"`
+	CommandTabCycle      bool                `json:"command_tab_cycle,omitempty"`
 	// CommandCompletionMode is the completion mode as one value: "off", "list"
 	// (automatic) or "inline". It is absent in a file written before the modes
 	// were named; the two booleans are then read instead.
@@ -628,8 +633,10 @@ func (state *State) snapshot() savedState {
 		IconColor:                  state.iconColor.saved(),
 		Corners:                    state.cornerStyle.saved(),
 		TerminalTransparency:       int(state.terminalTransparency.Value),
+		D3D11LowMemoryUploads:      state.d3d11LowMemoryUploads,
 		BackgroundOutputAlerts:     state.backgroundOutputAlerts,
 		TabOrientation:             state.tabOrientation.String(),
+		HorizontalTabWidth:         state.horizontalTabWidth,
 		TabDoubleClick:             state.tabDoubleClick.String(),
 		TabNumbers:                 state.tabNumbers,
 		HiddenNav:                  state.hiddenNav.savedKeys(),
@@ -669,9 +676,11 @@ func (state *State) snapshot() savedState {
 		TerminalFontFallbacks:      slices.Clone(state.fonts.fallbacks),
 		TerminalFind:               state.terminalFindPrefs,
 		TerminalScrollback:         state.terminalScrollback,
+		WorkspaceMaxPanes:          state.workspaceMaxPanes,
 		TerminalCursor:             state.terminalCursorStyle.String(),
 		TerminalCursorProgram:      state.terminalCursorProgram,
 		ConnectionTimeoutSeconds:   int(state.connectionTimeout / time.Second),
+		DefaultSSHPort:             state.defaultSSHPort,
 		ConnectionKeepAliveSeconds: int(state.connectionKeepAlive / time.Second),
 		ConnectionKeepAliveOff:     state.connectionKeepAlive == 0,
 		ConnectionReconnect:        state.connectionReconnect.String(),
@@ -687,6 +696,7 @@ func (state *State) snapshot() savedState {
 		TerminalCursorSteady:       state.terminalCursorSteady,
 		TerminalCursorThickness:    state.terminalCursorThickness.String(),
 		TerminalCopyOnSelect:       state.terminalCopyOnSelect,
+		TerminalShortcutPriority:   state.terminalShortcutPriority,
 		TerminalWordSeparators:     state.terminalWordSeparators,
 		TerminalRightClickPaste:    state.terminalRightClickPaste,
 		TabTitleMode:               state.tabTitleMode,
@@ -697,6 +707,7 @@ func (state *State) snapshot() savedState {
 		TerminalBellOff:            state.terminalBellOff,
 		TerminalLigaturesOff:       state.terminalLigaturesOff,
 		TerminalPasteConfirmOff:    state.pasteConfirmOff,
+		TerminalPasteLineDelayMS:   state.pasteLineDelayMS,
 		TerminalInputClickOff:      state.terminalInputClickOff,
 		TerminalLinkPlainClick:     state.terminalLinkPlainClick,
 		AIPanelWidth:               state.ai.panelWidth,
@@ -714,6 +725,7 @@ func (state *State) snapshot() savedState {
 		TerminalScrollbarSize:      state.terminalScrollbarSize.String(),
 		TerminalNotifications:      notifyString(state.notifyOff),
 		TerminalPasteImage:         notifyString(state.pasteImageOff),
+		ContainerPreferBash:        state.containerPreferBash,
 		TerminalPasswordHint:       notifyString(state.passwordHintOff),
 		TerminalCloseConfirm:       notifyString(state.closeConfirmOff),
 		CloseWindowConfirm:         notifyString(state.closeWindowConfirmOff),
@@ -721,6 +733,7 @@ func (state *State) snapshot() savedState {
 		CommandSuggestOff:          state.history.suggestOff,
 		CommandCompletionMode:      state.completionMode().persistName(),
 		CommandAcceptHintOff:       state.history.acceptHintOff,
+		CommandTabCycle:            state.history.tabCycle,
 		SessionLogsOff:             state.sessionLogsOff,
 		SessionLogsView:            state.snapshotSessionLogsView(),
 		CommandInlineSuggestOff:    state.history.inlineOff,
@@ -745,6 +758,7 @@ func (state *State) snapshot() savedState {
 		FilePreviewMB:              state.filePreviewMB,
 		SFTPColumns:                state.sftpColumns.String(),
 		SFTPDownloadDirectory:      savedSFTPDownloadDirectory(state.sftpDownloadDirectory),
+		SFTPDownloadByHostDate:     state.sftpDownloadByHostDate,
 		SFTPTransferFilter:         state.transfers.filter,
 		DefaultEditor:              string(state.defaultEditor),
 		CustomEditorPath:           state.customEditorPath,
@@ -987,12 +1001,11 @@ func (state *State) saveWithResultModeRecovery(flushSync, refreshConflict, notif
 	}
 	defer func() {
 		message := state.noteSaveFailure()
-		unsaved := state.hasUnsavedNotes()
 		// Pending note text is not by itself a failure: a draft inside an IME
 		// composition is deliberately left unflushed by flushNoteBuffer, and a
 		// save made through pauseSave never reached the store. Only a write the
 		// store actually refused may claim the notes could not be saved.
-		failed := saveErr != nil && unsaved && state.config != nil && state.pauseSave == 0
+		failed := saveErr != nil && state.config != nil && state.pauseSave == 0 && state.hasUnsavedNotes()
 		for id, d := range state.noteDrafts() {
 			if state.noteIndex(id) < 0 {
 				continue
@@ -1228,6 +1241,7 @@ func (state *State) restoreLocal(saved savedState) {
 	state.restoreDashboard(saved.MonitorPanels, saved.MonitorActive)
 	state.backgroundOutputAlerts = saved.BackgroundOutputAlerts
 	state.setTabOrientation(tabOrientationFromString(saved.TabOrientation))
+	state.setHorizontalTabWidth(saved.HorizontalTabWidth)
 	state.tabDoubleClick = tabDoubleClickFromString(saved.TabDoubleClick)
 	state.setTabNumbers(saved.TabNumbers)
 	state.hiddenNav = hiddenNavPages(saved.HiddenNav)
@@ -1378,9 +1392,14 @@ func (state *State) restoreShared(saved savedState) {
 	recorded, specified := recordedShortcuts(saved.Shortcuts)
 	state.shortcuts = recorded
 	state.setTerminalScrollback(normalizeTerminalScrollback(saved.TerminalScrollback))
+	state.setWorkspaceMaxPanes(saved.WorkspaceMaxPanes)
 	state.terminalCursorStyle = terminalCursorStyleFromString(saved.TerminalCursor)
 	state.terminalCursorProgram = saved.TerminalCursorProgram
 	state.connectionTimeout, state.connectionKeepAlive = connectionTimes(saved)
+	state.defaultSSHPort = saved.DefaultSSHPort
+	if !validSSHPort(state.defaultSSHPort) {
+		state.defaultSSHPort = defaultPort
+	}
 	state.connectionReconnect = reconnectPolicyFromString(saved.ConnectionReconnect)
 	state.closeOnEnd = closeOnEndPolicyFromString(saved.CloseOnEnd)
 	state.terminalClipboard = terminalClipboardPolicyFromString(saved.TerminalClipboard)
@@ -1388,6 +1407,7 @@ func (state *State) restoreShared(saved savedState) {
 	state.terminalCursorSteady = saved.TerminalCursorSteady
 	state.terminalCursorThickness = cursorThicknessFromString(saved.TerminalCursorThickness)
 	state.terminalCopyOnSelect = saved.TerminalCopyOnSelect
+	state.terminalShortcutPriority = saved.TerminalShortcutPriority
 	state.terminalWordSeparators = saved.TerminalWordSeparators
 	state.terminalWordEditor = *text.NewEditor(saved.TerminalWordSeparators)
 	state.terminalRightClickPaste = saved.TerminalRightClickPaste
@@ -1412,6 +1432,10 @@ func (state *State) restoreShared(saved savedState) {
 	state.terminalBellOff = saved.TerminalBellOff
 	state.terminalLigaturesOff = saved.TerminalLigaturesOff
 	state.pasteConfirmOff = saved.TerminalPasteConfirmOff
+	state.pasteLineDelayMS = saved.TerminalPasteLineDelayMS
+	if state.pasteLineDelayMS < 1 || state.pasteLineDelayMS > maxPasteLineDelayMS {
+		state.pasteLineDelayMS = defaultPasteLineDelayMS
+	}
 	state.terminalInputClickOff = saved.TerminalInputClickOff
 	state.terminalLinkPlainClick = saved.TerminalLinkPlainClick
 	state.customSchemes = [2]*customSchemeColors{saved.CustomSchemeDark, saved.CustomSchemeLight}
@@ -1433,11 +1457,13 @@ func (state *State) restoreShared(saved savedState) {
 	state.applyFontSmoothing()
 	state.notifyOff = saved.TerminalNotifications == "off"
 	state.pasteImageOff = saved.TerminalPasteImage == "off"
+	state.containerPreferBash = saved.ContainerPreferBash
 	state.passwordHintOff = saved.TerminalPasswordHint == "off"
 	state.closeConfirmOff = saved.TerminalCloseConfirm == "off"
 	state.closeWindowConfirmOff = saved.CloseWindowConfirm == "off"
 	state.history.on = saved.CommandHistory
 	state.history.acceptHintOff = saved.CommandAcceptHintOff
+	state.history.tabCycle = saved.CommandTabCycle
 	switch saved.CommandCompletionMode {
 	case "off":
 		state.history.suggestOff, state.history.inlineOff = true, true

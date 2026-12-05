@@ -251,6 +251,10 @@ func (state *State) paintWorkspaceHeader(canvas *gfx.Canvas, size gfx.Size) (ope
 	return state.workspaceHeaderMenu != workspaceHeaderMenuNone
 }
 
+func broadcastControlWidth(canvas *gfx.Canvas, label string) float32 {
+	return float32(math.Ceil(float64(canvas.TextWidthWeight(label, workspaceHeaderLabelSize, gfx.WeightMedium)))) + 36
+}
+
 // Broadcast uses a warning treatment because it changes where keystrokes go.
 // The text and switch semantics change immediately; only the surface eases.
 func (state *State) paintWorkspaceBroadcast(canvas *gfx.Canvas, bounds gfx.Rect, label string, status workspaceConnectionState, enabled bool) {
@@ -329,6 +333,10 @@ func (state *State) workspaceTitle(workspaceID layoutcore.WorkspaceID) string {
 
 func (state *State) clickWorkspaceHeader(id gfx.ID) bool {
 	if state.clickWorkspaceArrangement(id) || state.clickWorkspacePaneTools(id) {
+		return true
+	}
+	if id == hitWorkspaceHeaderBroadcast && state.terminalPage() && state.broadcastOn() {
+		state.toggleBroadcast()
 		return true
 	}
 	if !state.workspaceManaged(state.deck.ActiveWorkspace()) || state.activeSection != sectionTerminal {

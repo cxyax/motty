@@ -338,7 +338,7 @@ func (state *State) declareTerminalMenu(c ui.C) {
 	if state.sessionSupportsEncoding(session) {
 		rows.addSubmenu(components.ContextMenuItem{
 			Label: state.encodingToolHint(session),
-			Icon:  icon(iconGlobe),
+			Icon:  icon(iconTerminalEncoding),
 		}, func(sub *ui.MenuItems) {
 			state.declareEncodingSubmenu(c, sub, session)
 		})
@@ -384,7 +384,8 @@ func (state *State) declareTerminalMenu(c ui.C) {
 		rows.add(components.ContextMenuItem{ID: hitTerminalMenuStats, Label: messages.MenuResourceMonitor, Icon: icon(iconGauge), Kind: components.ContextMenuCheckbox, Checked: session.stats != nil})
 	}
 	if state.remoteToolsOffered(session) {
-		rows.add(components.ContextMenuItem{ID: hitTerminalMenuTools, Label: messages.Tools.RemoteMenu, Icon: icon(iconProcess)})
+		rows.add(components.ContextMenuItem{ID: hitTerminalMenuTools, Label: messages.Tools.RemoteContainersMenu, Icon: icon(iconDocker)})
+		rows.add(components.ContextMenuItem{ID: hitTerminalMenuProcesses, Label: messages.Tools.RemoteProcessesMenu, Icon: icon(iconProcess)})
 	}
 	reconnect, restart, disconnect := state.canReconnect(session), state.canReconnectLive(session), state.canDisconnect(session)
 	if reconnect || restart || disconnect {
@@ -481,7 +482,9 @@ func (state *State) chooseTerminalMenu(id gfx.ID) {
 	case hitTerminalMenuTransfer:
 		state.openXYSetup(session)
 	case hitTerminalMenuTools:
-		state.openToolsWindow(session)
+		state.openContainerToolsWindow(session)
+	case hitTerminalMenuProcesses:
+		state.openProcessToolsWindow(session)
 	case hitTerminalMenuStats:
 		state.Click(hitRemoteStats)
 	case hitTerminalMenuReconnect:

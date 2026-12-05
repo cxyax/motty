@@ -238,7 +238,7 @@ func (state *State) clickWorkspaceDraft(id gfx.ID) {
 			return
 		}
 		selected := draft.selected[host.CatalogID]
-		if !selected && state.workspaceDraftSelectionCount() >= maxWorkspaceTemplateHosts {
+		if !selected && state.workspaceDraftSelectionCount() >= state.workspacePanes() {
 			return
 		}
 		draft.selected[host.CatalogID] = !selected
@@ -750,8 +750,8 @@ func (state *State) toggleWorkspaceDraftGroupMembers(members []workspaceDraftRow
 			if draft.selected[id] {
 				continue
 			}
-			if state.workspaceDraftSelectionCount() >= maxWorkspaceTemplateHosts {
-				draft.error = state.messages.WorkspaceDraftLimit
+			if state.workspaceDraftSelectionCount() >= state.workspacePanes() {
+				draft.error = state.workspaceLimitMessage()
 				break
 			}
 			draft.selected[id] = true
@@ -991,7 +991,7 @@ func (state *State) declareWorkspaceDraftHostPane(c ui.C, width, paneHeight floa
 // declareWorkspaceDraftHint declares the hint or error on the draft's last line.
 func (state *State) declareWorkspaceDraftHint(c ui.C, width float32, wide bool) {
 	draft, m := &state.workspaceDraft, state.messages
-	hint, color := m.WorkspaceDraftLimit, state.pal.muted
+	hint, color := state.workspaceLimitMessage(), state.pal.muted
 	if draft.mode == workspaceDraftTemporary {
 		hint = m.WorkspaceDraftTemporaryHint
 	} else {
@@ -1036,7 +1036,7 @@ func (state *State) declareWorkspaceDraftRow(row ui.ListRow) {
 		return
 	}
 	host, selected := r.host, draft.selected[r.host.CatalogID]
-	disabled := !selected && state.workspaceDraftSelectionCount() >= maxWorkspaceTemplateHosts
+	disabled := !selected && state.workspaceDraftSelectionCount() >= state.workspacePanes()
 	configurable := state.workspaceDraftCommandConfigurable(host)
 	height := workspaceDraftHostRowHeight
 	if configurable {

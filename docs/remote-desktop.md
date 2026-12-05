@@ -371,8 +371,9 @@ pastes as Unicode events (UTF-16 pairs; a server application that ignores Unicod
 events, such as a terminal in xrdp, shows only some of them; while the desktop is
 focused the host's input method is disabled — `TextInput.DisableIME` — so the keys
 that switch and feed a method reach the remote, which composes with its own),
-pointer with three
-buttons and horizontal/vertical wheel. Clipboard text and pictures from
+pointer with three buttons
+and the mouse's back and forward side buttons (sent as RDP extended mouse
+events), and horizontal/vertical wheel. Clipboard text and pictures from
 this computer, and files in both directions (CLIPRDR, see "Copying a picture to
 the server", "Copying files to the server" and "Copying files from the server"), per host, off
 by default. Audio output over rdpsnd — the static channel, or the
@@ -435,9 +436,12 @@ again only when the pointer reaches pixels with another picture under them or
 that picture changes, and the picture hit asks for it at each pointer place
 through `gfx.HitOptions.CursorImageAt`. Over the bars the ordinary arrow is
 shown, since the picture is not there to be inverted. The image has the
-picture's own scale in Fit mode on a following server (one image pixel is one
-picture pixel), and one device pixel otherwise, as for every shape the remote
-names.
+picture's own scale, as for every shape the remote names: one image pixel is
+one picture pixel, so the pointer covers the same picture pixels at every size
+the picture is shown at — the pane's own picture at the scale the server was
+asked for, a picture shown pixel for pixel at the display's scale, and a
+picture scaled to the pane (a chosen resolution, or a server that cannot
+follow the pane) at the scale it is scaled by.
 
 ### Quality and bandwidth
 

@@ -726,12 +726,24 @@ func (state *State) clickSettings(id gfx.ID) bool {
 		changed = state.setVerticalTabsAutoHide(!state.verticalTabs.autoHide)
 	case hitSettingsVerticalTabsGrouping:
 		changed = state.setVerticalTabsGrouping(!state.verticalTabs.grouping)
+	case hitSettingsHorizontalTabWidthDown:
+		changed = state.setHorizontalTabWidth(int(state.horizontalTabMaxWidth()) - horizontalTabWidthStep)
+	case hitSettingsHorizontalTabWidthReset:
+		changed = state.setHorizontalTabWidth(horizontalTabWidthDefault)
+	case hitSettingsHorizontalTabWidthUp:
+		changed = state.setHorizontalTabWidth(int(state.horizontalTabMaxWidth()) + horizontalTabWidthStep)
 	case hitSettingsAppearanceFollowTerminal:
 		state.appearanceFollowTerminal = !state.appearanceFollowTerminal
 		// 切换配色来源时关闭手动取色弹层，保留两个模式各自保存的颜色。
 		state.interfaceThemes.pickers = [interfaceColorCount]ui.ColorPickerState{}
 		state.rebuildTerminalLook()
 		state.invalidateRemoteToolsWindows()
+		changed = true
+	case hitD3D11LowMemoryUploads:
+		if !state.options.D3D11Renderer {
+			return false
+		}
+		state.d3d11LowMemoryUploads = !state.d3d11LowMemoryUploads
 		changed = true
 	case hitSettingsTextSizeDown:
 		changed = state.setInterfaceTextSize(state.interfaceTextSize - interfaceTextSizeStep)
@@ -745,12 +757,22 @@ func (state *State) clickSettings(id gfx.ID) bool {
 		changed = state.setTerminalFontSize(state.terminalFontSize + 1)
 	case hitSettingsFontSizeReset:
 		changed = state.setTerminalFontSize(terminalFontSizeDefault)
+	case hitSettingsPasteLineDelayValue:
+		state.beginPasteLineDelayEdit()
 	case hitSettingsScrollbackMinus:
 		changed = state.stepTerminalScrollback(-terminalScrollbackStep)
 	case hitSettingsScrollbackPlus:
 		changed = state.stepTerminalScrollback(terminalScrollbackStep)
 	case hitSettingsScrollbackValue:
 		state.beginScrollbackEdit()
+	case hitSettingsWorkspacePanesMinus:
+		changed = state.stepWorkspacePanes(-1)
+	case hitSettingsWorkspacePanesPlus:
+		changed = state.stepWorkspacePanes(1)
+	case hitSettingsWorkspacePanesValue:
+		state.beginWorkspacePanesEdit()
+	case hitSettingsSSHDefaultPort:
+		state.beginSSHPortEdit()
 	case hitSettingsShareToggle:
 		if state.shareConnections == shareConnectionsOff {
 			changed = state.setShareConnections(shareConnectionsOn)
@@ -871,6 +893,10 @@ func (state *State) settingsTabOrientationLabel(orientation tabOrientation) stri
 		return state.messages.SettingsTabsVertical
 	}
 	return state.messages.SettingsTabsHorizontal
+}
+
+func (state *State) horizontalTabWidthLabel() string {
+	return strconv.Itoa(int(state.horizontalTabMaxWidth())) + " px"
 }
 
 func (state *State) settingsTabDoubleClickLabel(action tabDoubleClickAction) string {
@@ -1075,7 +1101,20 @@ func (state *State) settingsKey(event gfx.KeyEvent) (gfx.EventResult, bool) {
 		}
 	}
 	if state.settingsCategory == settingsTerminal {
+		if result, handled := state.stepperKey(event, &state.pasteLineDelayEdit, hitSettingsPasteLineDelayValue, state.commitPasteLineDelayEdit); handled {
+			return result, true
+		}
 		if result, handled := state.stepperKey(event, &state.scrollbackEdit, hitSettingsScrollbackValue, state.commitScrollbackEdit); handled {
+			return result, true
+		}
+	}
+	if state.settingsCategory == settingsGeneral {
+		if result, handled := state.stepperKey(event, &state.workspacePanesEdit, hitSettingsWorkspacePanesValue, state.commitWorkspacePanesEdit); handled {
+			return result, true
+		}
+	}
+	if state.settingsCategory == settingsConnection {
+		if result, handled := state.stepperKey(event, &state.sshPortEdit, hitSettingsSSHDefaultPort, state.commitSSHPortEdit); handled {
 			return result, true
 		}
 	}
@@ -1088,4 +1127,22 @@ func (state *State) settingsKey(event gfx.KeyEvent) (gfx.EventResult, bool) {
 		return gfx.EventResult{Handled: true, Repaint: true}, true
 	}
 	return state.settingsScrollKey(event)
+}
+
+func validSSHPort(port int) bool { return port >= 1 && port <= 65535 }
+
+func (state *State) beginSSHPortEdit() {
+	state.sshPortEdit.begin(state.defaultSSHPort, 0)
+}
+
+func (state *State) commitSSHPortEdit() {
+	port, ok := state.sshPortEdit.commit()
+	if !ok || !validSSHPort(port) {
+		state.showActionWarning(state.messages.SettingsDefaultSSHPort, state.messages.ErrPortInvalid)
+		return
+	}
+	if port != state.defaultSSHPort {
+		state.defaultSSHPort = port
+		state.save()
+	}
 }

@@ -99,6 +99,7 @@ type sftpWindowUI struct {
 	columnFitDivider [2]int
 	columnArea       [2]gfx.Rect
 	columnWidths     [2]sftpColumnMetrics
+	columnReorder    [2]sftpColumnHeaderDrag
 	// split is the divider between the panes. It holds the position in pixels and
 	// keeps the share across a window resize; the page declares it as ui.Splitter.
 	split             ui.SplitterState
@@ -128,6 +129,7 @@ type sftpWindowScratch struct {
 	// page is not drawn in a page of its own, so it reads its size from here.
 	bounds  gfx.Rect
 	local   bool
+	scrollX float32
 	header  ui.Box
 	address ui.Box
 	starBox ui.Box
@@ -191,6 +193,26 @@ func (w *sftpWindow) paint(canvas *gfx.Canvas, size gfx.Size) {
 		return
 	}
 	w.paintFileManagerDetails(canvas, w.ui.bounds, gfx.Rect{Width: size.Width, Height: size.Height})
+}
+
+// paintPaneHeaderOverlays refreshes each pane's column header geometry and
+// paints column resize dividers (when dividers is true) and reorder feedback.
+func (w *sftpWindow) paintPaneHeaderOverlays(canvas *gfx.Canvas, dividers bool) {
+	for side := range w.ui.panes {
+		header := w.ui.panes[side].header
+		if !header.Valid() {
+			continue
+		}
+		rect := header.Rect()
+		if rect.Width <= 16 || rect.Height <= 0 {
+			continue
+		}
+		w.ui.columnArea[side] = gfx.Rect{X: rect.X + 8 - w.ui.panes[side].scrollX, Y: rect.Y, Width: rect.Width - 16, Height: rect.Height}
+		if dividers && w.owner.sftpColumnResizeAvailable() {
+			w.paintColumnDividers(canvas, side, rect)
+		}
+		w.paintColumnReorder(canvas, side)
+	}
 }
 
 // The window's body is a padded column: the panes take what is left, the transfer
@@ -403,6 +425,12 @@ func (w *sftpWindow) declareStatusLine(c ui.C) {
 	m := w.owner.messages
 	theme := w.owner.Theme()
 	status := w.view.status
+	// A remote deletion runs beside the window's other work; while nothing
+	// else holds the remote side, the status line is the deletion's.
+	deleting := w.view.deletingRemote() && !w.view.busy
+	if deleting {
+		status = w.owner.sftpDeleteStatus(w.view)
+	}
 	if w.view.errorText != "" {
 		status = w.view.errorText
 	}
@@ -422,9 +450,20 @@ func (w *sftpWindow) declareStatusLine(c ui.C) {
 			status = m.SFTPWindow.DragHint
 		}
 	}
+	// The deletion's own cancel: it stops the deletion and leaves the
+	// transfers and listings on the connection alone.
+	cancelDelete := func() {
+		if !w.view.deletingRemote() {
+			return
+		}
+		if ui.Button(c, m.SFTPCancelTransfer).XSmall().Ghost().Shrink(0).Clicked() {
+			w.owner.cancelSFTPDelete(w.view)
+			w.invalidate()
+		}
+	}
 	if w.browse.enabled {
 		ui.Row(c).Height(sftpWindowStatusHeight).Gap(6).Items(ui.Center).Children(func() {
-			if w.view.busy || w.view.localBusy {
+			if w.view.busy || w.view.localBusy || deleting {
 				ui.Spinner(c).Size(16, 16).Shrink(0)
 			}
 			ui.Icon(c, lucideIcons[iconSFTPBrowseSync]).Size(14, 14).Color(w.owner.pal.success)
@@ -435,14 +474,16 @@ func (w *sftpWindow) declareStatusLine(c ui.C) {
 			if status != "" && status != w.browseDescription() {
 				ui.Text(c, status).FontSize(theme.Metrics.FontSizeS).Color(theme.MutedForeground).Ellipsis().Grow(1)
 			}
+			cancelDelete()
 		})
 		return
 	}
 	ui.Row(c).Height(sftpWindowStatusHeight).Gap(6).Items(ui.Center).Children(func() {
-		if w.view.busy || w.view.localBusy {
+		if w.view.busy || w.view.localBusy || deleting {
 			ui.Spinner(c).Size(16, 16).Shrink(0)
 		}
 		ui.Text(c, status).FontSize(theme.Metrics.FontSizeS).Color(theme.MutedForeground).Ellipsis().Grow(1).LineHeight(sftpWindowStatusHeight)
+		cancelDelete()
 	})
 }
 
@@ -489,6 +530,7 @@ func (w *sftpWindow) paintPaneDetails(canvas *gfx.Canvas, s *sftpWindowScratch, 
 		}
 	}
 	area := s.list.ScrollState()
+	viewportHeight := listBounds.Height
 	if area != nil {
 		if w.ui.offset[side] != w.ui.offsetSynced[side] {
 			// The model (history restore, a filter, a sort, a test) asked for an
@@ -497,9 +539,16 @@ func (w *sftpWindow) paintPaneDetails(canvas *gfx.Canvas, s *sftpWindowScratch, 
 		}
 		folder.listScroll = area
 		folder.scrollOffset = area.Offset
+		folder.scrollX = area.OffsetX
 		w.ui.offset[side] = area.Offset
 		w.ui.offsetSynced[side] = area.Offset
 		folder.first = max(0, int(area.Offset/sftpRowHeight))
+		if area.Viewport > 0 {
+			viewportHeight = area.Viewport
+		}
+		if snapSFTPScroll(area.OffsetX) != s.scrollX {
+			canvas.RequestFrame()
+		}
 	}
 	folder.visibleRows = max(1, int(listBounds.Height/sftpRowHeight))
 }
@@ -528,14 +577,12 @@ func (w *sftpWindow) declareSudoToggle(c ui.C) ui.Box {
 // side even when the panes swap places.
 func (w *sftpWindow) declarePane(c ui.C, s *sftpWindowScratch) {
 	local := s.local
-	// The draft belongs to one pane, so each pane says what would keep it from
-	// being painted there: the page's own blocks, and for the server's files
-	// the connection behind them.
-	blocked := w.localListBlocked()
-	if !local {
-		blocked = blocked || !w.connected()
+	// Only the owning pane checks focus. The other pane may be declared
+	// after the editor requested focus but before the frame applies it.
+	if edit := w.view.rename; edit != nil && edit.local == local {
+		blocked := w.localListBlocked() || !local && !w.connected()
+		w.view.reconcileSFTPRename(c.Canvas(), blocked)
 	}
-	w.view.reconcileSFTPRename(c.Canvas(), blocked)
 	side := sideIndex(local)
 	folder := w.folder(local)
 	theme, m := w.owner.Theme(), w.owner.messages
@@ -657,10 +704,13 @@ func (w *sftpWindow) declarePane(c ui.C, s *sftpWindowScratch) {
 				}
 				for _, action := range w.selectionActions(local) {
 					style := iconButtonQuiet
+					// One remote deletion at a time: the next waits for it.
+					deleteWaits := false
 					if sftpWindowActionIDs[action.index] == hitSFTPDelete {
 						style = iconButtonDanger
+						deleteWaits = !local && w.view.deletingRemote()
 					}
-					icon(sftpWindowActions[sideIndex(local)].At(action.index), action.glyph, action.label, w.browse.pending != nil || w.view.busy && !local || local && w.view.localBusy || !local && !w.connected(), style)
+					icon(sftpWindowActions[sideIndex(local)].At(action.index), action.glyph, action.label, w.browse.pending != nil || w.view.busy && !local || local && w.view.localBusy || !local && !w.connected() || deleteWaits, style)
 				}
 			})
 			if bounds.Height >= 320 {

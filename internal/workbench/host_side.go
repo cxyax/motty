@@ -1,8 +1,6 @@
 package workbench
 
 import (
-	"strings"
-
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
 )

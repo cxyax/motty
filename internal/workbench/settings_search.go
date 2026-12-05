@@ -161,9 +161,13 @@ func (state *State) eachSettingsEntry(add func(settingsEntry)) {
 	row(settingsGeneral, m.SettingsTabNumbers, "")
 	row(settingsGeneral, m.SettingsTabNumberKeys, m.SettingsTabNumberKeysDescription)
 	row(settingsGeneral, m.SettingsOutputAlerts, m.SettingsOutputAlertsDescription)
+	row(settingsGeneral, m.SettingsFileRenameOnClick, m.SettingsFileRenameOnClickDescription)
 
 	if state.options.StartAtLogin != nil {
 		row(settingsGeneral, tools.GeneralLogin, "")
+	}
+	if state.options.D3D11Renderer {
+		rowSearch(settingsGeneral, m.SettingsD3D11Memory, m.SettingsD3D11MemoryDescription, "graphics GPU memory")
 	}
 	if state.options.SetTrayIcon != nil {
 		row(settingsGeneral, tools.GeneralTrayIcon, tools.GeneralTrayIconDescription)
@@ -172,6 +176,7 @@ func (state *State) eachSettingsEntry(add func(settingsEntry)) {
 		row(settingsGeneral, tools.GeneralClose, "")
 	}
 	row(settingsGeneral, tools.GeneralKeepWindows, tools.GeneralKeepWindowsDescription)
+	row(settingsGeneral, m.SettingsWorkspaceMaxPanes, m.SettingsWorkspaceMaxPanesDescription)
 	if state.options.NewWindow != nil {
 		row(settingsGeneral, tools.GeneralRelaunch, "")
 	}
@@ -202,7 +207,9 @@ func (state *State) eachSettingsEntry(add func(settingsEntry)) {
 		row(settingsAppearance, m.SettingsToolbarPosition, m.SettingsToolbarPositionDescription)
 	}
 	row(settingsAppearance, m.SettingsTabOrientation, "")
-	if state.tabOrientation == tabsVertical {
+	if state.tabOrientation == tabsHorizontal {
+		row(settingsAppearance, m.SettingsHorizontalTabWidth, m.SettingsHorizontalTabWidthDescription)
+	} else {
 		row(settingsAppearance, m.SettingsTabsAutoHide, m.SettingsTabsAutoHideDescription)
 		row(settingsAppearance, m.SettingsTabsGrouping, m.SettingsTabsGroupingDescription)
 	}
@@ -228,8 +235,10 @@ func (state *State) eachSettingsEntry(add func(settingsEntry)) {
 	row(settingsTerminal, tools.TabTitleRow, tools.TabTitleDescription)
 	row(settingsTerminal, tools.PasteImageRow, tools.PasteImageDescription)
 	row(settingsTerminal, tools.PasteConfirmRow, tools.PasteConfirmDescription)
+	row(settingsTerminal, m.PasteReview.Interval, m.PasteReview.IntervalDescription)
 	row(settingsTerminal, tools.CloseConfirmRow, "")
 	row(settingsTerminal, tools.CloseWindowConfirmRow, "")
+	row(settingsTerminal, tools.ContainerPreferBash, tools.ContainerPreferBashHint)
 	row(settingsTerminal, tools.PasswordHintRow, tools.PasswordHintDescription)
 	row(settingsTerminal, tools.NotifyRow, tools.NotifyDescription)
 	group(settingsTerminal, m.FindSettings.Title, m.FindSettings.Title, "")
@@ -238,8 +247,8 @@ func (state *State) eachSettingsEntry(add func(settingsEntry)) {
 	row(settingsTerminal, m.FindSettings.Opacity, "")
 	row(settingsTerminal, m.FindSettings.Origin, "")
 	group(settingsTerminal, m.Completion.Group, m.Completion.Group, "")
-	row(settingsTerminal, m.Completion.CatalogRow, "")
 	row(settingsTerminal, state.messages.History.SuggestRow, state.messages.History.SuggestDescription)
+	row(settingsTerminal, m.Completion.TabCycleRow, m.Completion.TabCycleDescription)
 	row(settingsTerminal, m.Completion.AcceptHintRow, "")
 	row(settingsTerminal, state.messages.History.SettingsRow, state.messages.History.SettingsDescription)
 	row(settingsTerminal, state.messages.History.ClearRow, state.messages.History.ClearDescription)
@@ -260,6 +269,7 @@ func (state *State) eachSettingsEntry(add func(settingsEntry)) {
 	row(settingsTerminal, tools.BgVisibility, "")
 
 	row(settingsConnection, m.SettingsConnectionTimeout, m.SettingsConnectionTimeoutDescription)
+	row(settingsConnection, m.SettingsDefaultSSHPort, m.SettingsDefaultSSHPortDescription)
 	// The setting is called "SSH liveness probe" now, but the wording users know
 	// it by still finds it. The alias follows the language, as the rest of the
 	// index does.
@@ -310,6 +320,7 @@ func (state *State) eachSettingsEntry(add func(settingsEntry)) {
 		row(settingsFiles, tools.FilesCustomEditor, tools.FilesEditorCustomDescription)
 	}
 	row(settingsFiles, tools.FilesDownloadDirectory, tools.FilesDownloadAskDescription)
+	row(settingsFiles, tools.FilesDownloadByHostDate, tools.FilesDownloadByHostDateDescription)
 	row(settingsFiles, tools.FilesParallel, "")
 	row(settingsFiles, tools.FilesKeepTimes, tools.FilesKeepTimesDescription)
 
@@ -347,6 +358,7 @@ func (state *State) eachSettingsEntry(add func(settingsEntry)) {
 	row(settingsAssistant, ai.ModelsTitle, "")
 	group(settingsAssistant, ai.BehaviourTitle, ai.AutoRun, ai.AutoRunDesc)
 	group(settingsAssistant, ai.BehaviourTitle, ai.MaxSteps, ai.MaxStepsDesc)
+	group(settingsAssistant, ai.BehaviourTitle, ai.TargetLimit, ai.TargetLimitDesc)
 	group(settingsAssistant, ai.BehaviourTitle, ai.ContextLines, ai.ContextLinesDesc)
 	group(settingsAssistant, ai.BehaviourTitle, ai.SendKey, "")
 	group(settingsAssistant, ai.BehaviourTitle, ai.Redact, ai.RedactDesc)
@@ -364,6 +376,7 @@ func (state *State) eachSettingsEntry(add func(settingsEntry)) {
 	row(settingsMCP, ai.AgentConfig, "")
 	row(settingsMCP, ai.AgentActivity, ai.AgentActivityNone)
 
+	row(settingsShortcuts, m.ShortcutsTerminalPriority, m.ShortcutsTerminalPriorityDescription)
 	for action := shortcutAction(1); action < shortcutActionCount; action++ {
 		row(settingsShortcuts, state.shortcutActionLabel(action), state.shortcuts.labels[action])
 	}

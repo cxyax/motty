@@ -120,9 +120,9 @@ func TestSFTPResizesReorderedOwnershipColumns(t *testing.T) {
 	}
 	state.sftpColumns = restoreSFTPColumnPreferences("name,size,modified,group,owner,permissions")
 	narrow := state.sftpColumnMetrics(250, 8)
-	var total float32
-	for _, width := range narrow {
-		total += width
+	total := state.sftpColumnTotalWidth(narrow, 8)
+	if narrow[sftpColumnName] < sftpColumnMinName || total <= 250 {
+		t.Fatalf("narrow columns should keep readable widths and overflow to horizontal scroll: %v (total=%v)", narrow, total)
 	}
 	if narrow[sftpColumnName] < 100 || total+6*8 > 250.01 {
 		t.Fatalf("narrow columns lose filename or overflow: %v", narrow)

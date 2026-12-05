@@ -315,9 +315,6 @@ func resolveCell(cell term.Cell, pal *palette, inactive bool) cellStyle {
 		fg = brighten(fg)
 	}
 	style := cellStyle{fg: pal.termColor(fg, pal.termFG)}
-	if cell.BG != 0 && !pal.hideApplicationBackground {
-		style.bg, style.hasBG = pal.termColor(cell.BG, pal.terminal), true
-	}
 	if cell.Attr&term.Inverse != 0 {
 		inkSource := pal.termColor(cell.BG, pal.terminal) // the background becomes the ink
 		style.bg, style.hasBG = pal.termColor(cell.FG, pal.termFG), true

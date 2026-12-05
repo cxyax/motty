@@ -39,6 +39,11 @@ const (
 	ButtonLeft Buttons = 1 << iota
 	ButtonMiddle
 	ButtonRight
+	// ButtonBack and ButtonForward are the side buttons of a mouse, which
+	// browsers and file managers use to move through history. A protocol with
+	// no such buttons ignores them.
+	ButtonBack
+	ButtonForward
 )
 
 // Wheel is a scroll of whole notches: positive Y is down (toward newer
@@ -120,6 +125,16 @@ type KeyEvent struct {
 	Typed  rune
 	Down   bool
 	Repeat bool
+}
+
+// LockKeys is which of this computer's lock keys are on. A lock key stays on
+// after it is released, so the remote system cannot follow the keys it is sent:
+// a protocol that carries the state (RDP) is told, and applies it, so that both
+// keyboards type the same case and the keypad types the same digits.
+type LockKeys struct {
+	CapsLock   bool
+	NumLock    bool
+	ScrollLock bool
 }
 
 // Info describes a connection for display.
@@ -381,6 +396,13 @@ type Resizer interface {
 	Resize(width, height int, scale float32) error
 }
 
+// Refresher is a Session that can ask the server to repaint a desktop region.
+// It is used when a desktop becomes visible again after it was out of sight.
+type Refresher interface {
+	Session
+	Refresh(rect Rect) error
+}
+
 // Monitor is one display of a multi-monitor desktop, in the pixels of the
 // remote desktop. The primary monitor's top-left corner is the origin, so a
 // monitor left of or above it has a negative X or Y.
@@ -516,6 +538,13 @@ type Options struct {
 	// happens when someone is already at the console is its decision, not the
 	// client's. VNC has no such session.
 	Console bool
+	// LockKeys is which of this computer's lock keys are on when the connection
+	// opens. A backend whose protocol carries the state (RDP) tells the remote
+	// system during the handshake, so a session that starts with Caps Lock on
+	// types capitals on both sides from the first key; a backend that has no
+	// such message (VNC) ignores it. The state is asked for again through
+	// LockKeySynchronizer while the session runs.
+	LockKeys LockKeys
 	// StandardSecurity makes an RDP connection use Standard RDP Security only,
 	// with no TLS and no NLA, for a server that offers nothing else or whose
 	// administrator chose that layer. Its traffic is encrypted from a server key

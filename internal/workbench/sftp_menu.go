@@ -281,6 +281,8 @@ func (state *State) sftpFileMenuRows(session *Session, view *sftpView, transfers
 	if count > 0 {
 		rows.add(components.ContextMenuItem{ID: hitSFTPCopyName, Label: messages.SFTPWindow.CopyName, Icon: icon(iconCopy)})
 		rows.add(components.ContextMenuItem{ID: hitSFTPCopyPath, Label: messages.SFTPWindow.CopyPath, Icon: icon(iconCopy)})
+	} else if view.active().path != "" {
+		rows.add(components.ContextMenuItem{ID: hitSFTPCopyCurrentPath, Label: messages.SFTPWindow.CopyCurrentPath, Icon: icon(iconCopy)})
 	}
 	if count > 0 {
 		// The dialog describes one entry, or a whole selection by its counts and

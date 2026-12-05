@@ -9,6 +9,7 @@ import (
 	"github.com/vivaui/viva/ui"
 	"motty/internal/ai/agent"
 	"motty/internal/ai/risk"
+	"motty/internal/ai/store"
 )
 
 const (
@@ -507,13 +508,14 @@ func (state *State) declareAIReasoningChip(c ui.C) ui.Box {
 	effort := state.aiEffectiveReasoningEffort()
 	label := state.aiReasoningEffortLabel(effort)
 	displayText := m.ReasoningEffort + ": " + label
+	hint := m.ReasoningEffortHint + "\n" + displayText
 
 	fill := pal.surfaceSoft
 	if canvas := c.Canvas(); canvas != nil && (canvas.Pressed() == hitAIReasoningChip || canvas.Hovered() == hitAIReasoningChip) || state.ai.panel.reasoningMenu {
 		fill = pal.surfaceHot
 	}
 	return ui.Row(c).Height(aiSendSize-4).PadX(9).Gap(5).Shrink(1).MinWidth(50).Items(ui.Center).Background(fill).Radius((aiSendSize-4)/2).
-		HitWith(hitAIReasoningChip, displayText, gfx.HitOptions{Role: gfx.RoleButton, Expanded: state.ai.panel.reasoningMenu, Hint: m.ReasoningEffortHint}).Children(func() {
+		HitWith(hitAIReasoningChip, displayText, gfx.HitOptions{Role: gfx.RoleButton, Expanded: state.ai.panel.reasoningMenu, Hint: hint}).Children(func() {
 		ui.Icon(c, lucideIcons[iconSliders]).Size(12, 12).Color(pal.muted).Shrink(0)
 		ui.Text(c, displayText).FontSize(metrics.FontSizeS).Weight(gfx.WeightMedium).Color(pal.muted).Ellipsis().Shrink(1)
 		ui.Icon(c, lucideIcons[iconChevronDown]).Size(12, 12).Color(pal.muted).Shrink(0).MarginSides(0, 0, 0, 2)
@@ -564,7 +566,7 @@ func (state *State) declareAIModelChip(c ui.C) ui.Box {
 			chipIcon = lucideIcons[iconSliders]
 		}
 		ui.Icon(c, chipIcon).Size(13, 13).Color(pal.muted).Shrink(0)
-		ui.Text(c, label).FontSize(metrics.FontSizeS).Weight(gfx.WeightMedium).Color(pal.muted).Ellipsis().Shrink(1)
+		ui.Text(c, label).FontSize(metrics.FontSizeS).Weight(gfx.WeightMedium).Color(pal.muted).Ellipsis().EllipsisTooltip(true).Shrink(1)
 		ui.Icon(c, lucideIcons[iconChevronDown]).Size(12, 12).Color(pal.muted).Shrink(0).MarginSides(0, 0, 0, 2)
 		if state.ai.panel.modelMenu {
 			state.declareAIModelMenu(c, aiChipMenuAnchor(c, hitAIModelChip, accessible))
@@ -661,8 +663,8 @@ type aiMenuProvider struct {
 
 // aiMenuModel is a model the chip offers.
 type aiMenuModel struct {
-	name    string
-	current bool
+	name, label string
+	current     bool
 }
 
 // aiMenuProviders lists the enabled providers and the models switched on in the
@@ -687,10 +689,12 @@ func (state *State) aiMenuProviders() []aiMenuProvider {
 			}
 			current := selected && model.Name == ai.modelName
 			listed = listed || current
-			entry.models = append(entry.models, aiMenuModel{name: model.Name, current: current})
+			label := state.aiModelLabel(provider.Kind == store.KindCodexCLI, model)
+			entry.models = append(entry.models, aiMenuModel{name: model.Name, label: label, current: current})
 		}
 		if selected && !listed {
-			entry.models = append(entry.models, aiMenuModel{name: ai.modelName, current: true})
+			label := state.aiModelLabel(provider.Kind == store.KindCodexCLI, store.Model{Name: ai.modelName})
+			entry.models = append(entry.models, aiMenuModel{name: ai.modelName, label: label, current: true})
 		}
 		if len(entry.models) > 0 {
 			list = append(list, entry)
@@ -733,14 +737,14 @@ func (state *State) declareAIModelMenu(c ui.C, anchor ui.Box) {
 			provider := &providers[index]
 			var modelsWidth float32
 			for _, model := range provider.models {
-				modelsWidth = max(modelsWidth, textWidth(model.name))
+				modelsWidth = max(modelsWidth, textWidth(model.label))
 			}
 			modelsMenuWidth := aiMenuWidth(modelsWidth)
 			menu.Sub(provider.name, func(to *ui.MenuItems) {
 				to.WidthRange(modelsMenuWidth, modelsMenuWidth)
 				for row := range provider.models {
 					model := &provider.models[row]
-					if to.Item(model.name).Chosen(model.current).Clicked() {
+					if to.Item(model.label).Chosen(model.current).Clicked() {
 						state.aiChooseModel(index, row)
 					}
 				}

@@ -183,9 +183,10 @@ func TestZshIntegrationEmitsPromptReadyFromZleLineInit(t *testing.T) {
 // cannot consume the connection's login message (ADR 0025).
 func TestProbeShellAnswersFromTheLoginShell(t *testing.T) {
 	answers := map[string]struct {
-		output string
-		path   string
-		want   shellkind.Kind
+		kindOutput string
+		pathOutput string
+		path       string
+		want       shellkind.Kind
 	}{
 		"posix":      {"\x1emotty-shell:/bin/bash\x1f\nOpenTerm-shell:\n", "/bin/bash", shellkind.POSIX},
 		"powershell": {"OpenTerm-shell:System.Management.Automation.PSVersionHashtable\r\n", "", shellkind.PowerShell},
@@ -201,10 +202,14 @@ func TestProbeShellAnswersFromTheLoginShell(t *testing.T) {
 				server.version = "SSH-2.0-OpenSSH_9.6"
 				server.command = func(command string, channel ssh.Channel) {
 					defer channel.Close()
-					if command != shellProbe {
+					switch command {
+					case shellProbe:
+						io.WriteString(channel, answer.kindOutput)
+					case shellIntegrationProbe:
+						io.WriteString(channel, answer.pathOutput)
+					default:
 						t.Errorf("unexpected command %q", command)
 					}
-					io.WriteString(channel, answer.output)
 					_, _ = channel.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{0}))
 				}
 			})
@@ -214,6 +219,37 @@ func TestProbeShellAnswersFromTheLoginShell(t *testing.T) {
 				t.Fatalf("ProbeShell = %q, %v; want %q, %v", path, kind, answer.path, answer.want)
 			}
 		})
+	}
+}
+
+// Windows OpenSSH runs an exec request through cmd.exe, which executes only the
+// first line of a multiline command. The shell-family probe must therefore be a
+// single portable command; otherwise cmd.exe never reaches the echo that names
+// it and terminal_exec falls back to the POSIX wrapper.
+func TestProbeShellClassifiesCmdWhenServerRunsOnlyTheFirstLine(t *testing.T) {
+	server := startServer(t, func(server *testServer) {
+		server.password, server.shell = "secret", echoShell
+		server.version = "SSH-2.0-OpenSSH_for_Windows_9.5"
+		server.command = func(command string, channel ssh.Channel) {
+			defer channel.Close()
+			if first, _, ok := strings.Cut(command, "\n"); ok {
+				command = first
+			}
+			switch {
+			case strings.HasPrefix(command, "printf "):
+				io.WriteString(channel, "'printf' is not recognized as an internal or external command\r\n")
+			case strings.HasPrefix(command, `echo "motty-shell:`):
+				io.WriteString(channel, "\"motty-shell:$PSVersionTable$FISH_VERSION\"\r\n")
+			default:
+				t.Errorf("unexpected command %q", command)
+			}
+			_, _ = channel.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{0}))
+		}
+	})
+	h := connect(t, server)
+	path, kind := h.conn.ProbeShell(context.Background())
+	if path != "" || kind != shellkind.Cmd {
+		t.Fatalf("ProbeShell = %q, %v; want no integration path and cmd.exe", path, kind)
 	}
 }
 

@@ -72,6 +72,20 @@ func (state *State) recordTerminalDirectory(sessionID uint32, cwd term.Cwd, repl
 	session.term.followSeq++
 }
 
+// followedTerminalDirectory is the remote folder a file view opened from this
+// terminal starts in: the last report following accepted from its shell, while
+// following is on.
+func (state *State) followedTerminalDirectory(session *Session) (string, bool) {
+	if state.sftpFollowOff || session == nil || session.term == nil || session.containerCommand != "" || !session.hasServer() {
+		return "", false
+	}
+	directory := session.term.reportedDirectory.Path
+	if !validSyncDirectory(directory) {
+		return "", false
+	}
+	return path.Clean(directory), true
+}
+
 func (state *State) navigateSFTPDirectory(view *sftpView, directory string) {
 	state.navigateSFTPDirectoryNavigation(view, directory, sftpNavigationManual, 0)
 }
@@ -145,7 +159,7 @@ func (state *State) prepareTerminalDirectory(view *sftpView, directory string, l
 // still not a prompt. The terminator is required and trailing spaces are
 // anchored, so an echoed command line cannot match.
 var familiarShellPrompt = regexp.MustCompile(
-	`^(?:(?:[^\s@]+@[^\s:]+:[^\r\n#$]*|\[[^\r\n]*@[^\r\n]*\]|(?:ba|z|da|k)?sh(?:-[0-9.]+)?)?[#$]|[A-Za-z][A-Za-z0-9._-]*[%#])[ \t]*$`)
+	`^(?:\([^\r\n()]+\)[ \t]+)*(?:(?:[^\s@]+@[^\s:]+:[^\r\n#$]*|\[[^\r\n]*@[^\r\n]*\]|(?:ba|z|da|k)?sh(?:-[0-9.]+)?)?[#$]|(?:[^\s@]+@[^\s:]+[ \t]+[^\s#$%]+[ \t]+|[A-Za-z][A-Za-z0-9._-]*)[%#])[ \t]*$`)
 
 func (state *State) terminalLocateReady(session *Session) bool {
 	if state.terminalDirectoryReady(session) {

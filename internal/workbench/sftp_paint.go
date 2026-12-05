@@ -8,9 +8,12 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
+	"github.com/vivaui/viva/text"
 	"github.com/vivaui/viva/ui"
 	"motty/internal/sftpclient"
 	"motty/internal/sshconn"
@@ -62,6 +65,7 @@ type sftpPanelScratch struct {
 	// How the List's rows were declared this paint: the column widths and the
 	// width of a row, which the header shares.
 	rowWidth     float32
+	scrollX      float32
 	columnArea   gfx.Rect
 	columnWidths sftpColumnMetrics
 }
@@ -147,6 +151,12 @@ func (state *State) declareSFTPPanel(c ui.C) {
 	}
 	status := view.status
 	statusColor := pal.muted
+	// A remote deletion runs beside the panel's other work. While nothing
+	// else holds the panel, the status line is the deletion's.
+	deleting := view.deletingRemote() && !view.busy && !(local && view.localBusy)
+	if deleting {
+		status = state.sftpDeleteStatus(view)
+	}
 	if view.errorText != "" {
 		status = view.errorText
 		statusColor = pal.danger
@@ -305,14 +315,10 @@ func (state *State) declareSFTPPanel(c ui.C) {
 		// column. The List takes what the header leaves.
 		searching, rows := folder.searching(), folder.shownRows()
 		width := max(s.bounds.Width-2*sftpPad, 0)
-		visible := 0
-		if folder.listHeight > 0 {
-			visible = int(folder.listHeight / sftpRowHeight)
-		}
-		scrolls := len(rows) > visible && visible > 0
-		rowWidth := width
+		scrolls := folder.listHeight > 0 && float32(len(rows))*sftpRowHeight > folder.listHeight
+		viewportRowWidth := width
 		if scrolls {
-			rowWidth = max(rowWidth-10, 0)
+			viewportRowWidth = max(viewportRowWidth-catalogBarGutter, 0)
 		}
 		s.rowWidth = rowWidth
 		resizable := state.sftpColumnResizeAvailable()
@@ -326,7 +332,7 @@ func (state *State) declareSFTPPanel(c ui.C) {
 					if entry.Enabled {
 						state.declareSFTPSortHeader(c, hitSFTPColumnList.At(int(entry.Key)), entry.Key, folder.sortOrder, folder.sortChosen, columns[entry.Key], false, entry.Key == sftpColumnModified)
 					}
-				}
+				})
 			})
 			state.declareSFTPParentRow(c, tree.ID(hitSFTPColumnList, "parent-directory"), folder, local, func(parent string) {
 				if state.modal != modalNone || !state.sftpNavigationReady(view, local) {
@@ -344,6 +350,13 @@ func (state *State) declareSFTPPanel(c ui.C) {
 		if folder.listPendingFirst >= 0 {
 			folder.list.ScrollTo(folder.listPendingFirst, ui.ListStart)
 			folder.listPendingFirst = -1
+		}
+		rightPad, bottomPad := float32(0), float32(0)
+		if scrolls {
+			rightPad = catalogBarGutter
+		}
+		if overflowX {
+			bottomPad = catalogBarGutter
 		}
 		s.listSlot = ui.List(c, &folder.list, len(rows), func(row ui.ListRow) {
 			state.declareSFTPListRow(row, folder, view, searching, rowWidth, columns)
@@ -418,7 +431,8 @@ func (state *State) declareSFTPPanel(c ui.C) {
 					add(hitSFTPCopyFiles, iconCopy, messages.SFTPWindow.CopyFiles, false)
 					addIcon(hitSFTPPasteFiles, iconPaste, messages.SFTPWindow.PasteFiles, opBusy || !pasteReady, false)
 					add(hitSFTPProperties, iconInfo, messages.SFTPWindow.PropertiesTitle, false)
-					add(hitSFTPDelete, iconTrash, messages.SFTPDelete, true)
+					// One remote deletion at a time: the next waits for it.
+					addIcon(hitSFTPDelete, iconTrash, messages.SFTPDelete, opBusy || !local && view.deletingRemote(), true)
 				})
 				details := ""
 				if one {
@@ -443,7 +457,7 @@ func (state *State) declareSFTPPanel(c ui.C) {
 			statusRow = statusRow.Height(28)
 		}
 		statusRow.Children(func() {
-			if view.busy || local && view.localBusy {
+			if view.busy || local && view.localBusy || deleting {
 				ui.Spinner(c).Size(16, 16)
 			}
 			if view.errorText != "" {
@@ -453,7 +467,7 @@ func (state *State) declareSFTPPanel(c ui.C) {
 			} else {
 				ui.Text(c, status).FontSize(metrics.FontSizeS).Weight(gfx.WeightMedium).Color(statusColor).Ellipsis().Grow(1)
 			}
-			if view.busy {
+			if view.busy || deleting {
 				cancel := ui.Button(c, messages.SFTPCancelTransfer).Small().Outline()
 				if cancel.Clicked() {
 					state.cancelSFTPOperation(view)
@@ -503,8 +517,8 @@ func (state *State) paintSFTPPanelColumnDividers(canvas *gfx.Canvas) {
 	if header.Width <= 16 || header.Height <= 0 {
 		return
 	}
-	s.columnArea = gfx.Rect{X: header.X + 8, Y: header.Y, Width: header.Width - 16, Height: header.Height}
-	state.paintSFTPColumnResize(canvas, s.columnArea, s.columnWidths, 0, hitSFTPPanelColumnDivider, 0)
+	s.columnArea = gfx.Rect{X: header.X + 8 - s.scrollX, Y: header.Y, Width: header.Width - 16, Height: header.Height}
+	state.paintSFTPColumnResize(canvas, s.columnArea, header, s.columnWidths, 0, hitSFTPPanelColumnDivider, 0)
 }
 
 func (state *State) paintSFTPList(canvas *gfx.Canvas, s *sftpPanelScratch, session *Session, view *sftpView) {
@@ -513,12 +527,20 @@ func (state *State) paintSFTPList(canvas *gfx.Canvas, s *sftpPanelScratch, sessi
 	searching, rows := folder.searching(), folder.shownRows()
 	body := s.listSlot.Rect()
 	folder.listHeight = body.Height
-	folder.visibleRows = max(0, int(body.Height/sftpRowHeight))
+	viewportHeight := body.Height
 	if scroll := s.listSlot.ScrollState(); scroll != nil {
 		folder.listScroll = scroll
 		folder.scrollOffset = scroll.Offset
+		folder.scrollX = scroll.OffsetX
 		folder.first = max(0, int(scroll.Offset/sftpRowHeight))
+		if scroll.Viewport > 0 {
+			viewportHeight = scroll.Viewport
+		}
+		if snapSFTPScroll(scroll.OffsetX) != s.scrollX {
+			canvas.RequestFrame()
+		}
 	}
+	folder.visibleRows = max(0, int(viewportHeight/sftpRowHeight))
 
 	if !searching {
 		if header := s.listHeader.Rect(); header.Height > 0 {
@@ -1155,7 +1177,7 @@ func (state *State) declareSFTPDialog(c ui.C, viewport gfx.Rect, view *sftpView)
 		submitLabel = messages.Tools.ExtractConfirm
 	case sftpDialogCompress:
 		title = messages.Tools.CompressTitle
-		description = fmt.Sprintf(messages.Tools.CompressDescriptionFmt, view.active().displayFilename(view.dialogEntry.Name))
+		description = fmt.Sprintf(messages.Tools.CompressDescriptionFmt, state.archiveSourceName(view, view.archiveDialogSources()))
 		fieldLabel = messages.Tools.CompressName
 		submitLabel = messages.Tools.CompressConfirm
 	case sftpDialogDiscardEdit:
@@ -1214,7 +1236,7 @@ func (state *State) declareSFTPDialog(c ui.C, viewport gfx.Rect, view *sftpView)
 		if sftpChmodRecursiveAvailable(view) {
 			body += 8 + c.Theme().Metrics.ControlHeight
 		}
-	case view.dialog == sftpDialogExtract:
+	case view.dialog == sftpDialogExtract || view.dialog == sftpDialogCompress:
 		body = withError(6+dialogRowHeight(c.Theme())+8+c.Theme().Metrics.ControlHeight, view.dialogError)
 	case fieldDialog:
 		body = 6 + dialogRowHeight(c.Theme())
@@ -1308,7 +1330,7 @@ func (state *State) declareSFTPDialogField(c ui.C, view *sftpView, i int, label 
 	view.dialogTexts[i].Disabled = disabled
 	view.dialogTexts[i].Invalid = invalid
 	height := dialogRowHeight(c.Theme())
-	if view.dialog == sftpDialogExtract {
+	if view.dialog == sftpDialogExtract || view.dialog == sftpDialogCompress {
 		height = withError(height, row.Error)
 	}
 	ui.FormField(c, row, label).FillWidth().Height(height).Shrink(0).Children(func() {
@@ -1457,6 +1479,9 @@ func (state *State) declareSFTPDialogBody(c ui.C, view *sftpView) {
 				if view.dialog == sftpDialogSymlink {
 					state.declareSFTPDialogField(c, view, 1, state.messages.Tools.LinkTarget)
 				}
+				if view.dialog == sftpDialogCompress {
+					state.declareSFTPCompressFormat(c, view)
+				}
 				if view.dialog == sftpDialogChmod {
 					view.dialogChmod = state.declareSFTPChmodGrid(c, view)
 					if sftpChmodRecursiveAvailable(view) {
@@ -1481,6 +1506,35 @@ func (state *State) declareSFTPDialogBody(c ui.C, view *sftpView) {
 				}
 				inner.DrawOver(view.fieldWidthDraw)
 			}
+		}
+	})
+}
+
+var sftpCompressFormats = [...]string{".tar.gz", ".zip"}
+
+func sftpCompressFormatLabel(suffix string) string {
+	if suffix == ".zip" {
+		return "ZIP"
+	}
+	return "tar.gz"
+}
+
+func (state *State) declareSFTPCompressFormat(c ui.C, view *sftpView) {
+	// Submission trims the filename. Keep any trailing space the user typed
+	// when replacing the suffix immediately before it.
+	name := strings.TrimRightFunc(view.dialogEditor.String(), unicode.IsSpace)
+	suffix := compressSuffix(name)
+	view.compressFormat = suffix
+	if suffix == ".tgz" {
+		view.compressFormat = ".tar.gz"
+	}
+	label := state.messages.Tools.CompressFormat
+	ui.Row(c).FillWidth().Height(c.Theme().Metrics.ControlHeight).Items(ui.Center).Gap(8).Children(func() {
+		ui.Text(c, label).FontSize(c.Theme().Metrics.FontSizeM).Color(state.pal.text)
+		if ui.Choice(c, &view.compressFormat, sftpCompressFormats[:], sftpCompressFormatLabel).Label(label).Grow(1).Changed() {
+			end := utf8.RuneCountInString(name)
+			view.dialogEditor.ReplaceRange(text.Range{Start: end - len(suffix), End: end}, view.compressFormat)
+			view.dialogError = ""
 		}
 	})
 }

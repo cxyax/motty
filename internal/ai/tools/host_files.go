@@ -28,8 +28,8 @@ var hostFileSpecs = []Spec{
 		Schema: json.RawMessage(`{"type":"object","properties":{` + hostSessionProperty + `,` + remotePathProperty + `,"algorithm":{"type":"string","enum":["sha256","sha512"],"default":"sha256"}},"required":["path"],"additionalProperties":false}`)},
 	{Name: NameTransferStatus, Description: "Query a transfer by transfer_id, or list this MCP process's bounded transfer history when omitted. Only state completed means the transfer succeeded.", Kind: Read,
 		Schema: json.RawMessage(`{"type":"object","properties":{"transfer_id":{"type":"string","maxLength":64}},"additionalProperties":false}`)},
-	{Name: NameSFTPUpload, Description: "Start a binary-safe upload from an allowed local transfer root to an authorized host, using SFTP or SCP. Returns a task id, not completion. Poll transfer_status. Existing destinations fail unless an explicit policy is supplied.", Kind: Write, Schema: transferSchema()},
-	{Name: NameSFTPDownload, Description: "Start a binary-safe download from an authorized host into an allowed local transfer root, using SFTP or SCP. Returns a task id, not completion. Poll transfer_status. Existing destinations fail unless an explicit policy is supplied.", Kind: Write, Schema: transferSchema()},
+	{Name: NameSFTPUpload, Description: "Upload from an allowed local transfer root to an authorized host using SFTP or SCP. Returns a queued task ID by default. Poll transfer_status on the same server or set wait to receive the final result. Existing destinations fail by default.", Kind: Write, Schema: transferSchema()},
+	{Name: NameSFTPDownload, Description: "Download from an authorized host into an allowed local transfer root using SFTP or SCP. Returns a queued task ID by default. Poll transfer_status on the same server or set wait to receive the final result. Existing destinations fail by default.", Kind: Write, Schema: transferSchema()},
 	{Name: NameTransferCancel, Description: "Request cancellation of this MCP process's transfer. Poll transfer_status until it settles. SCP uploads can leave a partial destination; cancellation does not undo already committed files.", Kind: Write,
 		Schema: json.RawMessage(`{"type":"object","properties":{"transfer_id":{"type":"string","minLength":1,"maxLength":64}},"required":["transfer_id"],"additionalProperties":false}`)},
 }
@@ -103,6 +103,7 @@ type TransferArgs struct {
 	RemotePath string `json:"remote_path"`
 	Recursive  bool   `json:"recursive,omitempty"`
 	Existing   string `json:"existing,omitempty"`
+	Wait       bool   `json:"wait,omitempty"`
 }
 
 type TransferQuery struct {

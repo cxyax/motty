@@ -34,6 +34,15 @@ func (conn *Conn) ProbeShell(ctx context.Context) (path string, kind shellkind.K
 		return "", shellkind.Unknown
 	}
 	kind = shellkind.ParseProbe(string(data))
+	if kind != shellkind.POSIX {
+		return "", kind
+	}
+	probes.begin()
+	data, err = conn.RunCommand(ctx, shellIntegrationProbe, 4096)
+	conn.endProbeCommand(probeOutcome(ctx, conn.ctx, err))
+	if err != nil {
+		return "", kind
+	}
 	_, value, ok := strings.Cut(string(data), "\x1emotty-shell:")
 	if !ok {
 		return "", kind
