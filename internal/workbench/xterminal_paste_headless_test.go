@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/app"
+	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
 	"openterm/internal/i18n"
 )
@@ -35,8 +36,11 @@ func TestXterminalNativePasteAfterCancelingPicker(t *testing.T) {
 	}
 	must(view.Rest())
 	m := state.messages.Tools
-	// This clipboard belongs to the headless window, not the system.
-	view.Driver().SetClipboard("host=one.test authType=password password=test-only groupId=prod\r\nhost=two.test authType=askEveryTime groupId=unknown")
+	// The Windows export can omit authType. The clipboard belongs to the
+	// headless window, not the system.
+	const export = "host=one.test port=22 user=dev password=\"test only\" title=\"开发环境\" groupId=prod\r\n" +
+		"host=two.test authType=askEveryTime groupId=unknown"
+	view.Driver().SetClipboard(export)
 	must(view.ClickLabel(m.ImportXterminalExport))
 	must(view.Rest())
 	field := hitFormFieldList.At(0)
@@ -50,7 +54,11 @@ func TestXterminalNativePasteAfterCancelingPicker(t *testing.T) {
 	if view.Snapshot().Focused != field {
 		t.Fatal("canceling the file picker did not return the keyboard to the paste field")
 	}
-	must(view.Keys("cmd+v"))
+	handled, err := view.Driver().ShortcutChord(gfx.ModifierControl, 'v')
+	must(err)
+	if !handled || state.form.value(0) != export {
+		t.Fatal("Ctrl+V did not deliver the complete export to the masked editor")
+	}
 	must(view.ClickLabel(m.ImportXterminalPreview))
 	must(view.Rest())
 	if state.modal != modalSessionImportPreview || len(state.sessionImport.plan.hosts) != 2 || state.sessionImport.eligible != 1 || len(state.hosts) != 0 {

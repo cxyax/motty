@@ -53,11 +53,10 @@ func parseXterminalText(text, source string) (Result, error) {
 			result.warn("%s: invalid key=value record on line %d; skipped", source, lineNumber)
 			continue
 		}
-		auth := strings.ToLower(fields["authtype"])
 		protocol := strings.ToLower(fields["protocol"])
-		// Other protocol exports can also have host/user/password fields. The
-		// SSH export identifies its auth type, or explicitly names SSH.
-		if (protocol == "" && auth == "") || (protocol != "" && protocol != "ssh") || xterminalHasRoute(fields) {
+		// The user chose the SSH importer. A missing protocol means SSH, but
+		// an explicitly different protocol or an unresolved route is not SSH we can import.
+		if (protocol != "" && protocol != "ssh") || xterminalHasRoute(fields) {
 			result.Skipped++
 			continue
 		}
@@ -67,7 +66,7 @@ func parseXterminalText(text, source string) (Result, error) {
 			continue
 		}
 		port := defaultPort
-		if p, present := fields["port"]; present {
+		if p := fields["port"]; p != "" {
 			n, err := strconv.ParseUint(p, 10, 16)
 			if err != nil || n == 0 {
 				result.warn("%s: invalid port on line %d; skipped", source, lineNumber)
@@ -79,7 +78,11 @@ func parseXterminalText(text, source string) (Result, error) {
 		if id := fields["groupid"]; id != "" && id != "null" && id != "undefined" && len(id) <= maxGroupLength && id == clean(id, maxGroupLength) {
 			entry.XterminalGroupID = id
 		}
-		if (auth == "password" || auth == "") && fields["privatekey"] == "" && fields["identityid"] == "" {
+		auth := strings.ToLower(fields["authtype"])
+		if auth == "" {
+			auth = "password"
+		}
+		if auth == "password" && fields["privatekey"] == "" && fields["identityid"] == "" {
 			entry.Password = fields["password"]
 		}
 		before := len(result.Entries)

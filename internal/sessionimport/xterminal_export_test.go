@@ -37,6 +37,68 @@ func TestXterminalSSHExportReadsPasswordAuthOnly(t *testing.T) {
 	}
 }
 
+func TestXterminalSSHExportWindowsAndMacFormats(t *testing.T) {
+	rows := []string{
+		`host=windows.example.test port=22 user=dev password=fixture-win title=小赛主服务器 note=小赛ai主服务器，物理机`,
+		`host=prod.example.test port=22 user=dev authType=privateKey groupId=fixture-group title=【正式环境】服务器`,
+		`host=test.example.test port=22 user=dev authType=password password=fixture-mac groupId=fixture-group title=【测试环境】服务器`,
+		`host=desktop.example.test port=22 user=dev protocol=rdp password=not-imported title=Desktop`,
+		`host=telnet.example.test port=23 user=dev protocol=telnet password=not-imported title=Telnet`,
+		`host=vnc.example.test port=22 user=dev protocol=vnc password=not-imported title=VNC viewOnly=true`,
+		`host=routed.example.test port=22 user=dev password=not-imported title=Jump jumpServerIds="[1]"`,
+	}
+	input := strings.Join(rows, "\r\n")
+	for _, source := range []string{"clipboard", "file"} {
+		t.Run(source, func(t *testing.T) {
+			var result Result
+			var err error
+			if source == "file" {
+				path := write(t, t.TempDir(), "ssh.txt", []byte(bom+input))
+				result, err = Parse(XterminalExport, []string{path})
+			} else {
+				result, err = ParseXterminalText(input)
+			}
+			if err != nil || len(result.Entries) != 3 || result.Keys != 1 || result.PlainSecrets != 2 || result.Skipped != 4 {
+				t.Fatalf("entries=%d keys=%d plaintext=%d skipped=%d err=%v", len(result.Entries), result.Keys, result.PlainSecrets, result.Skipped, err)
+			}
+			win, prod, mac := result.Entries[0], result.Entries[1], result.Entries[2]
+			if win.Host != "windows.example.test" || win.Name != "小赛主服务器" || win.Port != 22 || win.User != "dev" || win.Password != "fixture-win" ||
+				prod.Name != "【正式环境】服务器" || prod.XterminalGroupID != "fixture-group" || prod.Password != "" ||
+				mac.Name != "【测试环境】服务器" || mac.XterminalGroupID != "fixture-group" || mac.Password != "fixture-mac" {
+				t.Fatal("the imported records did not preserve names, SSH details, passwords and groups as expected")
+			}
+		})
+	}
+}
+
+func TestXterminalSSHExportDefaultsMissingFieldsIndependently(t *testing.T) {
+	input := strings.Join([]string{
+		`host=custom.example.test port=2222 password=fixture extraField=ignored`,
+		`host=minimal.example.test`,
+		`host=empty.example.test port="" authType="" user="" title="" password=fixture`,
+		`host=key.example.test port=2222 identityId=local-ref password=not-a-login-password`,
+		`host=invalid.example.test port=invalid`,
+	}, "\n")
+	result, err := ParseXterminalText(input)
+	if err != nil || len(result.Entries) != 4 || len(result.Warnings) != 1 {
+		t.Fatalf("entries=%d warnings=%d err=%v", len(result.Entries), len(result.Warnings), err)
+	}
+	for i, want := range []struct {
+		host, password string
+		port           int
+	}{
+		{"custom.example.test", "fixture", 2222},
+		{"minimal.example.test", "", 22},
+		{"empty.example.test", "fixture", 22},
+		{"key.example.test", "", 2222},
+	} {
+		entry := result.Entries[i]
+		if entry.Protocol != SSH || entry.Host != want.host || entry.Name != want.host || entry.Port != want.port || entry.User != "" || entry.Password != want.password {
+			t.Errorf("entry %d did not preserve the present fields and default the missing fields", i)
+		}
+	}
+}
+
 func TestXterminalSSHExportRejectsAmbiguousRowsWithoutLeakingThem(t *testing.T) {
 	const sensitive = "fixture-never-display"
 	invalid := []string{
@@ -44,7 +106,7 @@ func TestXterminalSSHExportRejectsAmbiguousRowsWithoutLeakingThem(t *testing.T) 
 		`host=a.test authType=password password="` + sensitive + `"trailing`,
 		`host=a.test authType=password password=x pass=` + sensitive,
 		`host=a.test port=` + sensitive + ` authType=password`,
-		`host=a.test password=` + sensitive, // no SSH protocol or auth marker
+		`host=a.test protocol=telnet password=` + sensitive,
 	}
 	path := write(t, t.TempDir(), "mixed.txt", []byte(strings.Join(append(invalid, `host=b.test authType=password password=ok`), "\n")))
 	result, err := Parse(XterminalExport, []string{path})
