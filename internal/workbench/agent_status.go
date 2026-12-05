@@ -7,11 +7,11 @@ import (
 	"sync"
 	"time"
 
-	"motty/internal/ai/agent"
-	"motty/internal/ai/gate"
-	"motty/internal/ai/tools"
-	"motty/internal/remotestats"
-	"motty/internal/sshconn"
+	"openterm/internal/ai/agent"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/tools"
+	"openterm/internal/remotestats"
+	"openterm/internal/sshconn"
 )
 
 // agentResourceTimeout bounds one host's reading once it is connected; dialing

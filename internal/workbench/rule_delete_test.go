@@ -3,7 +3,7 @@ package workbench
 import (
 	"testing"
 
-	"motty/internal/autofill"
+	"openterm/internal/autofill"
 )
 
 func TestDeletingAnAutofillRuleAsksFirstAndTakesItsTextFromTheVault(t *testing.T) {

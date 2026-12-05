@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/autofill"
-	"motty/internal/sshconn"
+	"openterm/internal/autofill"
+	"openterm/internal/sshconn"
 )
 
 type autofillWorld struct {

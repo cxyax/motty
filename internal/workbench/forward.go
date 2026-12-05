@@ -11,9 +11,9 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/text"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/i18n"
-	"motty/internal/portforward"
-	"motty/internal/sshconn"
+	"openterm/internal/i18n"
+	"openterm/internal/portforward"
+	"openterm/internal/sshconn"
 )
 
 // defaultForwardBindAddress keeps a newly created forward private to this

@@ -15,7 +15,7 @@ import (
 	"strings"
 	"syscall"
 
-	"motty/internal/update"
+	"openterm/internal/update"
 )
 
 // DebCommand is invoked only through Polkit, using the dpkg-owned executable.
@@ -71,7 +71,7 @@ func RunPrivilegedDeb(path, version, signature string) error {
 	if os.Geteuid() != 0 || !debInstalled(linuxSystemExecutable) || !update.Newer(update.Current, version) {
 		return ErrUnsupported
 	}
-	name := fmt.Sprintf("motty_%s_%s.deb", version, runtime.GOARCH)
+	name := fmt.Sprintf("%s_%s_%s.deb", debPackageName, version, runtime.GOARCH)
 	if filepath.Base(path) != name || update.StableNamePackage("linux", runtime.GOARCH, update.PackageDeb) == "" {
 		return ErrUnsupported
 	}

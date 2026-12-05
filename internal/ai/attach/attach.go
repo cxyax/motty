@@ -24,8 +24,8 @@ import (
 	_ "golang.org/x/image/tiff"
 	_ "golang.org/x/image/webp"
 
-	"motty/internal/ai/llm"
-	"motty/internal/filecontent"
+	"openterm/internal/ai/llm"
+	"openterm/internal/filecontent"
 )
 
 // Limits. A text file is refused rather than cut: a model told it read a file

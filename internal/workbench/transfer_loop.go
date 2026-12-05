@@ -7,7 +7,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"motty/internal/zmodem"
+	"openterm/internal/zmodem"
 )
 
 // progressSlot is the newest progress a transfer goroutine has published.

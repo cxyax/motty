@@ -23,8 +23,8 @@ import (
 
 	vivaupdate "github.com/vivaui/viva/update"
 
-	"motty/internal/buildinfo"
-	"motty/internal/netclient"
+	"openterm/internal/buildinfo"
+	"openterm/internal/netclient"
 )
 
 // Current is the version of this build. A test keeps it equal to viva.toml's.
@@ -329,9 +329,9 @@ func cnbAssetName(version, goos, goarch string, pkg Package) string {
 		return ""
 	}
 	if pkg == PackageDeb {
-		return "motty_" + version + "_" + goarch + ".deb"
+		return "openterm_" + version + "_" + goarch + ".deb"
 	}
-	return strings.Replace(stable, "OpenTerm-", "OpenTerm-"+version+"-", 1)
+	return strings.Replace(stable, "openterm-", "openterm-"+version+"-", 1)
 }
 
 // checkVivaPackageAt reads a Viva feed. The feed URL and keys are parameters so
@@ -571,11 +571,11 @@ func checkFeedsPackage(ctx context.Context, client *http.Client, mirrorFeed, git
 func StableName(goos, goarch string) string {
 	switch {
 	case goos == "darwin" && (goarch == "arm64" || goarch == "amd64"):
-		return "OpenTerm-darwin-" + goarch + ".zip"
+		return "openterm-darwin-" + goarch + ".zip"
 	case goos == "linux" && (goarch == "arm64" || goarch == "amd64"):
-		return "OpenTerm-linux-" + goarch + ".tar.gz"
+		return "openterm-linux-" + goarch + ".tar.gz"
 	case goos == "windows" && (goarch == "arm64" || goarch == "amd64"):
-		return "OpenTerm-windows-" + goarch + "-setup.exe"
+		return "openterm-windows-" + goarch + "-setup.exe"
 	}
 	return ""
 }
@@ -584,13 +584,13 @@ func StableName(goos, goarch string) string {
 func StableNamePackage(goos, goarch string, pkg Package) string {
 	if pkg == PackagePortable {
 		if goos == "windows" && (goarch == "arm64" || goarch == "amd64") {
-			return "OpenTerm-windows-" + goarch + ".zip"
+			return "openterm-windows-" + goarch + ".zip"
 		}
 		return ""
 	}
 	if pkg == PackageDeb {
 		if goos == "linux" && (goarch == "arm64" || goarch == "amd64") {
-			return "motty_" + goarch + ".deb"
+			return "openterm_" + goarch + ".deb"
 		}
 		return ""
 	}
@@ -670,9 +670,9 @@ func latestMirrorPackage(ctx context.Context, client *http.Client, feed, goos, g
 			release.PlatformPackageChecked = false
 			break
 		}
-		name := strings.Replace(stable, "OpenTerm-", "OpenTerm-"+body.Version+"-", 1)
+		name := strings.Replace(stable, "openterm-", "openterm-"+body.Version+"-", 1)
 		if pkg == PackageDeb {
-			name = "motty_" + body.Version + "_" + goarch + ".deb"
+			name = "openterm_" + body.Version + "_" + goarch + ".deb"
 		}
 		pinned := url.URL{Scheme: "https", Host: base.Host, Path: "/releases/" + body.Tag + "/" + name}
 		release.Asset = Asset{Name: name, URL: pinned.String(), SHA256: file.SHA256, Size: file.Size, Signature: validSignature(file.Signature)}

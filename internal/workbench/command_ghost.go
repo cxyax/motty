@@ -8,8 +8,8 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/keymap"
-	"motty/internal/cmdhistory"
-	"motty/internal/term"
+	"openterm/internal/cmdhistory"
+	"openterm/internal/term"
 )
 
 // Inline command suggestions: the rest of a command that the line being typed

@@ -8,10 +8,10 @@ import (
 	"strings"
 
 	"github.com/vivaui/viva/app"
-	"motty/internal/i18n"
-	"motty/internal/keyidentity"
-	"motty/internal/sshconfig"
-	"motty/internal/sshconn"
+	"openterm/internal/i18n"
+	"openterm/internal/keyidentity"
+	"openterm/internal/sshconfig"
+	"openterm/internal/sshconn"
 )
 
 const maxVisibleHostImportWarnings = 7

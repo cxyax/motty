@@ -18,11 +18,11 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/ai/agent"
-	"motty/internal/ai/llm"
-	"motty/internal/ai/tools"
-	"motty/internal/sftpclient"
-	"motty/internal/sshconn"
+	"openterm/internal/ai/agent"
+	"openterm/internal/ai/llm"
+	"openterm/internal/ai/tools"
+	"openterm/internal/sftpclient"
+	"openterm/internal/sshconn"
 )
 
 func TestSelectedUploadStreamsBinaryAndRefusesUnselectedOrChangedFiles(t *testing.T) {

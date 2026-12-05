@@ -6,11 +6,11 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/ai/agent"
-	"motty/internal/ai/gate"
-	"motty/internal/ai/llm"
-	"motty/internal/ai/store"
-	"motty/internal/sshconn"
+	"openterm/internal/ai/agent"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/llm"
+	"openterm/internal/ai/store"
+	"openterm/internal/sshconn"
 )
 
 func targetTestWorld(t *testing.T, model llm.Provider) *State {

@@ -59,18 +59,18 @@ const catalog: {
   /** Replaces the kind's name when the file is more specific than its format. */
   label?: { en: string; zh: string };
 }[] = [
-  { key: 'OpenTerm-darwin-arm64.dmg', platform: 'macos', kind: 'dmg', arch: 'arm64' },
-  { key: 'OpenTerm-darwin-amd64.dmg', platform: 'macos', kind: 'dmg', arch: 'amd64' },
-  { key: 'OpenTerm-darwin-arm64.zip', platform: 'macos', kind: 'zip', arch: 'arm64' },
-  { key: 'OpenTerm-darwin-amd64.zip', platform: 'macos', kind: 'zip', arch: 'amd64' },
-  { key: 'OpenTerm-windows-amd64-setup.exe', platform: 'windows', kind: 'exe', arch: 'amd64' },
-  { key: 'OpenTerm-windows-arm64-setup.exe', platform: 'windows', kind: 'exe', arch: 'arm64' },
-  { key: 'OpenTerm-windows-amd64.zip', platform: 'windows', kind: 'zip', arch: 'amd64', label: portable },
-  { key: 'OpenTerm-windows-arm64.zip', platform: 'windows', kind: 'zip', arch: 'arm64', label: portable },
-  { key: 'motty_amd64.deb', platform: 'linux', kind: 'deb', arch: 'amd64' },
-  { key: 'motty_arm64.deb', platform: 'linux', kind: 'deb', arch: 'arm64' },
-  { key: 'OpenTerm-linux-amd64.tar.gz', platform: 'linux', kind: 'targz', arch: 'amd64' },
-  { key: 'OpenTerm-linux-arm64.tar.gz', platform: 'linux', kind: 'targz', arch: 'arm64' },
+  { key: 'openterm-darwin-arm64.dmg', platform: 'macos', kind: 'dmg', arch: 'arm64' },
+  { key: 'openterm-darwin-amd64.dmg', platform: 'macos', kind: 'dmg', arch: 'amd64' },
+  { key: 'openterm-darwin-arm64.zip', platform: 'macos', kind: 'zip', arch: 'arm64' },
+  { key: 'openterm-darwin-amd64.zip', platform: 'macos', kind: 'zip', arch: 'amd64' },
+  { key: 'openterm-windows-amd64-setup.exe', platform: 'windows', kind: 'exe', arch: 'amd64' },
+  { key: 'openterm-windows-arm64-setup.exe', platform: 'windows', kind: 'exe', arch: 'arm64' },
+  { key: 'openterm-windows-amd64.zip', platform: 'windows', kind: 'zip', arch: 'amd64', label: portable },
+  { key: 'openterm-windows-arm64.zip', platform: 'windows', kind: 'zip', arch: 'arm64', label: portable },
+  { key: 'openterm_amd64.deb', platform: 'linux', kind: 'deb', arch: 'amd64' },
+  { key: 'openterm_arm64.deb', platform: 'linux', kind: 'deb', arch: 'arm64' },
+  { key: 'openterm-linux-amd64.tar.gz', platform: 'linux', kind: 'targz', arch: 'amd64' },
+  { key: 'openterm-linux-arm64.tar.gz', platform: 'linux', kind: 'targz', arch: 'arm64' },
 ];
 
 const archLabel = (platform: Platform, arch: 'arm64' | 'amd64'): string => {
@@ -80,7 +80,7 @@ const archLabel = (platform: Platform, arch: 'arm64' | 'amd64'): string => {
 
 export const download: Record<'en' | 'zh', DownloadContent> = {
   en: {
-    title: 'Download Motty',
+    title: 'Download OpenTerm',
     description:
       'Packages for macOS, Windows and Linux, served from Cloudflare R2. GitHub Releases stays the source of record.',
     platformLabels: { macos: 'macOS', windows: 'Windows', linux: 'Linux' },
@@ -90,7 +90,7 @@ export const download: Record<'en' | 'zh', DownloadContent> = {
     install: 'Installation notes',
   },
   zh: {
-    title: '下载 Motty',
+    title: '下载 OpenTerm',
     description: 'macOS、Windows 和 Linux 安装包，由 Cloudflare R2 提供下载。GitHub Releases 仍是源头。',
     platformLabels: { macos: 'macOS', windows: 'Windows', linux: 'Linux' },
     requirement: 'Windows 安装包需要 Windows 10 或 Windows Server 2016 及更高版本。',

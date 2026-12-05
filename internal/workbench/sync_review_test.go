@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/ai/store"
-	"motty/internal/backup"
-	"motty/internal/configstore"
+	"openterm/internal/ai/store"
+	"openterm/internal/backup"
+	"openterm/internal/configstore"
 )
 
 const davBackupPath = "/dav/OpenTerm/backup.mottybak"

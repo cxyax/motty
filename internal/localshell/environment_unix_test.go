@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/buildinfo"
+	"openterm/internal/buildinfo"
 )
 
 // TestUnixTerminalColorDefaults 覆盖 macOS 文件类型着色的默认值及用户显式环境的优先级。

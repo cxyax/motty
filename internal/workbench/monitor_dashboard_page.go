@@ -8,9 +8,9 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/text"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/monitoring"
-	"motty/internal/sshconn"
-	"motty/internal/workbench/icons"
+	"openterm/internal/monitoring"
+	"openterm/internal/sshconn"
+	"openterm/internal/workbench/icons"
 )
 
 // dashboardSectionUI is what the dashboard's declaration leaves for its paint:

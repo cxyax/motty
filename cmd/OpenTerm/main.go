@@ -12,13 +12,13 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
-	"motty/assets"
-	"motty/internal/buildinfo"
-	"motty/internal/datadir"
-	"motty/internal/diag"
-	"motty/internal/selfupdate"
-	"motty/internal/vault"
-	"motty/internal/workbench"
+	"openterm/assets"
+	"openterm/internal/buildinfo"
+	"openterm/internal/datadir"
+	"openterm/internal/diag"
+	"openterm/internal/selfupdate"
+	"openterm/internal/vault"
+	"openterm/internal/workbench"
 )
 
 // tray is the application's status-area presence: an icon, and the menu that

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/term"
+	"openterm/internal/term"
 )
 
 func TestWindowsShellReportsDirectoryAfterChangingIt(t *testing.T) {

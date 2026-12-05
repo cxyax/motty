@@ -1,8 +1,8 @@
 package workbench
 
 import (
-	"motty/internal/sessionlog"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/sessionlog"
+	layoutcore "openterm/internal/workspace"
 )
 
 // closeOnEndPolicy is what happens to a tab when the session in it ends. Keeping

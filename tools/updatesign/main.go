@@ -22,7 +22,7 @@ import (
 	"time"
 
 	"aead.dev/minisign"
-	"motty/internal/updatesign"
+	"openterm/internal/updatesign"
 )
 
 func main() {
@@ -79,7 +79,8 @@ func packageNames(dir string) ([]string, error) {
 	}
 	var names []string
 	for _, entry := range entries {
-		if entry.IsDir() || !strings.HasPrefix(entry.Name(), "OpenTerm") {
+		if entry.IsDir() || !(strings.HasPrefix(entry.Name(), "openterm-") ||
+			strings.HasPrefix(entry.Name(), "openterm_") && strings.HasSuffix(entry.Name(), ".deb")) {
 			continue
 		}
 		names = append(names, entry.Name())

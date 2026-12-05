@@ -13,8 +13,8 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/app"
-	"motty/internal/scpclient"
-	"motty/internal/sftpclient"
+	"openterm/internal/scpclient"
+	"openterm/internal/sftpclient"
 )
 
 // scpServer is a server that has no SFTP and answers the few commands the SCP

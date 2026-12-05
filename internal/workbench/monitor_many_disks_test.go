@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/remotestats"
+	"openterm/internal/remotestats"
 )
 
 func dockerDiskFixture(count int) []remotestats.Disk {

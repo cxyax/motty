@@ -9,9 +9,9 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/text"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/desktop"
-	"motty/internal/sshconn"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/desktop"
+	"openterm/internal/sshconn"
+	layoutcore "openterm/internal/workspace"
 )
 
 // errOverviewPicture 表示远端还没有交付可定位指针的桌面画面。

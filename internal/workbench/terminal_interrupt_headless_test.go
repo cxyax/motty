@@ -15,8 +15,8 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
 	"github.com/vivaui/viva/keymap"
-	"motty/internal/sshconn"
-	"motty/internal/term"
+	"openterm/internal/sshconn"
+	"openterm/internal/term"
 )
 
 // Exercise OnShortcut before OnKey, as native windows do. Calling Key alone

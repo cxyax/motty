@@ -3,9 +3,9 @@ package workbench
 import (
 	"errors"
 
-	"motty/internal/localshell"
-	"motty/internal/remotetools"
-	"motty/internal/sshconn"
+	"openterm/internal/localshell"
+	"openterm/internal/remotetools"
+	"openterm/internal/sshconn"
 )
 
 // openContainerTab opens a shell inside a container in a new tab. An SSH host's

@@ -27,12 +27,12 @@ import (
 	"time"
 	"unicode/utf16"
 
-	"motty/internal/rdpcore/protocol/ber"
-	"motty/internal/rdpcore/protocol/lic"
-	"motty/internal/rdpcore/protocol/mcs"
-	"motty/internal/rdpcore/protocol/pdu"
-	"motty/internal/rdpcore/protocol/rdstls"
-	"motty/internal/rdpcore/protocol/x224"
+	"openterm/internal/rdpcore/protocol/ber"
+	"openterm/internal/rdpcore/protocol/lic"
+	"openterm/internal/rdpcore/protocol/mcs"
+	"openterm/internal/rdpcore/protocol/pdu"
+	"openterm/internal/rdpcore/protocol/rdstls"
+	"openterm/internal/rdpcore/protocol/x224"
 )
 
 // The server here replays how GNOME Remote Desktop 46 receives a remote

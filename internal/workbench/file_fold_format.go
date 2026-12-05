@@ -10,8 +10,8 @@ import (
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/text"
-	"motty/internal/configformat"
-	"motty/internal/i18n"
+	"openterm/internal/configformat"
+	"openterm/internal/i18n"
 )
 
 var (

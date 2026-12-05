@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/localshell"
+	"openterm/internal/localshell"
 )
 
 // withShellChoices makes the state offer these shells, as a Windows computer

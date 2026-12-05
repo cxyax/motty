@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"motty/internal/localshell"
+	"openterm/internal/localshell"
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"

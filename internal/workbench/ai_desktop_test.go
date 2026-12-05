@@ -9,9 +9,9 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/ai/gate"
-	"motty/internal/ai/tools"
-	"motty/internal/desktop"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/tools"
+	"openterm/internal/desktop"
 )
 
 // recordingDesktop is a remote desktop that keeps every input it was sent, in

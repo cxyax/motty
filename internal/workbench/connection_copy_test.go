@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/i18n"
-	"motty/internal/vault"
+	"openterm/internal/i18n"
+	"openterm/internal/vault"
 )
 
 // fakeClipboard models Viva's plain and sensitive clipboard operations using a

@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"motty/internal/ai/llm"
-	"motty/internal/ai/store"
+	"openterm/internal/ai/llm"
+	"openterm/internal/ai/store"
 	"os"
 	"path/filepath"
 	"sort"
@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-// Disable complete non-Motty execution channels while retaining the CLI's own
+// Disable complete non-OpenTerm execution channels while retaining the CLI's own
 // authentication and provider routing. No credential-bearing config is copied.
 var codexControls = []string{
 	`features.goals=false`,
@@ -80,8 +80,8 @@ var adapters = map[string]adapter{
 		alternate: &openCodeV2Adapter,
 	},
 	// Pi's built-in read, bash, edit, and write tools run with the permissions of
-	// its own process, and its user-level MCP servers would bypass Motty's gate.
-	// Both are removed; only the built-in MCP extension stays, pointed at Motty's
+	// its own process, and its user-level MCP servers would bypass OpenTerm's gate.
+	// Both are removed; only the built-in MCP extension stays, pointed at OpenTerm's
 	// server by the private agent directory.
 	store.KindPiCLI: {
 		program: "pi",
@@ -257,7 +257,7 @@ func openCodeV2ProbeConfig() map[string]any {
 	return map[string]any{
 		"permissions": []any{deny},
 		"agents": map[string]any{openCodeProbeAgent: map[string]any{
-			"description": "Motty capability probe",
+			"description": "OpenTerm capability probe",
 			"mode":        "primary",
 			"permissions": []any{
 				deny,
@@ -564,7 +564,7 @@ func buildCommand(kind string, c command, req llm.Request, dir, url, token strin
 			config := map[string]any{
 				"permissions": []any{map[string]any{"action": "*", "resource": "*", "effect": "deny"}},
 				"agents": map[string]any{server: map[string]any{
-					"description": "Motty scoped assistant",
+					"description": "OpenTerm scoped assistant",
 					"mode":        "primary",
 					"permissions": permissions,
 				}},
@@ -597,7 +597,7 @@ func buildCommand(kind string, c command, req llm.Request, dir, url, token strin
 			permission[server+"_"+n] = "allow"
 			tools[server+"_"+n] = true
 		}
-		config := map[string]any{"permission": "deny", "mcp": mcps, "agent": map[string]any{server: map[string]any{"description": "Motty scoped assistant", "mode": "primary", "permission": permission, "tools": tools}}}
+		config := map[string]any{"permission": "deny", "mcp": mcps, "agent": map[string]any{server: map[string]any{"description": "OpenTerm scoped assistant", "mode": "primary", "permission": permission, "tools": tools}}}
 		c.env = append(c.env, openCodeEnv(config)...)
 		c.args = append(c.args, "run", "--format", "json", "--pure", "--agent", server)
 		if req.Model != "" && req.Model != "default" {

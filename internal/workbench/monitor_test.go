@@ -11,10 +11,10 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
-	"motty/internal/i18n"
-	"motty/internal/remotestats"
-	"motty/internal/sshconn"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/i18n"
+	"openterm/internal/remotestats"
+	"openterm/internal/sshconn"
+	layoutcore "openterm/internal/workspace"
 )
 
 func monitorFixture(t testing.TB) (*State, *Session) {

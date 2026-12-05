@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"motty/internal/ai/store"
+	"openterm/internal/ai/store"
 )
 
 func TestReasoningLevels(t *testing.T) {

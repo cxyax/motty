@@ -4,8 +4,8 @@ import (
 	"errors"
 	"fmt"
 
-	"motty/internal/sshconn"
-	"motty/internal/x11fwd"
+	"openterm/internal/sshconn"
+	"openterm/internal/x11fwd"
 )
 
 // x11Reason says why X11 forwarding is off in the user's language, with what

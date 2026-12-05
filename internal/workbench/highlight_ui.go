@@ -10,8 +10,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"motty/internal/highlight"
-	"motty/internal/workbench/icons"
+	"openterm/internal/highlight"
+	"openterm/internal/workbench/icons"
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/components"

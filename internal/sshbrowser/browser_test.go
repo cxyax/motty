@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/portforward"
+	"openterm/internal/portforward"
 )
 
 func TestFindBrowserHonorsTheChosenFamily(t *testing.T) {

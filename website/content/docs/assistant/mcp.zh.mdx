@@ -142,13 +142,13 @@ claude mcp add motty-hosts -- /path/to/OpenTerm mcp-serve
 `--host`，选择多台时重复传入。
 
 ```json
-["mcp-serve", "--data-dir", "/path/to/motty-data", "--host", "staging", "--host", "ops@db.example.com:2222"]
+["mcp-serve", "--data-dir", "/path/to/OpenTerm-data", "--host", "staging", "--host", "ops@db.example.com:2222"]
 ```
 
 每个值可以是已保存的主机 ID（如 `host_abc`）、主机名称、地址或完整的
 `user@地址:端口`（IPv6 用 `user@[IPv6]:端口`），且必须唯一匹配一台已对代理开放的
 SSH 主机。传入空值、找不到匹配项或匹配多台时，服务会停止启动。重名或同地址的主机可用
-ID 区分。服务启动时会记住所选主机的 ID。在 Motty 撤销某台主机的授权后，客户端从下次
+ID 区分。服务启动时会记住所选主机的 ID。在 OpenTerm 撤销某台主机的授权后，客户端从下次
 调用起就不能再使用它。后来开放的其他主机或改成同名的主机不会自动加入。只有一台主机
 可用时，工具调用可以省略 `session`。未传 `--host` 时，客户端可使用全部已对代理开放的 SSH 主机。
 
@@ -229,7 +229,7 @@ ID 区分。服务启动时会记住所选主机的 ID。在 Motty 撤销某台�
 再手动在 MCP 客户端启动参数中加入一个或多个 `--transfer-root`，重启服务：
 
 ```sh
-OpenTerm mcp-serve --data-dir /path/to/motty-data --transfer-root /path/to/transfers
+OpenTerm mcp-serve --data-dir /path/to/OpenTerm-data --transfer-root /path/to/transfers
 ```
 
 Windows 的参数数组示例（保留客户端原有的 `command` 和配置结构）：
@@ -243,7 +243,7 @@ Windows 的参数数组示例（保留客户端原有的 `command` 和配置结�
 只允许根目录内的路径，拒绝路径中的本机符号链接。请使用自己控制的专用目录，不要让不可信进程
 在传输过程中替换目录或链接；该限制不是操作系统文件沙箱。
 
-每次调用都启动新 `motty mcp-serve` 的客户端可以使用以下上传参数。
+每次调用都启动新 `OpenTerm mcp-serve` 的客户端可以使用以下上传参数。
 
 ```json
 {"session":"<list_sessions 返回的主机 ID>","local_path":"E:\\Transfers\\archive.zip","remote_path":"/tmp/archive.zip","wait":true}

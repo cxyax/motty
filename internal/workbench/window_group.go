@@ -6,7 +6,7 @@ import (
 	"sync"
 
 	"github.com/vivaui/viva/gfx"
-	layoutcore "motty/internal/workspace"
+	layoutcore "openterm/internal/workspace"
 )
 
 // Windows of one process that let a tab move between them. A Group is created
@@ -333,7 +333,7 @@ func (state *State) SetShortcutCapture(capture func(bool) error) {
 // are the ones the user was working in.
 type tabPayload struct {
 	// historyKey 随标签跨窗口搬移，维持同一工作区的操作记录。
-	historyKey string
+	historyKey      string
 	title           string
 	dto             layoutcore.WorkspaceDTO
 	sessions        []Session
@@ -517,7 +517,7 @@ func (state *State) attachPayload(payload *tabPayload, drop tabDrop) bool {
 	if docking {
 		destinationIdentity := state.workspaceIdentity(dockInto)
 		sourceIdentity := workspaceIdentity{
-			historyKey: payload.historyKey,
+			historyKey:      payload.historyKey,
 			managed:         payload.managed,
 			managedLayout:   payload.managedLayout,
 			temporary:       payload.temporary,
@@ -538,7 +538,7 @@ func (state *State) attachPayload(payload *tabPayload, drop tabDrop) bool {
 		id = dockInto
 	} else {
 		state.restoreWorkspaceIdentity(id, workspaceIdentity{
-			historyKey: payload.historyKey,
+			historyKey:      payload.historyKey,
 			managed:         payload.managed,
 			managedLayout:   payload.managedLayout,
 			temporary:       payload.temporary,
@@ -570,7 +570,7 @@ func (state *State) attachPayload(payload *tabPayload, drop tabDrop) bool {
 // workspaceIdentity is the in-memory metadata attached to one workspace tab.
 type workspaceIdentity struct {
 	// historyKey 是停靠和还原工作区时使用的日志范围。
-	historyKey string
+	historyKey      string
 	managed         bool
 	managedLayout   layoutcore.LayoutSpec
 	temporary       bool
@@ -582,7 +582,7 @@ func (state *State) workspaceIdentity(id layoutcore.WorkspaceID) workspaceIdenti
 	temporaryLayout, temporary := state.temporaryWorkspaceLayouts[id]
 	return workspaceIdentity{
 		historyKey: state.workspaceAudit.keys[id],
-		managed: managed, managedLayout: layout,
+		managed:    managed, managedLayout: layout,
 		temporary: temporary, temporaryLayout: temporaryLayout,
 	}
 }

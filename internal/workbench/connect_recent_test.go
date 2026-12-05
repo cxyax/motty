@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/sshconn"
+	"openterm/internal/sshconn"
 )
 
 func recentHostHint(t *testing.T, state *State, label string) string {

@@ -11,10 +11,10 @@ import (
 	"path/filepath"
 
 	"github.com/vivaui/viva/app"
-	"motty/internal/buildinfo"
-	"motty/internal/crashlog"
-	"motty/internal/datadir"
-	"motty/internal/i18n"
+	"openterm/internal/buildinfo"
+	"openterm/internal/crashlog"
+	"openterm/internal/datadir"
+	"openterm/internal/i18n"
 )
 
 // logSession is the open log and crash report of this run. It is nil until the
@@ -83,7 +83,7 @@ func startLogging() {
 	})
 	// A native fault (a graphics driver, a fast-fail) ends the process before
 	// the Go runtime can write anything. Windows can keep a dump of it.
-	switch dumps, err := app.EnableCrashDumps(`Motty\CrashDumps`); {
+	switch dumps, err := app.EnableCrashDumps(`OpenTerm\CrashDumps`); {
 	case err == nil:
 		log.Printf("OpenTerm: native crash dumps go to %s", dumps)
 	case !errors.Is(err, app.ErrUnsupported):

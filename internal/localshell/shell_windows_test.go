@@ -15,7 +15,7 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
-	"motty/internal/term"
+	"openterm/internal/term"
 )
 
 // Run the test binary inside ConPTY as a raw VT reader, like a Node TTY.

@@ -17,8 +17,8 @@ import (
 	"time"
 
 	"aead.dev/minisign"
-	"motty/internal/update"
-	"motty/internal/updatesign"
+	"openterm/internal/update"
+	"openterm/internal/updatesign"
 )
 
 func portableArchive(t *testing.T, entries map[string][]byte) []byte {
@@ -94,7 +94,7 @@ func TestSignedPortableUpgradePreservesTheDataAndReplacesTheProgramAndConpty(t *
 	t.Cleanup(func() { releaseKey, run = previousKey, previousRun })
 	server := serve(t, archive)
 	asset := assetFor(server, archive)
-	asset.Name = "OpenTerm-1.2.3-windows-" + runtime.GOARCH + ".zip"
+	asset.Name = "openterm-1.2.3-windows-" + runtime.GOARCH + ".zip"
 	asset.Signature, err = updatesign.Sign(private, bytes.NewReader(archive), "1.2.3", asset.Name, time.Unix(1_700_000_000, 0))
 	if err != nil {
 		t.Fatal(err)
@@ -198,7 +198,7 @@ func TestUpdaterPrepareUsesExplicitClient(t *testing.T) {
 
 	server := serve(t, archive)
 	asset := assetFor(server, archive)
-	asset.Name = "OpenTerm-1.2.3-windows-" + runtime.GOARCH + ".zip"
+	asset.Name = "openterm-1.2.3-windows-" + runtime.GOARCH + ".zip"
 	asset.Signature, err = updatesign.Sign(private, bytes.NewReader(archive), "1.2.3", asset.Name, time.Unix(1_700_000_000, 0))
 	if err != nil {
 		t.Fatal(err)

@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/sshconn"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/sshconn"
+	layoutcore "openterm/internal/workspace"
 )
 
 func TestWorkspaceConnectionStateCountsPromptsPendingAndFailuresSettled(t *testing.T) {

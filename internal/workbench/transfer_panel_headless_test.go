@@ -13,8 +13,8 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
-	"motty/internal/i18n"
-	"motty/internal/sftpclient"
+	"openterm/internal/i18n"
+	"openterm/internal/sftpclient"
 )
 
 func TestTransferPanelFitsItsRowsAndCapsLongHistory(t *testing.T) {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"motty/internal/remotetools"
+	"openterm/internal/remotetools"
 )
 
 func (state *State) cancelRemoteProcessCommand() {

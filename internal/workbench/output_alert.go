@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/gfx"
-	layoutcore "motty/internal/workspace"
+	layoutcore "openterm/internal/workspace"
 )
 
 var hitSettingsOutputAlerts = tree.ID(settingsHits, "background-output-alerts")

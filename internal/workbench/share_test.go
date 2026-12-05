@@ -9,8 +9,8 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/sshconn"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/sshconn"
+	layoutcore "openterm/internal/workspace"
 )
 
 // lender is a fake connection that can lend itself, as the real one does.

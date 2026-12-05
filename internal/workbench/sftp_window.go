@@ -10,9 +10,9 @@ import (
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/i18n"
-	"motty/internal/sftpclient"
-	"motty/internal/sshconn"
+	"openterm/internal/i18n"
+	"openterm/internal/sftpclient"
+	"openterm/internal/sshconn"
 )
 
 // A transfer window fixes its SSH source at creation, never at the active tab.

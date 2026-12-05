@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"motty/internal/buildinfo"
-	"motty/internal/configstore"
+	"openterm/internal/buildinfo"
+	"openterm/internal/configstore"
 )
 
 // windowRecordPrefix is the name every window's own local value starts with. A

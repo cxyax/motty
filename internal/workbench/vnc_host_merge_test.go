@@ -8,9 +8,9 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/components"
-	"motty/internal/desktop"
-	"motty/internal/desktop/pins"
-	"motty/internal/vault"
+	"openterm/internal/desktop"
+	"openterm/internal/desktop/pins"
+	"openterm/internal/vault"
 )
 
 func TestVNCMergedHostKeepsEndpointTrustAndSavedAccountAcrossRestart(t *testing.T) {

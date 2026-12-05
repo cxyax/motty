@@ -11,11 +11,11 @@ import (
 	"strings"
 	"time"
 
-	"motty/internal/buildinfo"
-	"motty/internal/et"
-	"motty/internal/i18n"
-	"motty/internal/sshconn"
-	"motty/internal/termsize"
+	"openterm/internal/buildinfo"
+	"openterm/internal/et"
+	"openterm/internal/i18n"
+	"openterm/internal/sshconn"
+	"openterm/internal/termsize"
 )
 
 // An Eternal Terminal host is an SSH host whose terminal runs over Eternal

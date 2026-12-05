@@ -14,9 +14,9 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
-	"motty/internal/configstore"
-	"motty/internal/i18n"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/configstore"
+	"openterm/internal/i18n"
+	layoutcore "openterm/internal/workspace"
 )
 
 // This exercises the real pointer/click dispatcher and a local PTY. No SSH

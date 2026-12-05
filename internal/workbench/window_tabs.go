@@ -3,7 +3,7 @@ package workbench
 import (
 	"github.com/vivaui/viva/components"
 
-	layoutcore "motty/internal/workspace"
+	layoutcore "openterm/internal/workspace"
 )
 
 // The window bar shows three kinds of tabs in one strip: the workspace tabs,

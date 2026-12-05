@@ -8,9 +8,9 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/text"
 
-	"motty/internal/configstore"
-	"motty/internal/sshconn"
-	"motty/internal/vault"
+	"openterm/internal/configstore"
+	"openterm/internal/sshconn"
+	"openterm/internal/vault"
 )
 
 type hostDialogMode uint8

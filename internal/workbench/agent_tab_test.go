@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/sshconn"
+	"openterm/internal/sshconn"
 )
 
 func TestAgentNamesMatchTheTerminalCommand(t *testing.T) {

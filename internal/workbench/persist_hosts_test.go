@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"motty/internal/configstore"
-	"motty/internal/sshconn"
+	"openterm/internal/configstore"
+	"openterm/internal/sshconn"
 )
 
 // stateWithHosts is a first-run state holding count saved hosts, with the

@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/rdpcore/protocol/nla"
-	"motty/internal/rdpcore/protocol/tpkt"
-	"motty/internal/rdpcore/protocol/x224"
+	"openterm/internal/rdpcore/protocol/nla"
+	"openterm/internal/rdpcore/protocol/tpkt"
+	"openterm/internal/rdpcore/protocol/x224"
 )
 
 // TestLiveCredSSPTokenLegs runs the CredSSP handshake against a server that

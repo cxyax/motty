@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"motty/internal/ai/risk"
-	"motty/internal/ai/tools"
+	"openterm/internal/ai/risk"
+	"openterm/internal/ai/tools"
 )
 
 // Phases of an rz/sz transfer that has not finished.

@@ -6,7 +6,7 @@ import (
 	"path"
 	"strings"
 
-	"motty/internal/shellkind"
+	"openterm/internal/shellkind"
 )
 
 const shellIntegrationProbe = `printf '\036motty-shell:%s\037\n' "$SHELL"`

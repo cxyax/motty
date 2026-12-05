@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/completion"
-	"motty/internal/pathcomp"
-	"motty/internal/sshconn"
+	"openterm/internal/completion"
+	"openterm/internal/pathcomp"
+	"openterm/internal/sshconn"
 )
 
 // pathWorld is a live session with a trusted prompt, a known directory and a

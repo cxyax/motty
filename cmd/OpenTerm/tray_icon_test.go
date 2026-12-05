@@ -6,7 +6,7 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/workbench"
+	"openterm/internal/workbench"
 )
 
 type iconTrayHost struct {

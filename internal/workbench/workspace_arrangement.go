@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	layoutcore "motty/internal/workspace"
+	layoutcore "openterm/internal/workspace"
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"

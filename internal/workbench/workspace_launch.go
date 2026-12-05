@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	layoutcore "motty/internal/workspace"
+	layoutcore "openterm/internal/workspace"
 )
 
 var ErrWorkspaceLaunchSave = errors.New("workbench: could not save workspace launch")
@@ -14,7 +14,7 @@ var ErrWorkspaceLaunchSave = errors.New("workbench: could not save workspace lau
 // workspace. Zero fields mean an ordinary tab with no saved template identity.
 type workspaceLaunchIdentity struct {
 	// templateKey 在恢复或跨窗口移动时关联同一模板的历史。
-	templateKey string
+	templateKey     string
 	managedLayout   layoutcore.LayoutSpec
 	temporary       bool
 	temporaryLayout layoutcore.LayoutSpec

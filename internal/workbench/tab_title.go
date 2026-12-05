@@ -4,8 +4,8 @@ import (
 	"os"
 	"strings"
 
-	"motty/internal/localshell"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/localshell"
+	layoutcore "openterm/internal/workspace"
 )
 
 type tabTitleMode string

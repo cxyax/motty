@@ -7,8 +7,8 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/keymap"
-	"motty/internal/sshconn"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/sshconn"
+	layoutcore "openterm/internal/workspace"
 )
 
 // clickVerticalTabGroupPage delivers a click on a grouped header in the event

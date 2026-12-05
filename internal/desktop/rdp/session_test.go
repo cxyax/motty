@@ -6,8 +6,8 @@ import (
 	"net"
 	"testing"
 
-	"motty/internal/desktop"
-	rdpcore "motty/internal/rdpcore"
+	"openterm/internal/desktop"
+	rdpcore "openterm/internal/rdpcore"
 )
 
 // Standard RDP security has no certificate step to ask the password at, so the

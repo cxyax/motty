@@ -1,6 +1,6 @@
 package workbench
 
-import layoutcore "motty/internal/workspace"
+import layoutcore "openterm/internal/workspace"
 
 // tabDoubleClickAction is what a double click on a session tab does. It is a
 // saved string rather than a run-local number so a state file that predates the

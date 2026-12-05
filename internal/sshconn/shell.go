@@ -12,10 +12,10 @@ import (
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/agent"
 
-	"motty/internal/buildinfo"
-	"motty/internal/shellkind"
-	"motty/internal/termsize"
-	"motty/internal/x11fwd"
+	"openterm/internal/buildinfo"
+	"openterm/internal/shellkind"
+	"openterm/internal/termsize"
+	"openterm/internal/x11fwd"
 )
 
 // Limits that keep a runaway program or a huge paste from claiming memory.

@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/app"
-	"motty/internal/workbench"
+	"openterm/internal/workbench"
 )
 
 // The elevated copy is another program instance: it must neither take the user's

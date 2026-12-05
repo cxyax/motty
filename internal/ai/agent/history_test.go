@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"motty/internal/ai/llm"
+	"openterm/internal/ai/llm"
 )
 
 func TestTrimHistoryKeepsEverythingUnderBudget(t *testing.T) {

@@ -14,9 +14,9 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
 	"github.com/vivaui/viva/keymap"
-	"motty/internal/i18n"
-	"motty/internal/sshconn"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/i18n"
+	"openterm/internal/sshconn"
+	layoutcore "openterm/internal/workspace"
 )
 
 type remoteWindowHost struct {

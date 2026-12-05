@@ -12,8 +12,8 @@ import (
 	"github.com/vivaui/viva/keymap"
 	"github.com/vivaui/viva/text"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/term"
-	"motty/internal/workbench/icons"
+	"openterm/internal/term"
+	"openterm/internal/workbench/icons"
 )
 
 const (

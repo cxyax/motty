@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/sftpclient"
-	"motty/internal/sshconn"
+	"openterm/internal/sftpclient"
+	"openterm/internal/sshconn"
 )
 
 func sftpWindowRefreshHit(w *sftpWindow) (gfx.Hit, bool) {

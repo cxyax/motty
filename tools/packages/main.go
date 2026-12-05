@@ -12,7 +12,7 @@ import (
 	"regexp"
 	"strings"
 
-	"motty/internal/buildinfo"
+	"openterm/internal/buildinfo"
 )
 
 const (
@@ -32,8 +32,8 @@ const (
 	macOSMinimum = "12.0"
 	macOSSymbol  = ":monterey"
 
-	caskFile     = "Casks/OpenTerm.rb"
-	manifestFile = "OpenTerm.json"
+	caskFile     = "Casks/openterm.rb"
+	manifestFile = "openterm.json"
 )
 
 var versionPattern = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
@@ -49,7 +49,7 @@ func run(args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("packages", flag.ContinueOnError)
 	version := flags.String("version", "", "release version, with or without a leading v, for example 0.2.9")
 	sumsPath := flags.String("sums", "", "SHA256SUMS file of the release")
-	outDir := flags.String("out", "", "directory to write Casks/OpenTerm.rb and OpenTerm.json into")
+	outDir := flags.String("out", "", "directory to write Casks/openterm.rb and openterm.json into")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -143,10 +143,10 @@ func (files downloads) all() []asset {
 // carry.
 func packagesOf(version string, sums map[string]string) (downloads, error) {
 	files := downloads{
-		dmgARM64: asset{"OpenTerm-" + version + "-darwin-arm64.dmg", sums["OpenTerm-"+version+"-darwin-arm64.dmg"]},
-		dmgAMD64: asset{"OpenTerm-" + version + "-darwin-amd64.dmg", sums["OpenTerm-"+version+"-darwin-amd64.dmg"]},
-		zipARM64: asset{"OpenTerm-" + version + "-windows-arm64.zip", sums["OpenTerm-"+version+"-windows-arm64.zip"]},
-		zipAMD64: asset{"OpenTerm-" + version + "-windows-amd64.zip", sums["OpenTerm-"+version+"-windows-amd64.zip"]},
+		dmgARM64: asset{"openterm-" + version + "-darwin-arm64.dmg", sums["openterm-"+version+"-darwin-arm64.dmg"]},
+		dmgAMD64: asset{"openterm-" + version + "-darwin-amd64.dmg", sums["openterm-"+version+"-darwin-amd64.dmg"]},
+		zipARM64: asset{"openterm-" + version + "-windows-arm64.zip", sums["openterm-"+version+"-windows-arm64.zip"]},
+		zipAMD64: asset{"openterm-" + version + "-windows-amd64.zip", sums["openterm-"+version+"-windows-amd64.zip"]},
 	}
 	var missing []string
 	for _, file := range files.all() {

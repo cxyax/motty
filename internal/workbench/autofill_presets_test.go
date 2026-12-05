@@ -3,7 +3,7 @@ package workbench
 import (
 	"testing"
 
-	"motty/internal/autofill"
+	"openterm/internal/autofill"
 )
 
 func TestThePresetPatternsAreTheirPromptsAndNothingElse(t *testing.T) {

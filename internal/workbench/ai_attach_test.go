@@ -12,12 +12,12 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/ai/agent"
-	"motty/internal/ai/attach"
-	"motty/internal/ai/gate"
-	"motty/internal/ai/llm"
-	"motty/internal/ai/store"
-	"motty/internal/ai/tools"
+	"openterm/internal/ai/agent"
+	"openterm/internal/ai/attach"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/llm"
+	"openterm/internal/ai/store"
+	"openterm/internal/ai/tools"
 )
 
 func writeTestFile(t *testing.T, name string, data []byte) string {

@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/app"
-	"motty/internal/sftpclient"
+	"openterm/internal/sftpclient"
 )
 
 const pastedImageHome = "/home/test"

@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/desktop"
-	"motty/internal/rfb"
+	"openterm/internal/desktop"
+	"openterm/internal/rfb"
 )
 
 // fakeServer speaks the part of RFB 3.8 (no security) a Session needs, and

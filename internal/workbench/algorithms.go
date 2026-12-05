@@ -3,7 +3,7 @@ package workbench
 import (
 	"strings"
 
-	"motty/internal/sshconn"
+	"openterm/internal/sshconn"
 )
 
 // algoMode says which SSH algorithms a host negotiates.

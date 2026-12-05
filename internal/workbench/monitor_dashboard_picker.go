@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/vivaui/viva/ui"
-	"motty/internal/i18n"
+	"openterm/internal/i18n"
 )
 
 var (

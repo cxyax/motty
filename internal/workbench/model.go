@@ -3,13 +3,13 @@ package workbench
 import (
 	"time"
 
-	"motty/internal/desktop"
-	"motty/internal/serial"
-	"motty/internal/sessionlog"
-	"motty/internal/sshbrowser"
-	"motty/internal/sshconfig"
-	"motty/internal/sshconn"
-	"motty/internal/term"
+	"openterm/internal/desktop"
+	"openterm/internal/serial"
+	"openterm/internal/sessionlog"
+	"openterm/internal/sshbrowser"
+	"openterm/internal/sshconfig"
+	"openterm/internal/sshconn"
+	"openterm/internal/term"
 )
 
 // Host is one saved destination: an SSH server unless Protocol says otherwise. CatalogID is stable across restarts and

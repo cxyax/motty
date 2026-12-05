@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/cmdhistory"
+	"openterm/internal/cmdhistory"
 )
 
 // ghostWorld is a history world whose host already has some commands.

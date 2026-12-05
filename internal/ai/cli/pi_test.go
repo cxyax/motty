@@ -2,8 +2,8 @@ package cli
 
 import (
 	"encoding/json"
-	"motty/internal/ai/llm"
-	"motty/internal/ai/store"
+	"openterm/internal/ai/llm"
+	"openterm/internal/ai/store"
 	"os"
 	"path/filepath"
 	"strings"

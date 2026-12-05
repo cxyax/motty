@@ -14,8 +14,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"motty/internal/netclient"
-	"motty/internal/update"
+	"openterm/internal/netclient"
+	"openterm/internal/update"
 )
 
 // ErrChecksum means the bytes that arrived are not the ones the release names.

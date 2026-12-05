@@ -9,8 +9,8 @@ import (
 	"runtime"
 	"strings"
 
-	"motty/internal/datadir"
-	"motty/internal/update"
+	"openterm/internal/datadir"
+	"openterm/internal/update"
 )
 
 // executableName 是桌面程序在更新包及安装位置内的可执行文件名。

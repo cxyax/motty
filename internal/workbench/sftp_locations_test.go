@@ -10,8 +10,8 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/configstore"
-	"motty/internal/i18n"
+	"openterm/internal/configstore"
+	"openterm/internal/i18n"
 )
 
 func TestSFTPDirectoryFavoritesAndProfilesPersistIndependently(t *testing.T) {

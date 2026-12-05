@@ -14,7 +14,7 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
 	"github.com/vivaui/viva/keymap"
-	"motty/internal/sftpclient"
+	"openterm/internal/sftpclient"
 )
 
 func TestSFTPWindowBreadcrumbsNavigateAndEditBothPanes(t *testing.T) {

@@ -11,7 +11,7 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/keymap"
-	"motty/internal/term"
+	"openterm/internal/term"
 )
 
 func selectionState() (*State, *Session, terminalGeometry) {

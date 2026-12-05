@@ -6,13 +6,13 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/ai/agent"
-	"motty/internal/ai/capture"
-	"motty/internal/ai/gate"
-	"motty/internal/ai/llm"
-	"motty/internal/ai/tools"
-	"motty/internal/shellkind"
-	"motty/internal/sshconn"
+	"openterm/internal/ai/agent"
+	"openterm/internal/ai/capture"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/llm"
+	"openterm/internal/ai/tools"
+	"openterm/internal/shellkind"
+	"openterm/internal/sshconn"
 )
 
 // kindShell is a shell that says which family it is, as real shells do.

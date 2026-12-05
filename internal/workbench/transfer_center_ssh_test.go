@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/sftpclient"
-	"motty/internal/sshconn"
+	"openterm/internal/sftpclient"
+	"openterm/internal/sshconn"
 )
 
 // This opt-in check uses disposable files on the explicitly selected test hosts.

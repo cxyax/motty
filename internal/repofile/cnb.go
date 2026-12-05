@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"motty/internal/cloudsync"
-	"motty/internal/gitsmart"
+	"openterm/internal/cloudsync"
+	"openterm/internal/gitsmart"
 )
 
 // CNB takes the access token as the password of this user name.
@@ -16,7 +16,7 @@ const cnbUser = "cnb"
 // The identity of the commits an upload makes. The service does not look it up;
 // it only has to be well formed.
 const (
-	commitName  = "Motty"
+	commitName  = "OpenTerm"
 	commitEmail = "OpenTerm@localhost"
 )
 

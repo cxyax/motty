@@ -4,7 +4,7 @@ import (
 	"slices"
 
 	"github.com/vivaui/viva/gfx"
-	layoutcore "motty/internal/workspace"
+	layoutcore "openterm/internal/workspace"
 )
 
 // tabStrip keeps the tab list's scroll offset along its layout axis. Nothing

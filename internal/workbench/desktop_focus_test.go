@@ -6,7 +6,7 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/desktop"
+	"openterm/internal/desktop"
 )
 
 // keyRecorder is a remote desktop that records the keys it is sent.

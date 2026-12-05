@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/app"
-	"motty/internal/workbench"
+	"openterm/internal/workbench"
 )
 
 // trayIconItem counts what the status area was asked to do.

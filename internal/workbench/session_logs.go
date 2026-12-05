@@ -12,9 +12,9 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/text"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/i18n"
-	"motty/internal/sessionlog"
-	"motty/internal/sshconn"
+	"openterm/internal/i18n"
+	"openterm/internal/sessionlog"
+	"openterm/internal/sshconn"
 )
 
 // Session logs are the user's view of "what did I connect to, and how did it

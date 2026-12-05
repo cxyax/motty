@@ -15,8 +15,8 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"motty/internal/shellkind"
-	"motty/internal/termsize"
+	"openterm/internal/shellkind"
+	"openterm/internal/termsize"
 )
 
 // Parity is how a frame's parity bit is chosen.

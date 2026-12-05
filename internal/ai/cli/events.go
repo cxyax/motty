@@ -3,7 +3,7 @@ package cli
 import (
 	"encoding/json"
 	"errors"
-	"motty/internal/ai/llm"
+	"openterm/internal/ai/llm"
 	"strings"
 )
 

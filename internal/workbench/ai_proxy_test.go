@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"motty/internal/ai/store"
+	"openterm/internal/ai/store"
 )
 
 func addProxyProvider(t *testing.T, world *settingsWorld, proxy string) store.Provider {

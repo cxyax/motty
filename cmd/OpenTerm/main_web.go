@@ -9,8 +9,8 @@ import (
 	platform "github.com/vivaui/viva/internal/platform"
 	"github.com/vivaui/viva/internal/platform/web"
 	"github.com/vivaui/viva/text"
-	"motty/internal/buildinfo"
-	"motty/internal/workbench"
+	"openterm/internal/buildinfo"
+	"openterm/internal/workbench"
 )
 
 func main() {

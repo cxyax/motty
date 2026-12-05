@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"motty/internal/netclient"
+	"openterm/internal/netclient"
 )
 
 // The catalog comes from one public source. The repository is a constant so a

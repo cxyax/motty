@@ -16,8 +16,8 @@ import (
 	"sync"
 	"time"
 
-	"motty/internal/fidoaskpass"
-	"motty/internal/sshconn"
+	"openterm/internal/fidoaskpass"
+	"openterm/internal/sshconn"
 )
 
 // A hardware security key (OpenSSH sk-*) signs on the device, so the identity

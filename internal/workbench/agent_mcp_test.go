@@ -21,13 +21,13 @@ import (
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/knownhosts"
 
-	"motty/internal/ai/gate"
-	"motty/internal/ai/risk"
-	"motty/internal/ai/store"
-	"motty/internal/ai/tools"
-	"motty/internal/configstore"
-	"motty/internal/otp"
-	"motty/internal/vault"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/risk"
+	"openterm/internal/ai/store"
+	"openterm/internal/ai/tools"
+	"openterm/internal/configstore"
+	"openterm/internal/otp"
+	"openterm/internal/vault"
 )
 
 // agentServer is a real SSH server on the loopback interface for the headless

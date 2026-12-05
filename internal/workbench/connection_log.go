@@ -10,7 +10,7 @@ import (
 	"unicode"
 
 	"github.com/vivaui/viva/app"
-	"motty/internal/sshconn"
+	"openterm/internal/sshconn"
 )
 
 type connectionEventKind uint8
@@ -109,7 +109,7 @@ func cleanConnectionLogDetail(value string) string {
 }
 
 func appendConnectionLog(dst []byte, session *Session) []byte {
-	dst = append(dst, "Motty connection log\n\nSession: "...)
+	dst = append(dst, "OpenTerm connection log\n\nSession: "...)
 	dst = append(dst, session.Title...)
 	dst = append(dst, "\nTarget: "...)
 	dst = append(dst, session.Address...)

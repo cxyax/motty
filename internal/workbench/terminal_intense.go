@@ -1,6 +1,6 @@
 package workbench
 
-import "motty/internal/term"
+import "openterm/internal/term"
 
 // terminalIntense is how bold text is told apart from the rest, the choice
 // Windows Terminal calls intenseTextStyle. Programs mark a directory, an

@@ -11,9 +11,9 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/text"
-	"motty/internal/configstore"
-	"motty/internal/sshconn"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/configstore"
+	"openterm/internal/sshconn"
+	layoutcore "openterm/internal/workspace"
 )
 
 func TestSelectedHostsOpenPreselectedTemporaryWorkspace(t *testing.T) {

@@ -7,7 +7,7 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/text"
-	"motty/internal/sshconn"
+	"openterm/internal/sshconn"
 )
 
 // loginCommandSession connects a host that has a login command, with a clock the

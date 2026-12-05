@@ -12,10 +12,10 @@ import (
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/cmdhistory"
-	"motty/internal/completion"
-	"motty/internal/i18n"
-	"motty/internal/pathcomp"
+	"openterm/internal/cmdhistory"
+	"openterm/internal/completion"
+	"openterm/internal/i18n"
+	"openterm/internal/pathcomp"
 )
 
 // Command completion: the offline command/option catalog next to the command

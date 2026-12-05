@@ -4,10 +4,10 @@ import (
 	"context"
 	"testing"
 
-	"motty/internal/ai/gate"
-	"motty/internal/ai/llm"
-	"motty/internal/ai/risk"
-	"motty/internal/ai/tools"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/llm"
+	"openterm/internal/ai/risk"
+	"openterm/internal/ai/tools"
 )
 
 // screenBackend is a backend with a remote desktop whose every screenshot is

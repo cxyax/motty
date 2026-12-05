@@ -7,7 +7,7 @@ package main
 import (
 	"testing"
 
-	"motty/internal/buildinfo"
+	"openterm/internal/buildinfo"
 )
 
 // A plain go run is a release build even when it comes from a development tree.

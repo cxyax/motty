@@ -9,8 +9,8 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/text"
 
-	"motty/internal/otp"
-	"motty/internal/vault"
+	"openterm/internal/otp"
+	"openterm/internal/vault"
 )
 
 // One-time code secrets are kept in the saved-passwords vault, one per account,

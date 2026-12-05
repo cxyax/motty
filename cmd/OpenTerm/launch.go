@@ -19,9 +19,9 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/app/singleinstance"
-	"motty/internal/buildinfo"
-	"motty/internal/i18n"
-	"motty/internal/workbench"
+	"openterm/internal/buildinfo"
+	"openterm/internal/i18n"
+	"openterm/internal/workbench"
 )
 
 // applicationID is the bundle identifier of viva.toml, which also names the login

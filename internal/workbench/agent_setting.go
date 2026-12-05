@@ -7,8 +7,8 @@ import (
 	"runtime"
 	"strings"
 
-	"motty/internal/i18n"
-	"motty/internal/sshconn"
+	"openterm/internal/i18n"
+	"openterm/internal/sshconn"
 )
 
 // Which ssh-agent connections offer their keys to. The system's agent is the

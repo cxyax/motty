@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/text"
-	"motty/internal/sshconn"
+	"openterm/internal/sshconn"
 )
 
 func relayRouteState(t *testing.T) (*State, *world, Options) {

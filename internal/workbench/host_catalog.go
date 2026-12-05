@@ -10,7 +10,7 @@ import (
 	"strings"
 
 	"github.com/vivaui/viva/text/collation"
-	"motty/internal/sshconn"
+	"openterm/internal/sshconn"
 )
 
 const (

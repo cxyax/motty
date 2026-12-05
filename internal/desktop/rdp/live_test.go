@@ -18,8 +18,8 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/desktop"
-	rdpcore "motty/internal/rdpcore"
+	"openterm/internal/desktop"
+	rdpcore "openterm/internal/rdpcore"
 )
 
 // The live tests talk to a real RDP server and are skipped without it:

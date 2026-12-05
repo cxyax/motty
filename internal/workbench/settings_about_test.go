@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/buildinfo"
-	"motty/internal/i18n"
+	"openterm/internal/buildinfo"
+	"openterm/internal/i18n"
 )
 
 func TestAboutBuildMetadataAndMissingInformation(t *testing.T) {

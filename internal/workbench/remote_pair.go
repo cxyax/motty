@@ -5,7 +5,7 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/sftpclient"
+	"openterm/internal/sftpclient"
 )
 
 // pairEndpointKind 区分未选择的位置、本机目录和已有 SSH 主机。

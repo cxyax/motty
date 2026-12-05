@@ -5,7 +5,7 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/sftpclient"
+	"openterm/internal/sftpclient"
 )
 
 // sftpActivityRows 为截断的日志行提供完整操作详情。

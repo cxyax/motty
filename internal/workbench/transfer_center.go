@@ -14,7 +14,7 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/sftpclient"
+	"openterm/internal/sftpclient"
 )
 
 var transferCenterHits = tree.Feature("transfer-center")

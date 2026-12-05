@@ -15,7 +15,7 @@ import (
 	"sync"
 	"testing"
 
-	"motty/internal/cloudsync"
+	"openterm/internal/cloudsync"
 )
 
 const testToken = "github_pat_test_token"

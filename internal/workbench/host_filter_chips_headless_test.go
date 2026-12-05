@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/i18n"
+	"openterm/internal/i18n"
 )
 
 // Opening a selected deep host filter uses the same hierarchy menu as the

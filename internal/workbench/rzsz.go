@@ -11,10 +11,10 @@ import (
 	"sync"
 	"time"
 
-	"motty/internal/ai/gate"
-	"motty/internal/ai/tools"
-	"motty/internal/shellkind"
-	"motty/internal/zmodem"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/tools"
+	"openterm/internal/shellkind"
+	"openterm/internal/zmodem"
 )
 
 // rz/sz over the terminal the user is looking at. SFTP follows the SSH session,

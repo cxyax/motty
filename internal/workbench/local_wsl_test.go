@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/localshell"
-	"motty/internal/sshconn"
+	"openterm/internal/localshell"
+	"openterm/internal/sshconn"
 )
 
 func TestOnlyAWindowsWSLShellGetsTheDistributionStartScript(t *testing.T) {

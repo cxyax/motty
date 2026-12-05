@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/datadir"
-	"motty/internal/netclient"
+	"openterm/internal/datadir"
+	"openterm/internal/netclient"
 )
 
 // openEnvironmentPicker 允许打开已有客户、默认环境或新的服务地址。

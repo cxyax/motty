@@ -8,7 +8,7 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/desktop"
+	"openterm/internal/desktop"
 )
 
 // clippingDesktop records what it was given for the remote clipboard.

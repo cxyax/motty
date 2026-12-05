@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	layoutcore "motty/internal/workspace"
+	layoutcore "openterm/internal/workspace"
 )
 
 func rightClickTab(state *State, target gfx.ID) gfx.EventResult {

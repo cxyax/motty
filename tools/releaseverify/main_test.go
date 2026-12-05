@@ -17,22 +17,22 @@ func checksumsFor(t *testing.T, signatures []byte) (map[string]string, []byte) {
 	t.Helper()
 	sum := sha256.Sum256(signatures)
 	lines := []string{
-		strings.Repeat("a", 64) + "  OpenTerm-0.1.6-darwin-arm64.dmg",
-		strings.Repeat("b", 64) + "  OpenTerm-0.1.6-darwin-amd64.dmg",
-		strings.Repeat("c", 64) + "  OpenTerm-0.1.6-darwin-arm64.zip",
-		strings.Repeat("d", 64) + "  OpenTerm-0.1.6-darwin-amd64.zip",
-		strings.Repeat("e", 64) + "  OpenTerm-0.1.6-linux-arm64.tar.gz",
-		strings.Repeat("f", 64) + "  OpenTerm-0.1.6-linux-amd64.tar.gz",
-		strings.Repeat("1", 64) + "  OpenTerm-0.1.6-windows-arm64-setup.exe",
-		strings.Repeat("2", 64) + "  OpenTerm-0.1.6-windows-amd64-setup.exe",
-		strings.Repeat("5", 64) + "  OpenTerm-0.1.6-windows-arm64.zip",
-		strings.Repeat("6", 64) + "  OpenTerm-0.1.6-windows-amd64.zip",
-		strings.Repeat("3", 64) + "  motty_0.1.6_arm64.deb",
-		strings.Repeat("4", 64) + "  motty_0.1.6_amd64.deb",
-		strings.Repeat("7", 64) + "  OpenTerm-0.1.6-linux-arm64.PKGBUILD",
-		strings.Repeat("8", 64) + "  OpenTerm-0.1.6-linux-amd64.PKGBUILD",
-		strings.Repeat("9", 64) + "  OpenTerm-0.1.6-linux-arm64.SRCINFO",
-		strings.Repeat("a", 64) + "  OpenTerm-0.1.6-linux-amd64.SRCINFO",
+		strings.Repeat("a", 64) + "  openterm-0.1.6-darwin-arm64.dmg",
+		strings.Repeat("b", 64) + "  openterm-0.1.6-darwin-amd64.dmg",
+		strings.Repeat("c", 64) + "  openterm-0.1.6-darwin-arm64.zip",
+		strings.Repeat("d", 64) + "  openterm-0.1.6-darwin-amd64.zip",
+		strings.Repeat("e", 64) + "  openterm-0.1.6-linux-arm64.tar.gz",
+		strings.Repeat("f", 64) + "  openterm-0.1.6-linux-amd64.tar.gz",
+		strings.Repeat("1", 64) + "  openterm-0.1.6-windows-arm64-setup.exe",
+		strings.Repeat("2", 64) + "  openterm-0.1.6-windows-amd64-setup.exe",
+		strings.Repeat("5", 64) + "  openterm-0.1.6-windows-arm64.zip",
+		strings.Repeat("6", 64) + "  openterm-0.1.6-windows-amd64.zip",
+		strings.Repeat("3", 64) + "  openterm_0.1.6_arm64.deb",
+		strings.Repeat("4", 64) + "  openterm_0.1.6_amd64.deb",
+		strings.Repeat("7", 64) + "  openterm-0.1.6-linux-arm64.PKGBUILD",
+		strings.Repeat("8", 64) + "  openterm-0.1.6-linux-amd64.PKGBUILD",
+		strings.Repeat("9", 64) + "  openterm-0.1.6-linux-arm64.SRCINFO",
+		strings.Repeat("a", 64) + "  openterm-0.1.6-linux-amd64.SRCINFO",
 		hex.EncodeToString(sum[:]) + "  SIGNATURES",
 	}
 	body := []byte(strings.Join(lines, "\n") + "\n")
@@ -62,7 +62,7 @@ func TestExpectedAssetsCoversTheMatrix(t *testing.T) {
 	if len(assets) != 18 {
 		t.Fatalf("expected 18 assets, got %d", len(assets))
 	}
-	for _, asset := range []string{"OpenTerm-0.1.6-linux-amd64.tar.gz", "motty_0.1.6_arm64.deb", "OpenTerm-0.1.6-windows-amd64.zip", "SHA256SUMS", "SIGNATURES"} {
+	for _, asset := range []string{"openterm-0.1.6-linux-amd64.tar.gz", "openterm_0.1.6_arm64.deb", "openterm-0.1.6-windows-amd64.zip", "SHA256SUMS", "SIGNATURES"} {
 		found := false
 		for _, want := range assets {
 			if asset == want {
@@ -103,7 +103,7 @@ func TestCheckAssets(t *testing.T) {
 		t.Fatal("a missing asset should be refused")
 	}
 	if problems := build(func(list *[]githubAsset) {
-		*list = append(*list, githubAsset{Name: "OpenTerm-0.1.6-extra.pkg"})
+		*list = append(*list, githubAsset{Name: "openterm-0.1.6-extra.pkg"})
 	}); len(problems) == 0 {
 		t.Fatal("an unexpected asset should be refused")
 	}
@@ -201,9 +201,9 @@ func TestTeamFromCodesign(t *testing.T) {
 
 func TestAssetForStable(t *testing.T) {
 	for stable, want := range map[string]string{
-		"OpenTerm-darwin-arm64.zip":        "OpenTerm-0.1.6-darwin-arm64.zip",
-		"OpenTerm-linux-amd64.tar.gz":      "OpenTerm-0.1.6-linux-amd64.tar.gz",
-		"OpenTerm-windows-arm64-setup.exe": "OpenTerm-0.1.6-windows-arm64-setup.exe",
+		"openterm-darwin-arm64.zip":        "openterm-0.1.6-darwin-arm64.zip",
+		"openterm-linux-amd64.tar.gz":      "openterm-0.1.6-linux-amd64.tar.gz",
+		"openterm-windows-arm64-setup.exe": "openterm-0.1.6-windows-arm64-setup.exe",
 	} {
 		if got := assetForStable(testVersion, stable); got != want {
 			t.Fatalf("assetForStable(%q) = %q, want %q", stable, got, want)

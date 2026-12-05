@@ -15,8 +15,8 @@ import (
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/netclient"
-	"motty/internal/update"
+	"openterm/internal/netclient"
+	"openterm/internal/update"
 )
 
 // What the system and the command line can ask of a running window: connect

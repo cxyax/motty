@@ -9,8 +9,8 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/xymodem"
-	"motty/internal/zmodem"
+	"openterm/internal/xymodem"
+	"openterm/internal/zmodem"
 )
 
 // remote wires an engine to the fake shell as the program on the other side.

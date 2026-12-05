@@ -3,8 +3,8 @@ package workbench
 import (
 	"testing"
 
-	"motty/internal/completion"
-	"motty/internal/i18n"
+	"openterm/internal/completion"
+	"openterm/internal/i18n"
 )
 
 func TestCompletionDescriptionOnlyTranslatesSelectedCommands(t *testing.T) {

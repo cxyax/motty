@@ -2,7 +2,7 @@ package workbench
 
 import (
 	"github.com/vivaui/viva/ui"
-	"motty/internal/configformat"
+	"openterm/internal/configformat"
 )
 
 type documentSyntax struct {

@@ -6,7 +6,7 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/sshconn"
+	"openterm/internal/sshconn"
 )
 
 // The native window owns its loading state, including retry and cancellation.

@@ -14,8 +14,8 @@ import (
 	"sync"
 	"testing"
 
-	"motty/internal/gist"
-	"motty/internal/repofile"
+	"openterm/internal/gist"
+	"openterm/internal/repofile"
 )
 
 // fakeBucket is one S3 bucket in memory (path-style, ETag per content, If-Match

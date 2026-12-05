@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/ai/gate"
-	"motty/internal/ai/tools"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/tools"
 )
 
 // ServeStdio has no way to change its tools, so it must not promise the

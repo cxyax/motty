@@ -6,8 +6,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"motty/internal/buildinfo"
-	"motty/internal/workbench"
+	"openterm/internal/buildinfo"
+	"openterm/internal/workbench"
 )
 
 func developmentImportSource(explicitDir string) (*workbench.DevelopmentSource, error) {

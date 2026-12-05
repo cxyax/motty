@@ -11,7 +11,7 @@ import (
 	"github.com/vivaui/viva/text"
 	"github.com/vivaui/viva/ui"
 
-	"motty/internal/fuzzy"
+	"openterm/internal/fuzzy"
 )
 
 // commandPaletteHits is the place of the controls this file paints.

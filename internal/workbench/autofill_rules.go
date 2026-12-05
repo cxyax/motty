@@ -8,9 +8,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"motty/internal/autofill"
-	"motty/internal/otp"
-	"motty/internal/vault"
+	"openterm/internal/autofill"
+	"openterm/internal/otp"
+	"openterm/internal/vault"
 
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"

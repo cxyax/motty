@@ -10,7 +10,7 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
-	"motty/internal/ai/store"
+	"openterm/internal/ai/store"
 )
 
 // TestServeAgentMCPFollowsTheAccessLevelWhileRunning covers #2200: a client

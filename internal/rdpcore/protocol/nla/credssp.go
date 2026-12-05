@@ -14,7 +14,7 @@ import (
 	"io"
 	"log/slog"
 
-	"motty/internal/rdpcore/util"
+	"openterm/internal/rdpcore/util"
 )
 
 // ErrCredentialsFatal is returned when the server rejects credentials with an

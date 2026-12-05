@@ -3,7 +3,7 @@ package workbench
 import (
 	"testing"
 
-	"motty/internal/ai/store"
+	"openterm/internal/ai/store"
 )
 
 func TestSavedProviderShowsTheMarkOfTheServiceItsAddressPointsAt(t *testing.T) {

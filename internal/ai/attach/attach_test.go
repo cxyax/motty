@@ -17,7 +17,7 @@ import (
 
 	"golang.org/x/image/bmp"
 
-	"motty/internal/ai/llm"
+	"openterm/internal/ai/llm"
 )
 
 func solid(width, height int, c color.NRGBA) *image.NRGBA {

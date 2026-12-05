@@ -18,7 +18,7 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
-	"motty/internal/termsize"
+	"openterm/internal/termsize"
 )
 
 // A jump host that only offers a shell, such as a bastion that has the user

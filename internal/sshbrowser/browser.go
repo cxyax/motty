@@ -12,7 +12,7 @@ import (
 	"strings"
 	"sync"
 
-	"motty/internal/portforward"
+	"openterm/internal/portforward"
 )
 
 // ErrBrowserNotFound means no supported browser executable was found.

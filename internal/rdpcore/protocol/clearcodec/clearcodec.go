@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"motty/internal/rdpcore/protocol/nscodec"
+	"openterm/internal/rdpcore/protocol/nscodec"
 )
 
 const levelTrace = slog.LevelDebug - 4

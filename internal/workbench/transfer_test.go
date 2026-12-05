@@ -13,8 +13,8 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/serial"
-	"motty/internal/zmodem"
+	"openterm/internal/serial"
+	"openterm/internal/zmodem"
 )
 
 // zrqinit is what sz prints first: "rz\r" and a ZRQINIT hex header.

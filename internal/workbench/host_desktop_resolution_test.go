@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"motty/internal/i18n"
+	"openterm/internal/i18n"
 )
 
 func TestParseDesktopSize(t *testing.T) {

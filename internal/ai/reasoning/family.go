@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"strconv"
 
-	"motty/internal/ai/store"
+	"openterm/internal/ai/store"
 )
 
 var (

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"motty/internal/scpclient"
+	"openterm/internal/scpclient"
 )
 
 // privateRemote is what a backend needs to keep files for their owner alone:

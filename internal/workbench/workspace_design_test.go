@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/i18n"
+	"openterm/internal/i18n"
 )
 
 func TestWorkspaceHeaderStatusNeverOverlapsActions(t *testing.T) {

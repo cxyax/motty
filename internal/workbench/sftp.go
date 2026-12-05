@@ -13,10 +13,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"motty/internal/sessionlog"
-	"motty/internal/sftpclient"
-	"motty/internal/sshconn"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/sessionlog"
+	"openterm/internal/sftpclient"
+	"openterm/internal/sshconn"
+	layoutcore "openterm/internal/workspace"
 
 	"github.com/pkg/sftp"
 	"github.com/vivaui/viva/app"

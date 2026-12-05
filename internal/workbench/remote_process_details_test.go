@@ -6,7 +6,7 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/remotetools"
+	"openterm/internal/remotetools"
 )
 
 func selectRemoteToolsRow(state *State, index int) {

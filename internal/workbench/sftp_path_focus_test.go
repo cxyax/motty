@@ -7,7 +7,7 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/sftpclient"
+	"openterm/internal/sftpclient"
 )
 
 func sftpPathFocusDriver(t *testing.T, state *State) *app.Driver {

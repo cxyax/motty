@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 
 	"github.com/vivaui/viva/app"
-	"motty/internal/trzsz"
-	"motty/internal/zmodem"
+	"openterm/internal/trzsz"
+	"openterm/internal/zmodem"
 )
 
 // TRZSZ. The remote program (trz or tsz) announces itself and then waits, so

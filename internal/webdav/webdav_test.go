@@ -13,7 +13,7 @@ import (
 	"sync"
 	"testing"
 
-	"motty/internal/cloudsync"
+	"openterm/internal/cloudsync"
 )
 
 func TestApprovedRemoteHTTPTransfersTheEncryptedFile(t *testing.T) {

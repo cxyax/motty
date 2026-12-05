@@ -11,10 +11,10 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/cmdhistory"
-	"motty/internal/completion"
-	"motty/internal/localshell"
-	"motty/internal/term"
+	"openterm/internal/cmdhistory"
+	"openterm/internal/completion"
+	"openterm/internal/localshell"
+	"openterm/internal/term"
 )
 
 func TestWin32GitBashCompletionThroughConPTY(t *testing.T) {

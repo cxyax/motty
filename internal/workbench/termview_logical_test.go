@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/highlight"
-	"motty/internal/term"
+	"openterm/internal/highlight"
+	"openterm/internal/term"
 )
 
 func TestWrappedHighlightKeepsLongURLContext(t *testing.T) {

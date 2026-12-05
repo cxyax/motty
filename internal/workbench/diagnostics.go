@@ -11,10 +11,10 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/app"
-	"motty/internal/crashlog"
-	"motty/internal/diag"
-	"motty/internal/sshconn"
-	"motty/internal/update"
+	"openterm/internal/crashlog"
+	"openterm/internal/diag"
+	"openterm/internal/sshconn"
+	"openterm/internal/update"
 )
 
 // The diagnostics report is what a user attaches to a bug report: the build, the
@@ -117,7 +117,7 @@ func (state *State) diagnosticReport() string {
 	report := diag.NewReport(redactor)
 	now := state.options.WallNow()
 
-	report.Section("Motty diagnostics")
+	report.Section("OpenTerm diagnostics")
 	report.Fact("created", now.UTC().Format(time.RFC3339))
 	report.Fact("version", update.Current)
 	if info, ok := debug.ReadBuildInfo(); ok {

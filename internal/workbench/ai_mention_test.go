@@ -8,10 +8,10 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/ai/agent"
-	"motty/internal/ai/llm"
-	"motty/internal/ai/store"
-	"motty/internal/sshconn"
+	"openterm/internal/ai/agent"
+	"openterm/internal/ai/llm"
+	"openterm/internal/ai/store"
+	"openterm/internal/sshconn"
 )
 
 // twoHostAssistant is a window with a live tab on Production and one on Staging,

@@ -7,7 +7,7 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/text"
-	"motty/internal/autofill"
+	"openterm/internal/autofill"
 )
 
 // loginPasswordSession connects a host whose login command runs su, with the

@@ -5,14 +5,14 @@ import (
 	"fmt"
 	"strings"
 
-	"motty/internal/backup"
-	"motty/internal/cloudsync"
-	"motty/internal/gist"
-	"motty/internal/i18n"
-	"motty/internal/repofile"
-	"motty/internal/s3"
-	"motty/internal/vault"
-	"motty/internal/webdav"
+	"openterm/internal/backup"
+	"openterm/internal/cloudsync"
+	"openterm/internal/gist"
+	"openterm/internal/i18n"
+	"openterm/internal/repofile"
+	"openterm/internal/s3"
+	"openterm/internal/vault"
+	"openterm/internal/webdav"
 )
 
 // The places the encrypted backup can be kept. Each is a

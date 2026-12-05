@@ -55,7 +55,7 @@ export default async function Page({ params }: PageProps<'/[lang]/compare'>) {
                   {lang === 'zh' ? '能力' : 'Capability'}
                 </th>
                 <th scope="col" className="px-4 py-3 font-medium">
-                  {text.columns.motty}
+                  {text.columns.openterm}
                 </th>
                 <th scope="col" className="px-4 py-3 font-medium">
                   {text.columns.termius}
@@ -74,7 +74,7 @@ export default async function Page({ params }: PageProps<'/[lang]/compare'>) {
                   <th scope="row" className="px-4 py-3 font-medium">
                     {row.label}
                   </th>
-                  <td className="px-4 py-3">{row.motty}</td>
+                  <td className="px-4 py-3">{row.openterm}</td>
                   <td className="px-4 py-3 text-fd-muted-foreground">{row.termius}</td>
                   <td className="px-4 py-3 text-fd-muted-foreground">{row.tabby}</td>
                   <td className="px-4 py-3 text-fd-muted-foreground">{row.windterm}</td>

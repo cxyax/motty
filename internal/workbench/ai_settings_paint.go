@@ -9,10 +9,10 @@ import (
 	"github.com/vivaui/viva/style"
 	"github.com/vivaui/viva/text"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/ai/gate"
-	"motty/internal/ai/probe"
-	"motty/internal/ai/risk"
-	"motty/internal/ai/store"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/probe"
+	"openterm/internal/ai/risk"
+	"openterm/internal/ai/store"
 )
 
 // Heights of the rows the assistant's section adds to the page. The page's own

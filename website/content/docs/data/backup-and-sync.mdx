@@ -4,7 +4,7 @@ description: Encrypted export and record-level sync through WebDAV, S3, GitHub G
 ---
 ## Backup
 
-Export your state to one encrypted `.mottybak` file.
+Export your state to one encrypted `.opentermbak` file.
 
 ## Sync
 
@@ -27,7 +27,7 @@ lost, and a safety copy is kept next to `config.db` as `config.db.before-restore
 OpenTerm creates the folders above the backup file when it uploads, but some services only
 let their own app create top-level folders. Jianguoyun is one: first make a sync folder
 in its web page or client, then set the file to `that-folder/backup.mottybak` (the
-default, `motty/backup.mottybak`, works once a folder named `motty` exists there). The
+default, `OpenTerm/backup.mottybak`, works once a folder named `OpenTerm` exists there). The
 password is the third-party app password from the Jianguoyun account's security
 settings, not the login password.
 

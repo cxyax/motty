@@ -2,8 +2,8 @@ package mcp
 
 import (
 	"context"
-	"motty/internal/ai/gate"
-	"motty/internal/ai/tools"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/tools"
 	"strings"
 	"testing"
 )

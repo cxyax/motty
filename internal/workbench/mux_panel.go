@@ -10,9 +10,9 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
 
-	"motty/internal/muxsession"
-	"motty/internal/remotestats"
-	"motty/internal/sshconn"
+	"openterm/internal/muxsession"
+	"openterm/internal/remotestats"
+	"openterm/internal/sshconn"
 )
 
 // muxPanelHits is the place of the controls the multiplexer panel declares.

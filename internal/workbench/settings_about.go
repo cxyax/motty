@@ -12,10 +12,10 @@ import (
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
-	notices "motty"
-	"motty/assets"
-	"motty/internal/buildinfo"
-	"motty/internal/i18n"
+	notices "openterm"
+	"openterm/assets"
+	"openterm/internal/buildinfo"
+	"openterm/internal/i18n"
 )
 
 // 上游代码和桌面框架的来源，与本地可阅读的分发声明对应。

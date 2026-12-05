@@ -7,15 +7,15 @@ import (
 	"log/slog"
 	"testing"
 
-	"motty/internal/rdpcore/protocol/audin"
-	"motty/internal/rdpcore/protocol/clearcodec"
-	"motty/internal/rdpcore/protocol/egfx"
-	"motty/internal/rdpcore/protocol/fastpath"
-	"motty/internal/rdpcore/protocol/mppc"
-	"motty/internal/rdpcore/protocol/nscodec"
-	"motty/internal/rdpcore/protocol/rfx"
-	"motty/internal/rdpcore/protocol/rle"
-	"motty/internal/rdpcore/protocol/zgfx"
+	"openterm/internal/rdpcore/protocol/audin"
+	"openterm/internal/rdpcore/protocol/clearcodec"
+	"openterm/internal/rdpcore/protocol/egfx"
+	"openterm/internal/rdpcore/protocol/fastpath"
+	"openterm/internal/rdpcore/protocol/mppc"
+	"openterm/internal/rdpcore/protocol/nscodec"
+	"openterm/internal/rdpcore/protocol/rfx"
+	"openterm/internal/rdpcore/protocol/rle"
+	"openterm/internal/rdpcore/protocol/zgfx"
 )
 
 // The decoders read bytes from the server, which Motty does not trust: none of

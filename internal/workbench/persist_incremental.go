@@ -4,14 +4,14 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"motty/internal/desktop"
+	"openterm/internal/desktop"
 	"reflect"
 	"slices"
 	"sort"
 	"strings"
 
-	"motty/internal/buildinfo"
-	"motty/internal/configstore"
+	"openterm/internal/buildinfo"
+	"openterm/internal/configstore"
 )
 
 // savedFieldChange names one top-level field of savedState that differs

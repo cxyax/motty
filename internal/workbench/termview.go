@@ -7,8 +7,8 @@ import (
 
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/highlight"
-	"motty/internal/term"
+	"openterm/internal/highlight"
+	"openterm/internal/term"
 )
 
 // The terminal's fixed-pitch font size and the margins around its grid.

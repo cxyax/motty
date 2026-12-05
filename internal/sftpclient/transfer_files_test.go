@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"motty/internal/scpclient"
+	"openterm/internal/scpclient"
 )
 
 func transferFilesByPath(t *testing.T, files *TransferFiles) map[string]TransferFileDetail {

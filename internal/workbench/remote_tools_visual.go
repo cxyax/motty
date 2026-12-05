@@ -8,9 +8,9 @@ import (
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/i18n"
-	"motty/internal/remotetools"
-	"motty/internal/sshconn"
+	"openterm/internal/i18n"
+	"openterm/internal/remotetools"
+	"openterm/internal/sshconn"
 )
 
 func (state *State) isRemoteChinese() bool {

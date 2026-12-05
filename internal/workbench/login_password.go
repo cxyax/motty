@@ -5,8 +5,8 @@ import (
 	"regexp"
 	"time"
 
-	"motty/internal/autofill"
-	"motty/internal/vault"
+	"openterm/internal/autofill"
+	"openterm/internal/vault"
 )
 
 // A host can keep one password for its login command: the answer to the

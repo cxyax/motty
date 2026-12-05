@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"motty/internal/sshconn"
+	"openterm/internal/sshconn"
 
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"

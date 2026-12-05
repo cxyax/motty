@@ -5,8 +5,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"motty/internal/ai/agent"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/ai/agent"
+	layoutcore "openterm/internal/workspace"
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/base"

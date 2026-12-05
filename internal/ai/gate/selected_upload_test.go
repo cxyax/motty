@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"motty/internal/ai/risk"
-	"motty/internal/ai/tools"
+	"openterm/internal/ai/risk"
+	"openterm/internal/ai/tools"
 )
 
 type selectedUploadBackend struct {

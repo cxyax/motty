@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"motty/internal/i18n"
+	"openterm/internal/i18n"
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/components"

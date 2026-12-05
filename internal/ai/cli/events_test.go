@@ -1,7 +1,7 @@
 package cli
 
 import (
-	"motty/internal/ai/llm"
+	"openterm/internal/ai/llm"
 	"strings"
 	"testing"
 )

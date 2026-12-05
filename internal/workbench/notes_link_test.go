@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/app"
-	"motty/internal/configstore"
+	"openterm/internal/configstore"
 )
 
 // linkedFixture is a state with one Markdown file linked as a note.

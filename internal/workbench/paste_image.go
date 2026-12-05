@@ -13,8 +13,8 @@ import (
 	"unicode"
 
 	"github.com/vivaui/viva/app"
-	"motty/internal/sftpclient"
-	"motty/internal/sshconn"
+	"openterm/internal/sftpclient"
+	"openterm/internal/sshconn"
 )
 
 // An image on the clipboard cannot travel through a terminal, but programs

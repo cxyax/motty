@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"motty/internal/sshconfig"
+	"openterm/internal/sshconfig"
 )
 
 // editorRequest is what the window hands to the background: the folder, and for a

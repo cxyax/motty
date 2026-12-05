@@ -15,7 +15,7 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/components"
-	"motty/internal/sftpclient"
+	"openterm/internal/sftpclient"
 )
 
 // Editing a remote text file in the system's editor. The file is read through

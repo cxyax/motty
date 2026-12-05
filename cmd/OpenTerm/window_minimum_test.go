@@ -7,8 +7,8 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/datadir"
-	"motty/internal/workbench"
+	"openterm/internal/datadir"
+	"openterm/internal/workbench"
 )
 
 type minSizeHost struct {

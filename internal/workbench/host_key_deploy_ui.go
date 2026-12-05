@@ -9,7 +9,7 @@ import (
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/sshconn"
+	"openterm/internal/sshconn"
 )
 
 // The keychain's Deploy button opens this dialog. It is the one place a key's

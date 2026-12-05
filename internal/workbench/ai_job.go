@@ -5,9 +5,9 @@ import (
 	"encoding/base64"
 	"time"
 
-	"motty/internal/ai/capture"
-	"motty/internal/ai/gate"
-	"motty/internal/ai/tools"
+	"openterm/internal/ai/capture"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/tools"
 )
 
 const (

@@ -6,7 +6,7 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/autofill"
+	"openterm/internal/autofill"
 )
 
 // savedPasswordWorld is a live session with the terminal in front again, the

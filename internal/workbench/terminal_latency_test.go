@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/sshconn"
+	"openterm/internal/sshconn"
 )
 
 type mockPingerConn struct {

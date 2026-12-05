@@ -20,7 +20,7 @@ export async function GET() {
   const lines: string[] = [
     `# ${site.name}`,
     '',
-    '> Motty is a native desktop SSH workspace: a terminal, SFTP/SCP transfer, port forwarding, VNC and RDP remote desktops, and an AI assistant in one window. It is written in Go on the Viva desktop framework, so it has no Electron runtime, no embedded browser and no JavaScript layer.',
+    '> OpenTerm is a native desktop SSH workspace: a terminal, SFTP/SCP transfer, port forwarding, VNC and RDP remote desktops, and an AI assistant in one window. It is written in Go on the Viva desktop framework, so it has no Electron runtime, no embedded browser and no JavaScript layer.',
     '',
     `- Canonical site: ${site.url} — Chinese at ${absolute('/zh')}, English at ${absolute('/en')}`,
     `- Source code (Apache-2.0): ${site.github}`,
@@ -55,7 +55,7 @@ export async function GET() {
     '',
     '## Comparison',
     '',
-    `- [Motty compared with Termius, Tabby and WindTerm](${absolute('/en/compare')}): licence, price, platforms, VNC/RDP and MCP support, with the rows where Motty is behind left in.`,
+    `- [OpenTerm compared with Termius, Tabby and WindTerm](${absolute('/en/compare')}): licence, price, platforms, VNC/RDP and MCP support, with the rows where OpenTerm is behind left in.`,
     '',
     '## Questions and answers',
     '',

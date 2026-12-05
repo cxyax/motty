@@ -17,7 +17,7 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"golang.org/x/crypto/ssh"
-	"motty/internal/sshconn"
+	"openterm/internal/sshconn"
 )
 
 // lockedIdentities holds one passphrase-protected key per passphrase: protecting

@@ -11,7 +11,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	layoutcore "motty/internal/workspace"
+	layoutcore "openterm/internal/workspace"
 )
 
 const (

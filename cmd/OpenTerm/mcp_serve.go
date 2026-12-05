@@ -10,8 +10,8 @@ import (
 	"os/signal"
 	"syscall"
 
-	"motty/internal/datadir"
-	"motty/internal/workbench"
+	"openterm/internal/datadir"
+	"openterm/internal/workbench"
 )
 
 // runMCPServe is the MCP server that needs no window: an MCP client starts
@@ -21,7 +21,7 @@ import (
 // about itself goes to stderr.
 func runMCPServe(args []string) int {
 	flags := flag.NewFlagSet("mcp-serve", flag.ContinueOnError)
-	dir := flags.String("data-dir", datadir.Current().Dir, "Motty configuration directory")
+	dir := flags.String("data-dir", datadir.Current().Dir, "OpenTerm configuration directory")
 	var hosts []string
 	flags.Func("host", "Limit this server to an authorized SSH host by ID, name, user@address:port, or address (repeatable)", func(value string) error {
 		hosts = append(hosts, value)

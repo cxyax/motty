@@ -13,10 +13,10 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"golang.org/x/crypto/ssh"
-	"motty/internal/i18n"
-	"motty/internal/keyidentity"
-	"motty/internal/sshconn"
-	"motty/internal/vault"
+	"openterm/internal/i18n"
+	"openterm/internal/keyidentity"
+	"openterm/internal/sshconn"
+	"openterm/internal/vault"
 )
 
 // keyTableSource reads the keychain page's table cells when the table asks for

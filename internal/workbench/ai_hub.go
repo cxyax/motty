@@ -13,12 +13,12 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/app"
-	"motty/internal/ai/gate"
-	"motty/internal/ai/mcp"
-	"motty/internal/ai/risk"
-	"motty/internal/ai/store"
-	"motty/internal/ai/tools"
-	"motty/internal/buildinfo"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/mcp"
+	"openterm/internal/ai/risk"
+	"openterm/internal/ai/store"
+	"openterm/internal/ai/tools"
+	"openterm/internal/buildinfo"
 )
 
 // mcpDefaultPort is the loopback port the HTTP server prefers while the

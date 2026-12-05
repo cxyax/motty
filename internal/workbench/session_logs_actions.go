@@ -5,8 +5,8 @@ import (
 	"strings"
 
 	"github.com/vivaui/viva/text"
-	"motty/internal/i18n"
-	"motty/internal/sessionlog"
+	"openterm/internal/i18n"
+	"openterm/internal/sessionlog"
 )
 
 func (state *State) sessionLogHost(record sessionlog.Record) (Host, bool) {
@@ -136,7 +136,7 @@ func (state *State) sessionLogHostOffset(id uint32, width float32) float32 {
 func sessionLogMetadataSummary(record sessionlog.Record, events []sessionlog.Event) string {
 	var text strings.Builder
 	m := i18n.For(i18n.English).SessionLogs
-	fmt.Fprintf(&text, "Motty session metadata\nTarget: %s\nAddress: %s\nAccount: %s\nPort: %d\nProtocol: %s\nStarted: %s\n", record.Host, record.Address, record.Account, record.Port, sessionLogProtocolText(&m, record.Protocol), record.StartedAt.UTC().Format("2006-01-02T15:04:05Z"))
+	fmt.Fprintf(&text, "OpenTerm session metadata\nTarget: %s\nAddress: %s\nAccount: %s\nPort: %d\nProtocol: %s\nStarted: %s\n", record.Host, record.Address, record.Account, record.Port, sessionLogProtocolText(&m, record.Protocol), record.StartedAt.UTC().Format("2006-01-02T15:04:05Z"))
 	if !record.EndedAt.IsZero() {
 		label := "Ended"
 		if record.Reason == sessionlog.ReasonProcessRestart {

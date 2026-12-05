@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"motty/internal/configstore"
-	"motty/internal/term"
+	"openterm/internal/configstore"
+	"openterm/internal/term"
 
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"

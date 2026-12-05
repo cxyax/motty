@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"motty/internal/ai/llm"
+	"openterm/internal/ai/llm"
 	"os"
 	"path/filepath"
 )

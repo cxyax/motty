@@ -6,9 +6,9 @@ import (
 	"strings"
 	"unicode"
 
-	"motty/internal/i18n"
-	"motty/internal/localshell"
-	"motty/internal/sshconn"
+	"openterm/internal/i18n"
+	"openterm/internal/localshell"
+	"openterm/internal/sshconn"
 )
 
 func validWSLEndpoint(host Host) bool {

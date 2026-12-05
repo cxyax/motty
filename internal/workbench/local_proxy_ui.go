@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"motty/internal/sshconn"
-	"motty/internal/systemproxy"
+	"openterm/internal/sshconn"
+	"openterm/internal/systemproxy"
 
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"

@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	layoutcore "motty/internal/workspace"
+	layoutcore "openterm/internal/workspace"
 )
 
 type gridRect struct {

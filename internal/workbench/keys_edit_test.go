@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/keyidentity"
+	"openterm/internal/keyidentity"
 )
 
 // editKeyByHand does what the user does to edit the selected key: Edit Key, the

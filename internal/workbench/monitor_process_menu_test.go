@@ -15,8 +15,8 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
-	"motty/internal/remotetools"
-	"motty/internal/sshconn"
+	"openterm/internal/remotetools"
+	"openterm/internal/sshconn"
 )
 
 // monitorProcessMenuFixture opens the panel on its process page with two known

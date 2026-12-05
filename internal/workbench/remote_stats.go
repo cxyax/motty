@@ -7,7 +7,7 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 
-	"motty/internal/remotestats"
+	"openterm/internal/remotestats"
 )
 
 type remoteStatsState uint8

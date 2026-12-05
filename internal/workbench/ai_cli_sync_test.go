@@ -2,7 +2,7 @@ package workbench
 
 import (
 	"encoding/json"
-	"motty/internal/ai/store"
+	"openterm/internal/ai/store"
 	"strings"
 	"testing"
 )

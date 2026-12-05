@@ -11,7 +11,7 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
-	"motty/internal/sftpclient"
+	"openterm/internal/sftpclient"
 )
 
 func directoryTreeIndex(w *sftpWindow, local bool, location string) int {

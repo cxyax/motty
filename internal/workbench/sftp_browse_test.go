@@ -17,8 +17,8 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/keymap"
 	"github.com/vivaui/viva/text"
-	"motty/internal/i18n"
-	"motty/internal/sftpclient"
+	"openterm/internal/i18n"
+	"openterm/internal/sftpclient"
 )
 
 func TestSFTPBrowseMapsComponentsAcrossDifferentRoots(t *testing.T) {

@@ -1,7 +1,7 @@
 package workbench
 
 import (
-	"motty/internal/term"
+	"openterm/internal/term"
 	"testing"
 
 	"github.com/vivaui/viva/gfx"

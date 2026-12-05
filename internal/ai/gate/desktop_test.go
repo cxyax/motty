@@ -6,8 +6,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"motty/internal/ai/risk"
-	"motty/internal/ai/tools"
+	"openterm/internal/ai/risk"
+	"openterm/internal/ai/tools"
 )
 
 // desktopBackend is a backend with one remote desktop that records what it was

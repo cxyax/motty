@@ -6,7 +6,7 @@ import (
 	"runtime"
 	"strings"
 
-	"motty/internal/buildinfo"
+	"openterm/internal/buildinfo"
 )
 
 // terminalTerm is the terminal type local shells are told they run in.

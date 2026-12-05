@@ -18,8 +18,8 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/tools/winpkg"
 	win32 "golang.org/x/sys/windows"
-	"motty/internal/buildinfo"
-	"motty/internal/datadir"
+	"openterm/internal/buildinfo"
+	"openterm/internal/datadir"
 )
 
 var desktopIcons struct {

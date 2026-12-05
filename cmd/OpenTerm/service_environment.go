@@ -7,7 +7,7 @@ import (
 	"os/exec"
 	"strings"
 
-	"motty/internal/datadir"
+	"openterm/internal/datadir"
 )
 
 // selectLaunchEnvironment 在单实例转发之前确定客户环境，辅助命令继承父环境。

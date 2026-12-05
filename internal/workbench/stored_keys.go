@@ -9,12 +9,12 @@ import (
 	"slices"
 	"strings"
 
-	"motty/internal/keyidentity"
-	"motty/internal/sshconn"
-	"motty/internal/vault"
+	"openterm/internal/keyidentity"
+	"openterm/internal/sshconn"
+	"openterm/internal/vault"
 )
 
-// A stored key is a private key that is not a file: one pasted into Motty or made
+// A stored key is a private key that is not a file: one pasted into OpenTerm or made
 // by it. The vault keeps it, sealed like a password, under a random reference
 // that begins sshconn.StoredKeyPrefix. The reference is what the identity lists
 // and the passphrase secrets name it by where a file's path would stand, so a
@@ -77,7 +77,7 @@ func readStoredKeyRecord(source passwordReader, ref string) (storedKey, error) {
 	case err != nil:
 		return storedKey{}, err
 	case !found:
-		return storedKey{}, errors.New("it is no longer saved in Motty")
+		return storedKey{}, errors.New("it is no longer saved in OpenTerm")
 	}
 	return unmarshalStoredKey(value)
 }

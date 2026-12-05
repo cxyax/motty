@@ -6,7 +6,7 @@ import (
 	"runtime"
 	"testing"
 
-	"motty/internal/localshell"
+	"openterm/internal/localshell"
 )
 
 func TestInitialLocalLaunchWaitsForUnlockAndOpensOnlyRequestedTerminal(t *testing.T) {

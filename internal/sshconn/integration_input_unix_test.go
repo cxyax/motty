@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/localshell"
-	"motty/internal/term"
+	"openterm/internal/localshell"
+	"openterm/internal/term"
 )
 
 func TestIntegratedShellReportsActualLocaleAndConfirmedRepairFixesCJKEditing(t *testing.T) {

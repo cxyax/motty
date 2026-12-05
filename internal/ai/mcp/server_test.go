@@ -16,9 +16,9 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/ai/gate"
-	"motty/internal/ai/risk"
-	"motty/internal/ai/tools"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/risk"
+	"openterm/internal/ai/tools"
 )
 
 const testToken = "0123456789abcdef0123456789abcdef"

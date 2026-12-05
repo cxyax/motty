@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"motty/internal/configstore"
+	"openterm/internal/configstore"
 )
 
 func TestReleaseRestoreIgnoresDevelopmentWorkspace(t *testing.T) {

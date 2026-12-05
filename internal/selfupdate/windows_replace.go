@@ -10,7 +10,7 @@ import (
 	"runtime"
 	"strings"
 
-	"motty/internal/datadir"
+	"openterm/internal/datadir"
 )
 
 // replaceWindowsExecutable retires the installed image on the same volume before

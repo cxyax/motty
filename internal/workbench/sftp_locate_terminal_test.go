@@ -5,8 +5,8 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/shellkind"
-	"motty/internal/sshconn"
+	"openterm/internal/shellkind"
+	"openterm/internal/sshconn"
 )
 
 func TestLocateTerminalToolbarUsesDisplayedDirectoryOnce(t *testing.T) {

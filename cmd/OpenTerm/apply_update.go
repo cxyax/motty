@@ -7,8 +7,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"motty/internal/buildinfo"
-	"motty/internal/selfupdate"
+	"openterm/internal/buildinfo"
+	"openterm/internal/selfupdate"
 )
 
 // runApplyUpdate is the helper an update leaves behind: it waits for the

@@ -16,10 +16,10 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/ai/gate"
-	"motty/internal/ai/store"
-	"motty/internal/buildinfo"
-	"motty/internal/i18n"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/store"
+	"openterm/internal/buildinfo"
+	"openterm/internal/i18n"
 )
 
 // The settings of the MCP server that works without the window (`OpenTerm

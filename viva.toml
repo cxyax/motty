@@ -5,8 +5,8 @@
 #   viva package --target linux --arch amd64 --format tar.gz,deb
 [app]
 name = "OpenTerm"
-id = "dev.motty.app"
-version = "0.4.54"
+id = "dev.OpenTerm.app"
+version = "1.0.0"
 executable = "OpenTerm"
 package = "./cmd/OpenTerm"
 icon = "assets/icon-mark.png"

@@ -12,9 +12,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"motty/internal/ai/gate"
-	"motty/internal/ai/llm"
-	"motty/internal/ai/tools"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/llm"
+	"openterm/internal/ai/tools"
 )
 
 // Mode selects whether the model is offered tools.
@@ -571,7 +571,7 @@ func truncate(s string, max int) string {
 // the open sessions and may be empty.
 func DefaultSystem(sessionSummary string) string {
 	var b strings.Builder
-	b.WriteString(`You are an SSH operations assistant built into Motty, a native SSH client.
+	b.WriteString(`You are an SSH operations assistant built into OpenTerm, a native SSH client.
 
 How you work:
 - Commands execute in the addressed terminal session and remain visible in that session's tab, even when another tab is active.

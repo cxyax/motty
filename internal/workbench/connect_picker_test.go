@@ -2,7 +2,7 @@ package workbench
 
 import (
 	"fmt"
-	"motty/internal/sshconn"
+	"openterm/internal/sshconn"
 	"slices"
 	"testing"
 	"time"

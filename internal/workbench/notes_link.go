@@ -17,7 +17,7 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/configstore"
+	"openterm/internal/configstore"
 )
 
 // A linked note keeps its text in a Markdown file instead of the library. The

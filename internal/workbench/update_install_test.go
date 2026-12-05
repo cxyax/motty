@@ -15,9 +15,9 @@ import (
 
 	"github.com/vivaui/viva/app/proxy"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/selfupdate"
-	"motty/internal/sshconn"
-	"motty/internal/update"
+	"openterm/internal/selfupdate"
+	"openterm/internal/sshconn"
+	"openterm/internal/update"
 )
 
 // fakeUpdater stands in for the real one, which would download and replace the

@@ -6,7 +6,7 @@ import (
 	"runtime"
 	"testing"
 
-	"motty/internal/scpclient"
+	"openterm/internal/scpclient"
 )
 
 // chmodAfterWriting sets a mode late enough that the contents can still be

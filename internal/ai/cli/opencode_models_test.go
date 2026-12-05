@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"motty/internal/ai/llm"
+	"openterm/internal/ai/llm"
 )
 
 func TestReadOpenCodeModels(t *testing.T) {

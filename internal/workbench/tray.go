@@ -10,10 +10,10 @@ import (
 	"strings"
 
 	"github.com/vivaui/viva/app"
-	"motty/internal/buildinfo"
-	"motty/internal/configstore"
-	"motty/internal/update"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/buildinfo"
+	"openterm/internal/configstore"
+	"openterm/internal/update"
+	layoutcore "openterm/internal/workspace"
 )
 
 // The status-area presence of the application. Viva owns the icon and shows the

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"motty/internal/systemid"
+	"openterm/internal/systemid"
 )
 
 // TestProbeReadsEveryMarker keeps the shell probe and the marker table in step in

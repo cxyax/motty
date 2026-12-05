@@ -6,8 +6,8 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/text"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/ai/cli"
-	"motty/internal/ai/store"
+	"openterm/internal/ai/cli"
+	"openterm/internal/ai/store"
 )
 
 // aiFormRoot names the provider form's controls in the page it is declared in.

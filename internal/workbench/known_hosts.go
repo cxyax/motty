@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"motty/internal/i18n"
-	"motty/internal/knownhosts"
+	"openterm/internal/i18n"
+	"openterm/internal/knownhosts"
 
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"

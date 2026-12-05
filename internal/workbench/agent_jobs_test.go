@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"motty/internal/ai/capture"
-	"motty/internal/ai/gate"
+	"openterm/internal/ai/capture"
+	"openterm/internal/ai/gate"
 )
 
 func testAgentJob(t *testing.T, owner string) *agentJob {

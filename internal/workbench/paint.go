@@ -13,9 +13,9 @@ import (
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/sshconn"
-	"motty/internal/workbench/icons"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/sshconn"
+	"openterm/internal/workbench/icons"
+	layoutcore "openterm/internal/workspace"
 )
 
 const sectionCardMargin = float32(7)

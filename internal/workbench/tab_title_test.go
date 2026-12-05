@@ -7,8 +7,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/term"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/term"
+	layoutcore "openterm/internal/workspace"
 )
 
 func TestPathTabsKeepTheEndWhenTheDirectoryDoesNotFit(t *testing.T) {

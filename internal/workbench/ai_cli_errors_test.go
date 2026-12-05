@@ -1,7 +1,7 @@
 package workbench
 
 import (
-	"motty/internal/i18n"
+	"openterm/internal/i18n"
 	"strings"
 	"testing"
 )

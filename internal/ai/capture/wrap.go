@@ -23,7 +23,7 @@ import (
 	"fmt"
 	"strings"
 
-	"motty/internal/shellkind"
+	"openterm/internal/shellkind"
 )
 
 const markerPrefix = "GOPAI_"

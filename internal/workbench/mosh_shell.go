@@ -4,9 +4,9 @@ import (
 	"sync"
 	"time"
 
-	"motty/internal/i18n"
-	"motty/internal/mosh"
-	"motty/internal/termsize"
+	"openterm/internal/i18n"
+	"openterm/internal/mosh"
+	"openterm/internal/termsize"
 )
 
 // moshShell is the workbench's Shell over a mosh client. Mosh has no SSH

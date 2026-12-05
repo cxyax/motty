@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/configstore"
-	"motty/internal/vault"
+	"openterm/internal/configstore"
+	"openterm/internal/vault"
 )
 
 // A computer that never syncs still has to let old deletions go: they count

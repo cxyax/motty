@@ -9,10 +9,10 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
-	"motty/internal/ai/agent"
-	"motty/internal/ai/reasoning"
-	"motty/internal/ai/store"
-	"motty/internal/i18n"
+	"openterm/internal/ai/agent"
+	"openterm/internal/ai/reasoning"
+	"openterm/internal/ai/store"
+	"openterm/internal/i18n"
 )
 
 func TestAIComposerControlsStayInsideTheMessageBox(t *testing.T) {

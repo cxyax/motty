@@ -8,8 +8,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/autofill"
-	"motty/internal/cmdhistory"
+	"openterm/internal/autofill"
+	"openterm/internal/cmdhistory"
 )
 
 // maxLoginCommand bounds the command text a host types after login.

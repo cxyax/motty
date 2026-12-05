@@ -15,7 +15,7 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
-	"motty/internal/ppk"
+	"openterm/internal/ppk"
 )
 
 const maxPrivateKeySize = 1 << 20

@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"sync"
 
-	"motty/internal/sessionlog"
-	"motty/internal/sftpclient"
-	"motty/internal/sshconn"
+	"openterm/internal/sessionlog"
+	"openterm/internal/sftpclient"
+	"openterm/internal/sshconn"
 )
 
 // filesTransport is where a file panel's worker opens its backend. It starts as

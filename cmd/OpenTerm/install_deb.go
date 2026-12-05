@@ -6,7 +6,7 @@ import (
 	"io"
 	"os"
 
-	"motty/internal/selfupdate"
+	"openterm/internal/selfupdate"
 )
 
 func runInstallDeb(args []string) int {

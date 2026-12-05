@@ -9,8 +9,8 @@ import (
 	"strings"
 
 	"github.com/vivaui/viva/app"
-	"motty/internal/ai/store"
-	"motty/internal/aiproviderimport"
+	"openterm/internal/ai/store"
+	"openterm/internal/aiproviderimport"
 )
 
 // Importing model providers from magpie and cc-switch. The files are read only

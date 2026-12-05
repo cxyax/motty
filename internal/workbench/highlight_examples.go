@@ -4,7 +4,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/vivaui/viva/ui"
-	"motty/internal/highlight"
+	"openterm/internal/highlight"
 )
 
 // highlightExample 表示用户可选取并继续编辑的自定义高亮规则样例。

@@ -10,11 +10,11 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/app"
-	"motty/internal/ai/agent"
-	"motty/internal/ai/gate"
-	"motty/internal/ai/tools"
-	"motty/internal/sftpclient"
-	"motty/internal/sshconn"
+	"openterm/internal/ai/agent"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/tools"
+	"openterm/internal/sftpclient"
+	"openterm/internal/sshconn"
 )
 
 type aiUploadFile struct {

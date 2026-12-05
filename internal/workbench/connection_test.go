@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/linkwatch"
-	"motty/internal/sftpclient"
-	"motty/internal/sshconn"
-	"motty/internal/termsize"
+	"openterm/internal/linkwatch"
+	"openterm/internal/sftpclient"
+	"openterm/internal/sshconn"
+	"openterm/internal/termsize"
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"

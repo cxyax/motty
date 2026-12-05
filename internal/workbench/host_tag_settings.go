@@ -8,7 +8,7 @@ import (
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
 
-	"motty/internal/i18n"
+	"openterm/internal/i18n"
 )
 
 // The Host tags group of Settings manages the tags: the ones added there, the

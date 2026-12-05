@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/sftpclient"
+	"openterm/internal/sftpclient"
 )
 
 // The standalone transfer window takes the same download path as the docked

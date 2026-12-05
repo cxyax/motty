@@ -8,7 +8,7 @@ import (
 
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/sftpclient"
+	"openterm/internal/sftpclient"
 )
 
 // Deleting a large remote folder takes as many round trips as the folder

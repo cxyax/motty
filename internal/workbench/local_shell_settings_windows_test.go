@@ -10,8 +10,8 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/localshell"
-	"motty/internal/shellkind"
+	"openterm/internal/localshell"
+	"openterm/internal/shellkind"
 )
 
 func windowsShellChoices(t *testing.T) []localshell.Choice {

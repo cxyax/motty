@@ -14,7 +14,7 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
-	"motty/internal/desktop"
+	"openterm/internal/desktop"
 )
 
 func desktopDriver(t *testing.T, state *State) *app.Driver {

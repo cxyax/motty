@@ -9,10 +9,10 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/app"
-	"motty/internal/buildinfo"
-	"motty/internal/i18n"
-	"motty/internal/update"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/buildinfo"
+	"openterm/internal/i18n"
+	"openterm/internal/update"
+	layoutcore "openterm/internal/workspace"
 )
 
 type fakeTrayWindow struct {

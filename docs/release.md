@@ -1,5 +1,16 @@
 # Releasing OpenTerm
 
+Published filenames use the lowercase `openterm-` prefix, or `openterm_` for
+Debian packages. The installed application and binary are still `OpenTerm`.
+
+To build local packages without publishing, use `tools/release.sh --platforms
+mac,linux --viva-ref "$VIVA_REF" --out build/packages` on macOS, with `VIVA_REF`
+set to the pin from `.github/workflows/tests.yml` and available in `../viva`.
+The script packages a committed revision (`HEAD` by default). Omit `--upload`
+to leave the resulting packages on disk. Use a Windows runner for the NSIS
+installers. Before publishing, verify the configured remote, package repositories
+and update mirror belong to OpenTerm.
+
 A release is a version tag. The commit the tag points at carries the version bump
 and the release notes in `docs/releases/<version>.md`; the tag's body is those
 same notes. Pushing `v<version>` starts the release: a draft is created from the
@@ -92,7 +103,7 @@ Every release publishes two update feeds during the migration:
   release (macOS zip, Linux tar.gz, Windows portable zip).
 
 `tools/mirror-release.sh --announce` writes the second one when
-`MOTTY_VIVA_UPDATE_KEY` is set. The key is the base64 64-byte Ed25519 private
+`OPENTERM_VIVA_UPDATE_KEY` is set. The key is the base64 64-byte Ed25519 private
 key (`viva update-keygen`); its public half is `VivaPublicKey` in
 `internal/update`. The private key lives only in CI secrets and the owner's
 offline copy. Without the secret only the existing feed is written, which is
@@ -102,7 +113,7 @@ The Viva feed names the release's own assets and patches at
 `releases/<tag>/`, so a patch URL is immutable. Patches are made from the
 previous published release's matching archives; a first release, or a failed
 download, simply has none and clients download the full archive. The Windows
-portable zip's `motty-data` folder is excluded from its patch, because it is
+portable zip's `OpenTerm-data` folder is excluded from its patch, because it is
 the user's data.
 
 Both feeds are published for 12 months after the first version that reads the
@@ -182,7 +193,7 @@ Secrets and variables > Actions*, or with `gh secret set NAME`.
 
 | Secret | What |
 | --- | --- |
-| `MOTTY_UPDATE_SIGNING_KEY` | the contents of the file `tools/updatesign generate` writes (for example `~/.motty/updater-signing.key`), a minisign private key. The matching public key is compiled into `internal/updatesign` |
+| `OPENTERM_UPDATE_SIGNING_KEY` | the contents of the file `tools/updatesign generate` writes (for example `~/.motty/updater-signing.key`), a minisign private key. The matching public key is compiled into `internal/updatesign` |
 
 Keep the private key in a password manager or on an offline medium as well as in
 the secret. It is the trust root for every 0.1.2-or-later installation: if it is
@@ -326,7 +337,7 @@ Object layout:
 | --- | --- | --- |
 | `latest.json` | five minutes | version, tag, and every file's name, size and SHA-256; the only file at the bucket root besides `robots.txt` |
 | `releases/<tag>/<asset>` | a year, immutable | the exact release asset |
-| `releases/latest/<stable>` | five minutes | the same bytes, version out of the name (`motty-0.1.2-darwin-arm64.dmg` → `motty-darwin-arm64.dmg`) |
+| `releases/latest/<stable>` | five minutes | the same bytes, version out of the name (`openterm-0.1.2-darwin-arm64.dmg` → `openterm-darwin-arm64.dmg`) |
 
 Everything a release is made of lives under `releases/`; the root only carries
 the feed and `robots.txt`. `releases/latest` is not a tag: it is the projection
@@ -411,11 +422,11 @@ anything and refuses a release without a signature.
 
 What the app downloads is chosen by name, so these must stay as they are:
 
-- the stable asset names in `update.StableNamePackage` (`motty-darwin-<arch>.zip`,
-  `motty-linux-<arch>.tar.gz`, `motty_<arch>.deb`,
-  `motty-windows-<arch>-setup.exe`, `motty-windows-<arch>.zip`) match what
+- the stable asset names in `update.StableNamePackage` (`openterm-darwin-<arch>.zip`,
+  `openterm-linux-<arch>.tar.gz`, `motty_<arch>.deb`,
+  `openterm-windows-<arch>-setup.exe`, `openterm-windows-<arch>.zip`) match what
   `viva package` produces, after the mirror takes the version out;
-- each Linux architecture also carries `motty-<version>-linux-<arch>.PKGBUILD`
+- each Linux architecture also carries `openterm-<version>-linux-<arch>.PKGBUILD`
   and `.SRCINFO`, which install the released `tar.gz` under `/opt` and link it
   into `/usr/bin`; they are release assets, not packages the app downloads;
 - `latest.json` keeps `version`, `tag` (`v` plus the version) and, per file, `name`,
@@ -445,11 +456,11 @@ attempts keep the downloaded package for a checked retry. This does not make dpk
 transactional: a failure during package unpacking or maintainer scripts may require
 repair with the system package manager. Missing Polkit, unregistered system installs,
 Snap, Flatpak, and all-users Windows installations use the manual update path.
-An unregistered writable Windows copy with a writable `motty-data` marker selects
+An unregistered writable Windows copy with a writable `OpenTerm-data` marker selects
 the signed portable ZIP. The updater extracts and checks its executable before
 the helper replaces `OpenTerm.exe` and the `conpty` runtime folder; the data folder,
 vault key and every other file are untouched.
-Scoop's version directories remain externally managed and use `scoop update motty`.
+Scoop's version directories remain externally managed and use `scoop update openterm`.
 
 The replacement is made by a helper that outlives the app and waits for the
 desktop process to exit. On Windows, stdio MCP servers may still be using the
@@ -489,11 +500,11 @@ when it is opened.
 
 The Windows `.zip` is the portable copy, made by `tools/portablezip` from the same
 signed program the installer carries: `OpenTerm.exe` beside the `conpty` runtime
-folder and a `motty-data` folder, which is what switches OpenTerm to keeping its data
+folder and a `OpenTerm-data` folder, which is what switches OpenTerm to keeping its data
 next to itself (`internal/datadir`). The `conpty` folder is the Windows local
 terminal's ConPTY pair; the installer carries the same tree.
 Self-managed copies can update in place using this signed ZIP, without overwriting
-their data. Scoop-managed copies must use `scoop update motty`; read-only or otherwise
+their data. Scoop-managed copies must use `scoop update openterm`; read-only or otherwise
 unsupported copies still go to the download page.
 
 A signed release also carries `SIGNATURES`, the minisign signature of every

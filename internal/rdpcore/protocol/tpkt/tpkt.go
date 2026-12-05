@@ -23,7 +23,7 @@ import (
 	"log/slog"
 	"net"
 
-	"motty/internal/rdpcore/util"
+	"openterm/internal/rdpcore/util"
 )
 
 const (

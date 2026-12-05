@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/cmdhistory"
-	"motty/internal/term"
+	"openterm/internal/cmdhistory"
+	"openterm/internal/term"
 )
 
 func TestConsoleInputKeepsWireBytesSeparateFromLogicalInput(t *testing.T) {

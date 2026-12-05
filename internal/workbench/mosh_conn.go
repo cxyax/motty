@@ -10,10 +10,10 @@ import (
 	"strings"
 	"time"
 
-	"motty/internal/buildinfo"
-	"motty/internal/i18n"
-	"motty/internal/mosh"
-	"motty/internal/termsize"
+	"openterm/internal/buildinfo"
+	"openterm/internal/i18n"
+	"openterm/internal/mosh"
+	"openterm/internal/termsize"
 )
 
 // A mosh host is an SSH host whose terminal runs over mosh: the SSH connection

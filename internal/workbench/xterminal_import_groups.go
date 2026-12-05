@@ -7,7 +7,7 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/sessionimport"
+	"openterm/internal/sessionimport"
 )
 
 // An SSH text export names folders by ID. Keep only the references for the

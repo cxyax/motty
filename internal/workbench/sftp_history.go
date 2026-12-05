@@ -7,8 +7,8 @@ import (
 
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/sftpclient"
-	"motty/internal/sshconn"
+	"openterm/internal/sftpclient"
+	"openterm/internal/sshconn"
 )
 
 const maxSFTPHistory, maxSFTPRecent = 50, 10

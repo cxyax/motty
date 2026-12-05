@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"runtime"
 
-	"motty/internal/workbench/icons"
+	"openterm/internal/workbench/icons"
 
 	"github.com/vivaui/viva/app/systemauth"
 	"github.com/vivaui/viva/components"

@@ -4,8 +4,8 @@ import (
 	"strings"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/cmdhistory"
-	"motty/internal/i18n"
+	"openterm/internal/cmdhistory"
+	"openterm/internal/i18n"
 )
 
 // guideExample 是随程序发布的只读命令范例及其参数用途。

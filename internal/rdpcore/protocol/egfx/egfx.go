@@ -14,10 +14,10 @@ import (
 	"sync"
 	"time"
 
-	"motty/internal/rdpcore/protocol/rfx"
-	"motty/internal/rdpcore/protocol/rle"
-	"motty/internal/rdpcore/protocol/zgfx"
-	sloghex "motty/internal/rdpcore/util"
+	"openterm/internal/rdpcore/protocol/rfx"
+	"openterm/internal/rdpcore/protocol/rle"
+	"openterm/internal/rdpcore/protocol/zgfx"
+	sloghex "openterm/internal/rdpcore/util"
 )
 
 // levelTrace is a custom log level below Debug for very verbose diagnostics.

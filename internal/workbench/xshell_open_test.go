@@ -9,8 +9,8 @@ import (
 
 	"github.com/vivaui/viva/app"
 
-	"motty/internal/sessionimport"
-	"motty/internal/sshconn"
+	"openterm/internal/sessionimport"
+	"openterm/internal/sshconn"
 )
 
 const bastionXshell = "[CONNECTION]\r\nHost=127.0.0.1\r\nPort=63871\r\nProtocol=SSH\r\n" +

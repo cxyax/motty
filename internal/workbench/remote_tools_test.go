@@ -12,8 +12,8 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/remotetools"
-	"motty/internal/sshconn"
+	"openterm/internal/remotetools"
+	"openterm/internal/sshconn"
 )
 
 const processFixture = `    1 root      0.1  0.2    10-02:03:04 /sbin/init

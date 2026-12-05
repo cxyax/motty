@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"motty/internal/ai/store"
+	"openterm/internal/ai/store"
 )
 
 type AuthState string

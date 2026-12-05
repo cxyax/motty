@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/app"
-	"motty/internal/diag"
-	"motty/internal/sshconn"
+	"openterm/internal/diag"
+	"openterm/internal/sshconn"
 )
 
 func TestTheDiagnosticsReportNamesNoHostAccountOrAddress(t *testing.T) {
@@ -47,7 +47,7 @@ func TestExportingDiagnosticsWritesAPrivateFileAndReportsWhereOrWhy(t *testing.T
 	state := newTestState(t, options)
 	state.openExportDiagnostics()
 	data, err := os.ReadFile(path)
-	if err != nil || !strings.HasPrefix(string(data), "== Motty diagnostics ==") || !strings.Contains(state.status, path) {
+	if err != nil || !strings.HasPrefix(string(data), "== OpenTerm diagnostics ==") || !strings.Contains(state.status, path) {
 		t.Fatalf("err=%v status=%q data=%.60q", err, state.status, data)
 	}
 

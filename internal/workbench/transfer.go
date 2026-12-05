@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"motty/internal/trzsz"
-	"motty/internal/zmodem"
+	"openterm/internal/trzsz"
+	"openterm/internal/zmodem"
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/components"

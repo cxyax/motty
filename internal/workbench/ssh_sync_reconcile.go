@@ -8,10 +8,10 @@ import (
 	"strconv"
 	"strings"
 
-	"motty/internal/i18n"
-	"motty/internal/keyidentity"
-	"motty/internal/sshconfig"
-	"motty/internal/sshconn"
+	"openterm/internal/i18n"
+	"openterm/internal/keyidentity"
+	"openterm/internal/sshconfig"
+	"openterm/internal/sshconn"
 )
 
 // The sync is made in two passes so that a failure leaves nothing half done. The

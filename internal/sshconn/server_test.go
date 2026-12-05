@@ -18,7 +18,7 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
-	"motty/internal/keyidentity"
+	"openterm/internal/keyidentity"
 )
 
 // testServer is a real SSH server on the loopback interface: it performs the

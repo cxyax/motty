@@ -10,7 +10,7 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/headless"
-	"motty/internal/sshconn"
+	"openterm/internal/sshconn"
 )
 
 func TestSFTPReconnectHeadlessRestoresBrowsedPath(t *testing.T) {

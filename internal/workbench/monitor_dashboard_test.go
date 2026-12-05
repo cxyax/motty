@@ -11,9 +11,9 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/monitoring"
-	"motty/internal/remotestats"
-	"motty/internal/sshconn"
+	"openterm/internal/monitoring"
+	"openterm/internal/remotestats"
+	"openterm/internal/sshconn"
 )
 
 func dashboardTestState(t *testing.T) (*State, *fakeConn, *int) {

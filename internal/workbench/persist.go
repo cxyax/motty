@@ -17,13 +17,13 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/keymap"
 	"github.com/vivaui/viva/text"
-	"motty/internal/configstore"
-	"motty/internal/i18n"
-	"motty/internal/monitoring"
-	"motty/internal/muxsession"
-	"motty/internal/sshbrowser"
-	"motty/internal/sshconn"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/configstore"
+	"openterm/internal/i18n"
+	"openterm/internal/monitoring"
+	"openterm/internal/muxsession"
+	"openterm/internal/sshbrowser"
+	"openterm/internal/sshconn"
+	layoutcore "openterm/internal/workspace"
 )
 
 // stateFileVersion is the only state-file format this build reads; a file of

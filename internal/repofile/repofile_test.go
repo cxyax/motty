@@ -15,7 +15,7 @@ import (
 	"sync"
 	"testing"
 
-	"motty/internal/cloudsync"
+	"openterm/internal/cloudsync"
 )
 
 // fakeGit is the routes of a git service's file API in memory: the project, the

@@ -8,8 +8,8 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
-	"motty/internal/sshconn"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/sshconn"
+	layoutcore "openterm/internal/workspace"
 )
 
 func TestClosingSplitRestoresPopulatedTerminal(t *testing.T) {

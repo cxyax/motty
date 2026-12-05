@@ -12,8 +12,8 @@ import (
 	"strings"
 	"sync"
 
-	"motty/internal/sftpclient"
-	"motty/internal/sshconn"
+	"openterm/internal/sftpclient"
+	"openterm/internal/sshconn"
 )
 
 const (

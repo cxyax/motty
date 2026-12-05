@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"golang.org/x/sys/windows"
-	"motty/internal/term"
+	"openterm/internal/term"
 )
 
 type chunkedReader struct {

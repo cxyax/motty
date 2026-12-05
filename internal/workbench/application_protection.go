@@ -16,7 +16,7 @@ import (
 	"github.com/vivaui/viva/gfx"
 )
 
-var errAppLocked = errors.New("Motty is locked")
+var errAppLocked = errors.New("OpenTerm is locked")
 
 type appLockAction uint8
 

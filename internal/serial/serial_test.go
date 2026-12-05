@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/shellkind"
+	"openterm/internal/shellkind"
 )
 
 func TestASerialSessionIsADeviceConsole(t *testing.T) {

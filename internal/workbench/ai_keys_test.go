@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"motty/internal/ai/store"
+	"openterm/internal/ai/store"
 
 	_ "modernc.org/sqlite"
 )

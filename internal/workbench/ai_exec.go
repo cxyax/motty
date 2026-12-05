@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"motty/internal/ai/capture"
-	"motty/internal/ai/gate"
-	"motty/internal/ai/tools"
-	"motty/internal/shellkind"
+	"openterm/internal/ai/capture"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/tools"
+	"openterm/internal/shellkind"
 )
 
 // aiExec is one command the assistant typed into a visible terminal and is

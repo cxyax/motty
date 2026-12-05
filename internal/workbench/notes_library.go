@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"motty/internal/ai/tools"
-	"motty/internal/configstore"
+	"openterm/internal/ai/tools"
+	"openterm/internal/configstore"
 )
 
 // This file is the note library without a window: the persisted records, the

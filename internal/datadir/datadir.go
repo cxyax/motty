@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"sync"
 
-	"motty/internal/buildinfo"
+	"openterm/internal/buildinfo"
 )
 
 // Variable names the environment variable that moves everything the application

@@ -16,9 +16,9 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/ai/agent"
-	"motty/internal/ai/gate"
-	"motty/internal/ai/tools"
+	"openterm/internal/ai/agent"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/tools"
 )
 
 type installedFixtureBackend struct {

@@ -7,8 +7,8 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/text"
-	"motty/internal/charset"
-	"motty/internal/sftpclient"
+	"openterm/internal/charset"
+	"openterm/internal/sftpclient"
 )
 
 func TestSFTPGBKFilenameRetainsTheServerPath(t *testing.T) {

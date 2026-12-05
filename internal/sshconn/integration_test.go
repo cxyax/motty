@@ -11,7 +11,7 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
-	"motty/internal/shellkind"
+	"openterm/internal/shellkind"
 )
 
 func TestIntegrationProbeCancellationWhileExecAcknowledgmentIsWithheld(t *testing.T) {

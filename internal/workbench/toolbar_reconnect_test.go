@@ -3,7 +3,7 @@ package workbench
 import (
 	"testing"
 
-	"motty/internal/sshconn"
+	"openterm/internal/sshconn"
 )
 
 func TestWindowReconnectConfirmsBeforeRestartingALiveSession(t *testing.T) {

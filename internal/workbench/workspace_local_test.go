@@ -1,7 +1,7 @@
 package workbench
 
 import (
-	layoutcore "motty/internal/workspace"
+	layoutcore "openterm/internal/workspace"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/localshell"
+	"openterm/internal/localshell"
 )
 
 func TestWorkspaceLocalReferenceCannotCollideWithASavedHost(t *testing.T) {

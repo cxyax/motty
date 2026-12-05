@@ -13,7 +13,7 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
-	"motty/internal/x11fwd"
+	"openterm/internal/x11fwd"
 )
 
 // xauthFile is a one-entry Xauthority file for MIT-MAGIC-COOKIE-1.

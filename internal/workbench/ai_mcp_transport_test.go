@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/ai/gate"
+	"openterm/internal/ai/gate"
 )
 
 func TestMCPTransportClientsCopyIndependentlyAndSurviveRestart(t *testing.T) {

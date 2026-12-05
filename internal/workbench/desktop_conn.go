@@ -11,13 +11,13 @@ import (
 	"sync"
 	"time"
 
-	"motty/internal/desktop"
-	"motty/internal/desktop/pins"
-	"motty/internal/desktop/rdp"
-	"motty/internal/desktop/vnc"
-	"motty/internal/rfb"
-	"motty/internal/sftpclient"
-	"motty/internal/sshconn"
+	"openterm/internal/desktop"
+	"openterm/internal/desktop/pins"
+	"openterm/internal/desktop/rdp"
+	"openterm/internal/desktop/vnc"
+	"openterm/internal/rfb"
+	"openterm/internal/sftpclient"
+	"openterm/internal/sshconn"
 )
 
 // vncAccount is the name under which a VNC password is asked for and kept in the

@@ -8,10 +8,10 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"motty/internal/highlight"
-	"motty/internal/sshconn"
-	"motty/internal/workbench/icons"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/highlight"
+	"openterm/internal/sshconn"
+	"openterm/internal/workbench/icons"
+	layoutcore "openterm/internal/workspace"
 
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"

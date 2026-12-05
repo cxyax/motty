@@ -10,8 +10,8 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/linkwatch"
-	"motty/internal/localshell"
+	"openterm/internal/linkwatch"
+	"openterm/internal/localshell"
 )
 
 // newTestState is New for a test that may open the assistant's database: the

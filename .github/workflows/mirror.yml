@@ -40,6 +40,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          MOTTY_VIVA_UPDATE_KEY: ${{ secrets.MOTTY_VIVA_UPDATE_KEY }}
+          OPENTERM_VIVA_UPDATE_KEY: ${{ secrets.OPENTERM_VIVA_UPDATE_KEY || secrets.MOTTY_VIVA_UPDATE_KEY }}
           TAG: ${{ inputs.tag }}
         run: tools/mirror-release.sh "$TAG"

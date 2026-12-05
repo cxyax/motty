@@ -8,9 +8,9 @@ import (
 	"net"
 	"testing"
 
-	"motty/internal/desktop"
-	rdpcore "motty/internal/rdpcore"
-	"motty/internal/rdpcore/protocol/mcs"
+	"openterm/internal/desktop"
+	rdpcore "openterm/internal/rdpcore"
+	"openterm/internal/rdpcore/protocol/mcs"
 )
 
 // A server refuses a scale that is not one Windows offers, and the library

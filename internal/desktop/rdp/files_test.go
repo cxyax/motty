@@ -3,8 +3,8 @@ package rdp
 import (
 	"testing"
 
-	"motty/internal/desktop"
-	"motty/internal/rdpcore/protocol/cliprdr"
+	"openterm/internal/desktop"
+	"openterm/internal/rdpcore/protocol/cliprdr"
 )
 
 // A session can give the remote files, and the limit the workbench tells the user

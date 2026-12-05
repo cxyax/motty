@@ -14,8 +14,8 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/text"
-	"motty/internal/sftpclient"
-	"motty/internal/sshconn"
+	"openterm/internal/sftpclient"
+	"openterm/internal/sshconn"
 )
 
 func TestSFTPWindowHostMenuAuthenticatesWithoutTerminalAndRetainsDocumentConnection(t *testing.T) {

@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"motty/internal/portforward"
-	"motty/internal/sshconn"
+	"openterm/internal/portforward"
+	"openterm/internal/sshconn"
 )
 
 type localProxyTarget struct {

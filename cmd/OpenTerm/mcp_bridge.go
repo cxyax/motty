@@ -10,7 +10,7 @@ import (
 	"os"
 	"os/signal"
 
-	"motty/internal/ai/mcp"
+	"openterm/internal/ai/mcp"
 )
 
 // runMCPBridge lets a client that only speaks MCP over stdio use the running

@@ -8,10 +8,10 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/i18n"
-	"motty/internal/sftpclient"
-	"motty/internal/sshconn"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/i18n"
+	"openterm/internal/sftpclient"
+	"openterm/internal/sshconn"
+	layoutcore "openterm/internal/workspace"
 )
 
 func TestSFTPPanelSettingsPersistAndDoNotMoveExistingWorkspace(t *testing.T) {

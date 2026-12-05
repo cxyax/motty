@@ -8,7 +8,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"motty/internal/desktop"
+	"openterm/internal/desktop"
 )
 
 // errOverviewInput 表示输入在投递前校验失败，避免向部分主机仅发送半条命令。

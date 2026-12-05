@@ -11,9 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"motty/internal/buildinfo"
-	"motty/internal/vault"
-	"motty/internal/workbench"
+	"openterm/internal/buildinfo"
+	"openterm/internal/vault"
+	"openterm/internal/workbench"
 )
 
 func TestLaunchArgumentsDropWhatTheSystemAdds(t *testing.T) {

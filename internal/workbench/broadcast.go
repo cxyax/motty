@@ -5,7 +5,7 @@ import (
 	"maps"
 	"slices"
 
-	layoutcore "motty/internal/workspace"
+	layoutcore "openterm/internal/workspace"
 
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"

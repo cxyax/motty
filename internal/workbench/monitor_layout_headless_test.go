@@ -12,7 +12,7 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
-	layoutcore "motty/internal/workspace"
+	layoutcore "openterm/internal/workspace"
 )
 
 func TestMonitorOuterPanelLayoutsAndResizeAtDisplayScales(t *testing.T) {

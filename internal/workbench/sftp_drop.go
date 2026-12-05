@@ -11,9 +11,9 @@ import (
 
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/localshell"
-	"motty/internal/sftpclient"
-	"motty/internal/sshconn"
+	"openterm/internal/localshell"
+	"openterm/internal/sftpclient"
+	"openterm/internal/sshconn"
 )
 
 // paintSFTPDropOverlay is presentation only: it declares no hits, so the file

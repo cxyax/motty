@@ -6,7 +6,7 @@ import (
 	"unicode"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/ai/gate"
+	"openterm/internal/ai/gate"
 )
 
 func TestMCPAllowAllIsInactiveUntilConfirmedAndCanBeRevoked(t *testing.T) {

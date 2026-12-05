@@ -17,7 +17,7 @@ import (
 
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/knownhosts"
-	"motty/internal/sshconn"
+	"openterm/internal/sshconn"
 )
 
 type deployTestVault map[string]string

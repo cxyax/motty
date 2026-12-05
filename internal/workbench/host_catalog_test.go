@@ -13,10 +13,10 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/text"
-	"motty/internal/backup"
-	"motty/internal/i18n"
-	"motty/internal/sshconn"
-	"motty/internal/workbench/icons"
+	"openterm/internal/backup"
+	"openterm/internal/i18n"
+	"openterm/internal/sshconn"
+	"openterm/internal/workbench/icons"
 )
 
 // TestHostProtocolFilterScopesTransportAndSelection 验证 SSH 派生协议的分类、组合搜索及批量选择。

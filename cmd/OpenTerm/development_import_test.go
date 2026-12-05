@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"motty/internal/buildinfo"
+	"openterm/internal/buildinfo"
 )
 
 func TestDevelopmentImportDiscoveryIsLimitedToDefaultDevelopmentProfile(t *testing.T) {

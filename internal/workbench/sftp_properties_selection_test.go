@@ -10,8 +10,8 @@ import (
 	"path"
 	"testing"
 
-	"motty/internal/sftpclient"
-	"motty/internal/sshconn"
+	"openterm/internal/sftpclient"
+	"openterm/internal/sshconn"
 )
 
 // selectSFTPRows marks exactly the rows a test wants the file list to hold.

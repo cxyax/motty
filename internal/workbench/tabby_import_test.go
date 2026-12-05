@@ -9,8 +9,8 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/app"
-	"motty/internal/keyidentity"
-	"motty/internal/sshconn"
+	"openterm/internal/keyidentity"
+	"openterm/internal/sshconn"
 )
 
 func TestTabbyVaultChooserUnlocksAndSavesMissingPasswords(t *testing.T) {

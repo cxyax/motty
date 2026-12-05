@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/app"
-	"motty/internal/keyidentity"
-	"motty/internal/sshconfig"
-	"motty/internal/sshconn"
+	"openterm/internal/keyidentity"
+	"openterm/internal/sshconfig"
+	"openterm/internal/sshconn"
 )
 
 func TestSSHConfigImportRetainsConnectionOptionsAcrossRestart(t *testing.T) {

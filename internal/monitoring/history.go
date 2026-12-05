@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"motty/internal/remotestats"
+	"openterm/internal/remotestats"
 )
 
 type Panel struct {

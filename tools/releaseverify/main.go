@@ -20,8 +20,8 @@ import (
 	"strings"
 	"time"
 
-	"motty/internal/buildinfo"
-	"motty/internal/update"
+	"openterm/internal/buildinfo"
+	"openterm/internal/update"
 )
 
 const (
@@ -315,22 +315,22 @@ func checkRelease(o options, release githubRelease) []string {
 // tools/release.sh.
 func expectedAssets(version string) []string {
 	assets := []string{
-		"OpenTerm-" + version + "-darwin-arm64.dmg",
-		"OpenTerm-" + version + "-darwin-amd64.dmg",
-		"OpenTerm-" + version + "-darwin-arm64.zip",
-		"OpenTerm-" + version + "-darwin-amd64.zip",
-		"OpenTerm-" + version + "-linux-arm64.tar.gz",
-		"OpenTerm-" + version + "-linux-amd64.tar.gz",
-		"OpenTerm-" + version + "-windows-arm64-setup.exe",
-		"OpenTerm-" + version + "-windows-amd64-setup.exe",
-		"OpenTerm-" + version + "-windows-arm64.zip",
-		"OpenTerm-" + version + "-windows-amd64.zip",
-		"motty_" + version + "_arm64.deb",
-		"motty_" + version + "_amd64.deb",
-		"OpenTerm-" + version + "-linux-arm64.PKGBUILD",
-		"OpenTerm-" + version + "-linux-amd64.PKGBUILD",
-		"OpenTerm-" + version + "-linux-arm64.SRCINFO",
-		"OpenTerm-" + version + "-linux-amd64.SRCINFO",
+		"openterm-" + version + "-darwin-arm64.dmg",
+		"openterm-" + version + "-darwin-amd64.dmg",
+		"openterm-" + version + "-darwin-arm64.zip",
+		"openterm-" + version + "-darwin-amd64.zip",
+		"openterm-" + version + "-linux-arm64.tar.gz",
+		"openterm-" + version + "-linux-amd64.tar.gz",
+		"openterm-" + version + "-windows-arm64-setup.exe",
+		"openterm-" + version + "-windows-amd64-setup.exe",
+		"openterm-" + version + "-windows-arm64.zip",
+		"openterm-" + version + "-windows-amd64.zip",
+		"openterm_" + version + "_arm64.deb",
+		"openterm_" + version + "_amd64.deb",
+		"openterm-" + version + "-linux-arm64.PKGBUILD",
+		"openterm-" + version + "-linux-amd64.PKGBUILD",
+		"openterm-" + version + "-linux-arm64.SRCINFO",
+		"openterm-" + version + "-linux-amd64.SRCINFO",
 	}
 	return append(assets, "SHA256SUMS", "SIGNATURES")
 }
@@ -441,7 +441,7 @@ func checkFeed(o options, version, body string, feed updateFeed, checksums map[s
 	return problems
 }
 
-// stableNames are the download names an installed Motty asks for; keep them in
+// stableNames are the download names an installed OpenTerm asks for; keep them in
 // step with update.StableName.
 func stableNames() []string {
 	var names []string
@@ -456,9 +456,9 @@ func stableNames() []string {
 }
 
 // assetForStable maps a stable download name back to the release asset it came
-// from, for example OpenTerm-darwin-arm64.zip to OpenTerm-0.1.6-darwin-arm64.zip.
+// from, for example openterm-darwin-arm64.zip to openterm-0.1.6-darwin-arm64.zip.
 func assetForStable(version, stable string) string {
-	return "OpenTerm-" + version + "-" + strings.TrimPrefix(stable, "OpenTerm-")
+	return "openterm-" + version + "-" + strings.TrimPrefix(stable, "openterm-")
 }
 
 func checkMirror(mirror, tag string, checksums, signatures []byte, get func(string) ([]byte, error)) []string {

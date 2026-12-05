@@ -9,8 +9,8 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/keymap"
-	"motty/internal/localshell"
-	"motty/internal/term"
+	"openterm/internal/localshell"
+	"openterm/internal/term"
 )
 
 // terminalCell is the row and column where text first appears on the session's

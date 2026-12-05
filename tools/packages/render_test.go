@@ -13,10 +13,10 @@ import (
 
 func testPackages() downloads {
 	return downloads{
-		dmgARM64: asset{"OpenTerm-0.2.9-darwin-arm64.dmg", strings.Repeat("a", 64)},
-		dmgAMD64: asset{"OpenTerm-0.2.9-darwin-amd64.dmg", strings.Repeat("b", 64)},
-		zipARM64: asset{"OpenTerm-0.2.9-windows-arm64.zip", strings.Repeat("c", 64)},
-		zipAMD64: asset{"OpenTerm-0.2.9-windows-amd64.zip", strings.Repeat("d", 64)},
+		dmgARM64: asset{"openterm-0.2.9-darwin-arm64.dmg", strings.Repeat("a", 64)},
+		dmgAMD64: asset{"openterm-0.2.9-darwin-amd64.dmg", strings.Repeat("b", 64)},
+		zipARM64: asset{"openterm-0.2.9-windows-arm64.zip", strings.Repeat("c", 64)},
+		zipAMD64: asset{"openterm-0.2.9-windows-amd64.zip", strings.Repeat("d", 64)},
 	}
 }
 
@@ -29,7 +29,7 @@ func TestRenderCaskInstallsTheNotarizedImage(t *testing.T) {
 		"auto_updates true",
 		"depends_on macos: :monterey",
 		`app "OpenTerm.app"`,
-		"/releases/download/v#{version}/OpenTerm-#{version}-darwin-#{arch}.dmg",
+		"/releases/download/v#{version}/openterm-#{version}-darwin-#{arch}.dmg",
 	} {
 		if !strings.Contains(cask, want) {
 			t.Errorf("the cask has no %q:\n%s", want, cask)
@@ -99,21 +99,21 @@ func TestRenderManifestInstallsThePortableCopy(t *testing.T) {
 	if manifest.Autoupdate.Hash.Find != "$basename" {
 		t.Errorf("autoupdate looks for %q", manifest.Autoupdate.Hash.Find)
 	}
-	if got := manifest.Autoupdate.Architecture["64bit"].URL; !strings.Contains(got, "OpenTerm-$version-windows-amd64.zip") {
+	if got := manifest.Autoupdate.Architecture["64bit"].URL; !strings.Contains(got, "openterm-$version-windows-amd64.zip") {
 		t.Errorf("64bit autoupdate points at %q", got)
 	}
 }
 
 func TestPackagesOfRequiresEveryDownload(t *testing.T) {
 	sums := map[string]string{
-		"OpenTerm-0.2.9-darwin-arm64.dmg": strings.Repeat("a", 64),
-		"OpenTerm-0.2.9-darwin-amd64.dmg": strings.Repeat("b", 64),
+		"openterm-0.2.9-darwin-arm64.dmg": strings.Repeat("a", 64),
+		"openterm-0.2.9-darwin-amd64.dmg": strings.Repeat("b", 64),
 	}
 	_, err := packagesOf("0.2.9", sums)
 	if err == nil {
 		t.Fatal("a release without the Windows packages was accepted")
 	}
-	for _, want := range []string{"OpenTerm-0.2.9-windows-arm64.zip", "OpenTerm-0.2.9-windows-amd64.zip"} {
+	for _, want := range []string{"openterm-0.2.9-windows-arm64.zip", "openterm-0.2.9-windows-amd64.zip"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("the error does not name %s: %v", want, err)
 		}
@@ -123,8 +123,8 @@ func TestPackagesOfRequiresEveryDownload(t *testing.T) {
 func TestReadSums(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "SHA256SUMS")
-	body := strings.Repeat("a", 64) + "  OpenTerm-0.2.9-darwin-arm64.dmg\n" +
-		strings.Repeat("b", 64) + " *OpenTerm-0.2.9-windows-amd64.zip\n"
+	body := strings.Repeat("a", 64) + "  openterm-0.2.9-darwin-arm64.dmg\n" +
+		strings.Repeat("b", 64) + " *openterm-0.2.9-windows-amd64.zip\n"
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -133,8 +133,8 @@ func TestReadSums(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, want := range map[string]string{
-		"OpenTerm-0.2.9-darwin-arm64.dmg":  strings.Repeat("a", 64),
-		"OpenTerm-0.2.9-windows-amd64.zip": strings.Repeat("b", 64),
+		"openterm-0.2.9-darwin-arm64.dmg":  strings.Repeat("a", 64),
+		"openterm-0.2.9-windows-amd64.zip": strings.Repeat("b", 64),
 	} {
 		if sums[name] != want {
 			t.Errorf("%s is %q, want %q", name, sums[name], want)

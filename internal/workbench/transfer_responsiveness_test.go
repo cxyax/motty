@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/sftpclient"
+	"openterm/internal/sftpclient"
 )
 
 func TestTransferSleepRequestDoesNotBlockUpdates(t *testing.T) {

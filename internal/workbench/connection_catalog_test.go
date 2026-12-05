@@ -12,8 +12,8 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
-	"motty/internal/i18n"
-	"motty/internal/sshconn"
+	"openterm/internal/i18n"
+	"openterm/internal/sshconn"
 )
 
 // A state file that says nothing gets the default interval: a half-open

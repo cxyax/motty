@@ -5,8 +5,8 @@ import (
 	"sync"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/sshconn"
-	"motty/internal/workbench/icons"
+	"openterm/internal/sshconn"
+	"openterm/internal/workbench/icons"
 )
 
 // distroBadge is a distribution's white glyph on the color of its brand.

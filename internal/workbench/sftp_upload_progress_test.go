@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/sftpclient"
+	"openterm/internal/sftpclient"
 )
 
 type progressUploadRemote struct {

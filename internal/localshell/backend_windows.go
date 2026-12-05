@@ -16,8 +16,8 @@ import (
 
 	"golang.org/x/sys/windows"
 
-	"motty/internal/buildinfo"
-	"motty/internal/termsize"
+	"openterm/internal/buildinfo"
+	"openterm/internal/termsize"
 )
 
 // createProcessFn is windows.CreateProcess, replaceable in tests to exercise

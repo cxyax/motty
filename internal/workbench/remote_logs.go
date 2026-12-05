@@ -10,9 +10,9 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"motty/internal/configstore"
-	"motty/internal/highlight"
-	"motty/internal/sshconn"
+	"openterm/internal/configstore"
+	"openterm/internal/highlight"
+	"openterm/internal/sshconn"
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/text"

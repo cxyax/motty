@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"golang.org/x/crypto/ssh"
-	"motty/internal/keyidentity"
-	"motty/internal/sshconn"
+	"openterm/internal/keyidentity"
+	"openterm/internal/sshconn"
 )
 
 // The operation is an explicit user action, never exposed to external agents.
@@ -498,7 +498,7 @@ func (state *State) switchHostAfterKeyVerification(result hostKeyDeployResult, r
 		if current := state.hostIndex(result.HostID); current >= 0 && reflect.DeepEqual(state.hosts[current], after) {
 			state.replaceHost(current, after, before)
 		}
-		return false, hostKeyDeployErrorSave, "Public key installed and verified, but Motty could not save the login settings."
+		return false, hostKeyDeployErrorSave, "Public key installed and verified, but OpenTerm could not save the login settings."
 	}
 	state.hostDataChanged()
 	return true, "", ""

@@ -9,7 +9,7 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/remotetools"
+	"openterm/internal/remotetools"
 )
 
 func (state *State) cancelRemoteProcessEnvironment() {

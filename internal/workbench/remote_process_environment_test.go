@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"motty/internal/remotetools"
-	"motty/internal/sshconn"
+	"openterm/internal/remotetools"
+	"openterm/internal/sshconn"
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/keymap"

@@ -5,7 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
-	"motty/internal/ai/llm"
+	"openterm/internal/ai/llm"
 	"os"
 	"os/exec"
 	"slices"

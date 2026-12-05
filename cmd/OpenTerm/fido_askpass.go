@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"motty/internal/fidoaskpass"
+	"openterm/internal/fidoaskpass"
 )
 
 // runFidoAskpass is the SSH_ASKPASS helper OpenSSH starts for a security key.

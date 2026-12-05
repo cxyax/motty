@@ -4,9 +4,9 @@ import (
 	"errors"
 	"time"
 
-	"motty/internal/backup"
-	"motty/internal/cloudsync"
-	"motty/internal/vault"
+	"openterm/internal/backup"
+	"openterm/internal/cloudsync"
+	"openterm/internal/vault"
 )
 
 // Syncing by itself. A change to anything that is shared, or to a saved

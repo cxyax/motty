@@ -7,7 +7,7 @@ import (
 	"os"
 	"path"
 
-	"motty/internal/scpclient"
+	"openterm/internal/scpclient"
 )
 
 func (remote *scpRemote) editFileInfo(name string, limit int) (scpclient.Item, error) {

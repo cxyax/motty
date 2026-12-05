@@ -25,6 +25,7 @@
 # Needs CLOUDFLARE_API_TOKEN (Workers R2 Storage: Edit) and CLOUDFLARE_ACCOUNT_ID
 # in CI, or a local `wrangler login`. WRANGLER overrides the wrangler command.
 set -eu
+OPENTERM_VIVA_UPDATE_KEY=${OPENTERM_VIVA_UPDATE_KEY:-${MOTTY_VIVA_UPDATE_KEY:-}}
 
 bucket=OpenTerm
 mirror=https://dl.motty.page
@@ -132,8 +133,8 @@ content_type() {
 	esac
 }
 
-# OpenTerm-0.1.2-darwin-arm64.dmg -> OpenTerm-darwin-arm64.dmg
-# motty_0.1.2_amd64.deb        -> motty_amd64.deb
+# openterm-0.1.2-darwin-arm64.dmg -> openterm-darwin-arm64.dmg
+# openterm_0.1.2_amd64.deb        -> openterm_amd64.deb
 stable_name() {
 	printf '%s' "$1" | sed -E "s/-${version_re}-/-/; s/_${version_re}_/_/"
 }
@@ -292,11 +293,11 @@ fi
 
 # publish_viva_feed writes the signed Ed25519 feed the Viva update package
 # reads, beside the existing one, and copies its patches to the mirror. It runs
-# only when MOTTY_VIVA_UPDATE_KEY is set; without a key the release keeps the
+# only when OPENTERM_VIVA_UPDATE_KEY is set; without a key the release keeps the
 # old feed only, which is what old app versions read.
 publish_viva_feed() {
-	[ -n "${MOTTY_VIVA_UPDATE_KEY:-}" ] || {
-		echo "Viva update feed: MOTTY_VIVA_UPDATE_KEY is not set; only the existing feed is published" >&2
+	[ -n "${OPENTERM_VIVA_UPDATE_KEY:-}" ] || {
+		echo "Viva update feed: OPENTERM_VIVA_UPDATE_KEY is not set; only the existing feed is published" >&2
 		return 0
 	}
 	command -v go >/dev/null 2>&1 || { echo "Viva update feed: go is not installed" >&2; return 1; }
@@ -309,7 +310,7 @@ publish_viva_feed() {
 	work=$(mktemp -d)
 	trap 'rm -rf "$work"' EXIT INT TERM
 	viva_key=$work/update.key
-	(umask 077 && printf '%s\n' "$MOTTY_VIVA_UPDATE_KEY" >"$viva_key")
+	(umask 077 && printf '%s\n' "$OPENTERM_VIVA_UPDATE_KEY" >"$viva_key")
 
 	# The most recent published releases are each the base of a patch, so a
 	# client a few versions behind still updates by delta; releases come out
@@ -328,8 +329,8 @@ publish_viva_feed() {
 		mkdir -p "$work/previous/$prev_version"
 		(
 			gh release download "$previous_tag" --dir "$work/previous/$prev_version" \
-				--pattern 'OpenTerm-*-darwin-*.zip' --pattern 'OpenTerm-*-linux-*.tar.gz' \
-				--pattern 'OpenTerm-*-windows-*.zip' 2>/dev/null ||
+				--pattern 'openterm-*-darwin-*.zip' --pattern 'openterm-*-linux-*.tar.gz' \
+				--pattern 'openterm-*-windows-*.zip' 2>/dev/null ||
 				touch "$work/previous/$prev_version.failed"
 		) &
 	done
@@ -343,17 +344,17 @@ publish_viva_feed() {
 			echo "Viva update feed: could not download $previous_tag; its patches are skipped" >&2
 			continue
 		fi
-		for file in "$dir"/OpenTerm-*; do
+		for file in "$dir"/openterm-*; do
 			[ -f "$file" ] || continue
 			name=$(basename "$file")
 			case $name in
-			OpenTerm-"$version"-darwin-arm64.zip | OpenTerm-"$version"-darwin-amd64.zip | \
-				OpenTerm-"$version"-linux-arm64.tar.gz | OpenTerm-"$version"-linux-amd64.tar.gz | \
-				OpenTerm-"$version"-windows-arm64.zip | OpenTerm-"$version"-windows-amd64.zip) ;;
+			openterm-"$version"-darwin-arm64.zip | openterm-"$version"-darwin-amd64.zip | \
+				openterm-"$version"-linux-arm64.tar.gz | openterm-"$version"-linux-amd64.tar.gz | \
+				openterm-"$version"-windows-arm64.zip | openterm-"$version"-windows-amd64.zip) ;;
 			*) continue ;;
 			esac
-			target=$(printf '%s' "$name" | sed -E "s/^motty-${version_re}-//")
-			old=$basedir/OpenTerm-$prev_version-$target
+			target=$(printf '%s' "$name" | sed -E "s/^openterm-${version_re}-//")
+			old=$basedir/openterm-$prev_version-$target
 			[ -f "$old" ] || continue
 			case $name in
 			*-darwin-*) os=darwin ;;
@@ -364,7 +365,7 @@ publish_viva_feed() {
 			if [ "$os" = windows ] && version_lt "$prev_version" "$first_windows_delta_version"; then
 				continue
 			fi
-			arch=$(printf '%s' "$name" | sed -E "s/^motty-${version_re}-(darwin|linux|windows)-//; s/\.(zip|tar\.gz)$//")
+			arch=$(printf '%s' "$name" | sed -E "s/^openterm-${version_re}-(darwin|linux|windows)-//; s/\.(zip|tar\.gz)$//")
 			patch_args+=(--patch-from "$os/$arch=$prev_version=$old")
 		done
 	done
@@ -374,14 +375,14 @@ publish_viva_feed() {
 	module_dir=$(cd "$(dirname "$0")/.." && pwd)
 	echo "Viva update feed: $tag ($viva_ref), bases ready after ${SECONDS}s"
 	if ! (cd "$work" && go run "github.com/vivaui/viva/cmd/viva@$viva_ref" feed \
-		-C "$module_dir" -dir "$dir" -base-url "$mirror/releases/$tag" -version "$version" -app "dev.motty.app" \
+		-C "$module_dir" -dir "$dir" -base-url "$mirror/releases/$tag" -version "$version" -app "dev.OpenTerm.app" \
 		-channel stable -key "$viva_key" -out "$viva_dir/latest.json" \
 		--patch-exclude OpenTerm-data --patch-max-ratio 0.6 "${patch_args[@]}"); then
 		echo "Viva update feed: viva feed failed" >&2
 		return 1
 	fi
 	echo "Viva update feed: feed built after ${SECONDS}s"
-	for patch in "$dir"/OpenTerm-*.patch; do
+	for patch in "$dir"/openterm-*.patch; do
 		[ -f "$patch" ] || continue
 		name=$(basename "$patch")
 		upload "releases/$tag/$name" "$patch" 'application/octet-stream' 'public, max-age=31536000, immutable'

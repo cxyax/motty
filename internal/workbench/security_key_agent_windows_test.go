@@ -14,7 +14,7 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
-	"motty/internal/sshconn"
+	"openterm/internal/sshconn"
 )
 
 func TestFindSSHAgentPrefersGitFromPathBeforeWindowsService(t *testing.T) {

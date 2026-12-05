@@ -14,9 +14,9 @@ import (
 
 	"github.com/creack/pty"
 	"golang.org/x/crypto/ssh"
-	"motty/internal/localshell"
-	"motty/internal/shellkind"
-	"motty/internal/term"
+	"openterm/internal/localshell"
+	"openterm/internal/shellkind"
+	"openterm/internal/term"
 )
 
 func TestIntegrationRealSSHPTYTracksCD(t *testing.T) {

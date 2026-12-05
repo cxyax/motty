@@ -376,7 +376,7 @@ for use with its command and file tools.
 
 ### Backup and sync
 
-Encrypted `.mottybak` export, plus record-level sync through WebDAV,
+Encrypted `.opentermbak` export, plus record-level sync through WebDAV,
 S3-compatible storage, a GitHub Gist or a Gitee snippet. Records carry hybrid logical clocks and
 90-day deletion tombstones, so computers converge without one overwriting the
 other. Tabs, window layout, shortcuts, fonts, key paths and cloud credentials
@@ -438,7 +438,7 @@ go -C ../viva run ./cmd/viva package -C "$PWD" --target linux --arch amd64 --for
 `build/dev/OpenTerm.log`. The process is named `OpenTerm` in both development
 and release builds. The macOS Dock shows the brand icon in the selected Logo
 color. `make dev` rebuilds and restarts on change and needs `fswatch`.
-Development data lives in `motty-dev` with its own
+Development data lives in `OpenTerm-dev` with its own
 system-secret namespace, so a development build and a release build run side by
 side without touching each other. See
 [docs/development.md](docs/development.md) for the macOS development signing
@@ -491,9 +491,9 @@ capabilities go into Viva rather than being duplicated here.
 
 ## Troubleshooting
 
-OpenTerm keeps `motty.log` and, after an abnormal exit, a `crash-*.log` in the
-`logs` folder of its data directory (`%APPDATA%\motty\logs` on Windows,
-`~/Library/Application Support/motty/logs` on macOS, `~/.config/motty/logs` on
+OpenTerm keeps `OpenTerm.log` and, after an abnormal exit, a `crash-*.log` in the
+`logs` folder of its data directory (`%APPDATA%\OpenTerm\logs` on Windows,
+`~/Library/Application Support/OpenTerm/logs` on macOS, `~/.config/OpenTerm/logs` on
 Linux). Attach both to a bug report. When a crash leaves `crash.log` empty, the
 process died before Go could write anything — see
 [docs/troubleshooting.md](docs/troubleshooting.md) for Windows Error Reporting

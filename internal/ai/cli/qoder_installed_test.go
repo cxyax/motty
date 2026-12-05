@@ -2,8 +2,8 @@ package cli
 
 import (
 	"context"
-	"motty/internal/ai/gate"
-	"motty/internal/ai/llm"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/llm"
 	"os"
 	"testing"
 )

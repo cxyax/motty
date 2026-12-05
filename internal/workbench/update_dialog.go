@@ -8,7 +8,7 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/markdown"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/update"
+	"openterm/internal/update"
 )
 
 const (

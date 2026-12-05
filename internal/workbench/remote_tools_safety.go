@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/remotetools"
+	"openterm/internal/remotetools"
 )
 
 var hitRemoteSnapshotStatus = tree.ID(remoteToolsHits, "snapshot-status")

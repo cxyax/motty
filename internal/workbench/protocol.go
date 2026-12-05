@@ -11,14 +11,14 @@ import (
 	"sync"
 	"time"
 
-	"motty/internal/charset"
-	"motty/internal/desktop"
-	"motty/internal/localshell"
-	"motty/internal/serial"
-	"motty/internal/sftpclient"
-	"motty/internal/sshconfig"
-	"motty/internal/sshconn"
-	"motty/internal/telnet"
+	"openterm/internal/charset"
+	"openterm/internal/desktop"
+	"openterm/internal/localshell"
+	"openterm/internal/serial"
+	"openterm/internal/sftpclient"
+	"openterm/internal/sshconfig"
+	"openterm/internal/sshconn"
+	"openterm/internal/telnet"
 )
 
 // A host is reached over SSH unless it says otherwise. Telnet and a serial port

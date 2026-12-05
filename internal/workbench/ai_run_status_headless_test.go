@@ -13,9 +13,9 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
-	"motty/internal/ai/agent"
-	"motty/internal/ai/llm"
-	"motty/internal/i18n"
+	"openterm/internal/ai/agent"
+	"openterm/internal/ai/llm"
+	"openterm/internal/i18n"
 )
 
 func TestAIRunStatusHeadlessLayoutAndScreenshots(t *testing.T) {

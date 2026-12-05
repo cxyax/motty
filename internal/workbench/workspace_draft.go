@@ -10,9 +10,9 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/text"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/localshell"
-	"motty/internal/workbench/icons"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/localshell"
+	"openterm/internal/workbench/icons"
+	layoutcore "openterm/internal/workspace"
 )
 
 type workspaceDraftMode uint8

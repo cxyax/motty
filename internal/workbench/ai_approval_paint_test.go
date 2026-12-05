@@ -5,9 +5,9 @@ import (
 
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/ai/agent"
-	"motty/internal/ai/gate"
-	"motty/internal/ai/risk"
+	"openterm/internal/ai/agent"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/risk"
 )
 
 // The pinned question is a card, and the card's own background is one of the

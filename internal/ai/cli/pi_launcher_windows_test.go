@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"motty/internal/ai/llm"
-	"motty/internal/ai/store"
+	"openterm/internal/ai/llm"
+	"openterm/internal/ai/store"
 )
 
 func writePiLauncherFixture(t *testing.T, path, contents string) {

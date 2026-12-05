@@ -5,11 +5,11 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/ai/llm"
-	"motty/internal/ai/tools"
-	"motty/internal/shellkind"
-	"motty/internal/sshconn"
-	"motty/internal/term"
+	"openterm/internal/ai/llm"
+	"openterm/internal/ai/tools"
+	"openterm/internal/shellkind"
+	"openterm/internal/sshconn"
+	"openterm/internal/term"
 )
 
 // A settling injection hides the shell's output until the ready marker, keeps

@@ -9,10 +9,10 @@ import (
 	"sync"
 	"time"
 
-	"motty/internal/ai/capture"
-	"motty/internal/ai/gate"
-	"motty/internal/ai/tools"
-	"motty/internal/sshconn"
+	"openterm/internal/ai/capture"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/tools"
+	"openterm/internal/sshconn"
 )
 
 const (

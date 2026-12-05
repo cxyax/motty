@@ -3,7 +3,7 @@ package workbench
 import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/text"
-	"motty/internal/sshconn"
+	"openterm/internal/sshconn"
 	"os"
 	"strings"
 	"testing"

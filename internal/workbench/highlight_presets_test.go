@@ -8,7 +8,7 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
 	"github.com/vivaui/viva/text"
-	"motty/internal/highlight"
+	"openterm/internal/highlight"
 )
 
 // presetIndex is where the preset with id stands in the list, or -1.

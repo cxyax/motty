@@ -10,7 +10,7 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 
-	"motty/internal/sshconn"
+	"openterm/internal/sshconn"
 )
 
 func newSyncState(t *testing.T, config string) (*State, string) {

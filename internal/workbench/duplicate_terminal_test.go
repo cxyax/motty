@@ -6,7 +6,7 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/keymap"
-	"motty/internal/sshconn"
+	"openterm/internal/sshconn"
 )
 
 func TestDuplicateTerminalShortcutTilesWithSameDirectory(t *testing.T) {

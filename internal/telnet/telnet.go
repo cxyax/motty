@@ -15,8 +15,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"motty/internal/shellkind"
-	"motty/internal/termsize"
+	"openterm/internal/shellkind"
+	"openterm/internal/termsize"
 )
 
 // Telnet commands (RFC 854) and options.

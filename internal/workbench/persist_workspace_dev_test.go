@@ -12,9 +12,9 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/backup"
-	"motty/internal/configstore"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/backup"
+	"openterm/internal/configstore"
+	layoutcore "openterm/internal/workspace"
 )
 
 func saveDevelopmentWorkspace(t *testing.T, path, workspace string) {

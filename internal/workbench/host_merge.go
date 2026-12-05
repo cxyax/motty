@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"motty/internal/vault"
+	"openterm/internal/vault"
 )
 
 // mergeAliases is, for each dropped host of merges, the ID of the host that

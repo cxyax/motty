@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"motty/internal/cloudsync"
+	"openterm/internal/cloudsync"
 )
 
 // The test binary stands in for gh: it answers `gh auth token --hostname H` the

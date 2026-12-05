@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"motty/internal/sshconn"
+	"openterm/internal/sshconn"
 )
 
 // openTestableHostForm opens the New Host form with an address, an account and a

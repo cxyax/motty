@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/sftpclient"
+	"openterm/internal/sftpclient"
 )
 
 func TestSFTPHistoryPairedBrowseKeepsBothTimelinesAndBack(t *testing.T) {

@@ -11,10 +11,10 @@ import (
 
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/configstore"
-	"motty/internal/i18n"
-	"motty/internal/sessionlog"
-	"motty/internal/sshconn"
+	"openterm/internal/configstore"
+	"openterm/internal/i18n"
+	"openterm/internal/sessionlog"
+	"openterm/internal/sshconn"
 )
 
 // insertSessionLog adds a finished record straight to the journal, for tests
@@ -174,7 +174,7 @@ func TestSessionLogsClearScopeOnlyTouchesItsOwnDatabase(t *testing.T) {
 	dir := filepath.Dir(options.StatePath)
 	sentinels := map[string][]byte{
 		"history.db":      []byte("command history stays"),
-		"OpenTerm.log":       []byte("diagnostics stay"),
+		"OpenTerm.log":    []byte("diagnostics stay"),
 		"manual.mottyrec": []byte("manual recording stays"),
 	}
 	for name, content := range sentinels {

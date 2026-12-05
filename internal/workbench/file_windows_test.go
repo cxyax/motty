@@ -19,9 +19,9 @@ import (
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
-	"motty/internal/filecontent"
-	"motty/internal/i18n"
-	"motty/internal/sftpclient"
+	"openterm/internal/filecontent"
+	"openterm/internal/i18n"
+	"openterm/internal/sftpclient"
 )
 
 func TestDocumentWindowNativeTextInputAndLayoutAtDisplayScales(t *testing.T) {

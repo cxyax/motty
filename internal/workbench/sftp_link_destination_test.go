@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"motty/internal/sftpclient"
+	"openterm/internal/sftpclient"
 )
 
 func TestSFTPLinkDestination(t *testing.T) {

@@ -12,8 +12,8 @@ import (
 
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/localshell"
-	"motty/internal/sftpclient"
+	"openterm/internal/localshell"
+	"openterm/internal/sftpclient"
 )
 
 // The file panel can show this computer's files in place of the server's, to

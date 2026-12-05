@@ -15,8 +15,8 @@ import (
 
 	"github.com/vivaui/viva/app/proxy"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/sshconn"
-	"motty/internal/update"
+	"openterm/internal/sshconn"
+	"openterm/internal/update"
 )
 
 func TestLaunchTextReadsWhatPeopleTypeAtACommandLine(t *testing.T) {

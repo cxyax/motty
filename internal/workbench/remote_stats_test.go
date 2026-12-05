@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/remotestats"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/remotestats"
+	layoutcore "openterm/internal/workspace"
 )
 
 // Two readings a second apart from a server 37.5% busy that uses 3 of 8 GiB and

@@ -7,7 +7,7 @@ package main
 import (
 	"testing"
 
-	"motty/internal/buildinfo"
+	"openterm/internal/buildinfo"
 )
 
 func TestDevBuildUsesDevelopmentIdentity(t *testing.T) {

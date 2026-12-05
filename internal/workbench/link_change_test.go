@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/linkwatch"
-	"motty/internal/sshconn"
+	"openterm/internal/linkwatch"
+	"openterm/internal/sshconn"
 )
 
 // linkWatcher is the injected network watcher. It counts the watchers the

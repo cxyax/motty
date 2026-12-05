@@ -13,7 +13,7 @@ import (
 	"strconv"
 	"strings"
 
-	"motty/internal/buildinfo"
+	"openterm/internal/buildinfo"
 )
 
 // ServiceVariable 让从同一环境启动的辅助进程找到相同的数据目录。

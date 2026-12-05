@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/buildinfo"
+	"openterm/internal/buildinfo"
 )
 
 const claimHelperEnv = "MOTTY_CLAIM_HELPER"

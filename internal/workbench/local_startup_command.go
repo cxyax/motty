@@ -9,8 +9,8 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/text"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/localshell"
-	"motty/internal/shellkind"
+	"openterm/internal/localshell"
+	"openterm/internal/shellkind"
 )
 
 var (

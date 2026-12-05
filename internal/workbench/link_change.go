@@ -3,8 +3,8 @@ package workbench
 import (
 	"context"
 
-	"motty/internal/linkwatch"
-	"motty/internal/sshconn"
+	"openterm/internal/linkwatch"
+	"openterm/internal/sshconn"
 )
 
 // verifier is a connection that can be asked, once, whether its transport still

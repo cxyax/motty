@@ -16,8 +16,8 @@ import (
 
 	"golang.org/x/crypto/argon2"
 
-	"motty/internal/configstore"
-	"motty/internal/vault"
+	"openterm/internal/configstore"
+	"openterm/internal/vault"
 )
 
 // Document is what a backup holds. Records and secrets carry stamps for
@@ -68,9 +68,9 @@ const (
 // Errors callers act on; test with errors.Is.
 var (
 	// ErrNotBackup means the data is not a backup of this program.
-	ErrNotBackup = errors.New("backup: not a Motty backup")
+	ErrNotBackup = errors.New("backup: not a OpenTerm backup")
 	// ErrTooNew means the backup was made by a newer version.
-	ErrTooNew = errors.New("backup: made by a newer version of Motty")
+	ErrTooNew = errors.New("backup: made by a newer version of OpenTerm")
 	// ErrWrongPassword means the password does not open the backup, or the backup
 	// was altered; the two cannot be told apart.
 	ErrWrongPassword = errors.New("backup: wrong password, or the file was changed")

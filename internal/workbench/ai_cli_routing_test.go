@@ -2,12 +2,12 @@ package workbench
 
 import (
 	"context"
-	"motty/internal/ai/agent"
-	"motty/internal/ai/cli"
-	"motty/internal/ai/gate"
-	"motty/internal/ai/llm"
-	"motty/internal/ai/store"
-	"motty/internal/i18n"
+	"openterm/internal/ai/agent"
+	"openterm/internal/ai/cli"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/llm"
+	"openterm/internal/ai/store"
+	"openterm/internal/i18n"
 	"testing"
 )
 

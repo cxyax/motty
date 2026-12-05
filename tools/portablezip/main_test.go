@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/tools/winpkg"
-	"motty/internal/datadir"
+	"openterm/internal/datadir"
 )
 
 func TestTheArchiveHoldsTheProgramBesideThePortableFolder(t *testing.T) {

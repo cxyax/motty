@@ -14,7 +14,7 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/text"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/sshconn"
+	"openterm/internal/sshconn"
 )
 
 // A proxy profile is one outbound route kept once and used by several hosts. A

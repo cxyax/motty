@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"motty/internal/term"
+	"openterm/internal/term"
 )
 
 func TestCJKRunStaysOnItsCellAfterBackspaceWithRightPrompt(t *testing.T) {

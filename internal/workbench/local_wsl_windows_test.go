@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/localshell"
-	"motty/internal/remotestats"
+	"openterm/internal/localshell"
+	"openterm/internal/remotestats"
 )
 
 func TestADistributionsFolderIsPassedOnWithoutBeingOpenedFromWindows(t *testing.T) {

@@ -11,9 +11,9 @@ import (
 	"time"
 
 	"golang.org/x/image/draw"
-	"motty/internal/ai/gate"
-	"motty/internal/ai/tools"
-	"motty/internal/desktop"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/tools"
+	"openterm/internal/desktop"
 )
 
 // The assistant works a remote desktop the way a person at the pane would: it

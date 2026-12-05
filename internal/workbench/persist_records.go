@@ -13,10 +13,10 @@ import (
 	"strings"
 	"time"
 
-	"motty/internal/ai/store"
-	"motty/internal/buildinfo"
-	"motty/internal/configstore"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/ai/store"
+	"openterm/internal/buildinfo"
+	"openterm/internal/configstore"
+	layoutcore "openterm/internal/workspace"
 )
 
 // The configuration lives in a configstore as records: one per host, per

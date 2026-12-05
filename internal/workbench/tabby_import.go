@@ -10,11 +10,11 @@ import (
 	"slices"
 
 	"github.com/vivaui/viva/app"
-	"motty/internal/keyidentity"
-	"motty/internal/sessionimport"
-	"motty/internal/sshconfig"
-	"motty/internal/sshconn"
-	"motty/internal/vault"
+	"openterm/internal/keyidentity"
+	"openterm/internal/sessionimport"
+	"openterm/internal/sshconfig"
+	"openterm/internal/sshconn"
+	"openterm/internal/vault"
 )
 
 func (state *State) importTabby() {

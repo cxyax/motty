@@ -12,7 +12,7 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
 	"github.com/vivaui/viva/text"
-	"motty/internal/monitoring"
+	"openterm/internal/monitoring"
 )
 
 func canvasHitWhere(canvas *gfx.Canvas, match func(gfx.Hit) bool) (gfx.Hit, bool) {

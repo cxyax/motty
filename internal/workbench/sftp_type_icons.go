@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/vivaui/viva/app"
-	"motty/internal/sftpclient"
+	"openterm/internal/sftpclient"
 )
 
 // A file's system icon is chosen by its extension, so every remote file of the
@@ -28,7 +28,7 @@ const (
 // nothing is created and a remote file needs no local copy.
 func sftpTypeIconPath(ext string) string {
 	if runtime.GOOS == "windows" {
-		return `C:\motty-file-type\file` + ext
+		return `C:\openterm-file-type\file` + ext
 	}
 	return "/tmp/OpenTerm-file-type/file" + ext
 }

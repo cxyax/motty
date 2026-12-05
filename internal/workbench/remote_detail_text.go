@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"motty/internal/remotetools"
+	"openterm/internal/remotetools"
 
 	"github.com/vivaui/viva/base"
 	"github.com/vivaui/viva/components"

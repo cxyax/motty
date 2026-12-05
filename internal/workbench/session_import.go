@@ -9,11 +9,11 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/sessionimport"
-	"motty/internal/sshconfig"
-	"motty/internal/sshconn"
-	"motty/internal/vault"
-	"motty/internal/workbench/icons"
+	"openterm/internal/sessionimport"
+	"openterm/internal/sshconfig"
+	"openterm/internal/sshconn"
+	"openterm/internal/vault"
+	"openterm/internal/workbench/icons"
 )
 
 // Importing the saved sessions of PuTTY, Xshell, MobaXterm, WindTerm, Electerm,

@@ -15,8 +15,8 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/tools/winpkg"
-	"motty/internal/buildinfo"
-	"motty/internal/datadir"
+	"openterm/internal/buildinfo"
+	"openterm/internal/datadir"
 )
 
 const readme = `OpenTerm portable

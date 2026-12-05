@@ -10,7 +10,7 @@ import (
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/style"
-	"motty/internal/sshconn"
+	"openterm/internal/sshconn"
 )
 
 // windowKeyRoutes and its pointer and wheel peers deliver an event the way the

@@ -15,8 +15,8 @@ import (
 	"sync"
 	"unicode/utf8"
 
-	"motty/internal/ai/risk"
-	"motty/internal/ai/tools"
+	"openterm/internal/ai/risk"
+	"openterm/internal/ai/tools"
 )
 
 // SessionInfo describes one open session for list_sessions.

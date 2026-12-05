@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"motty/internal/sshconn"
+	"openterm/internal/sshconn"
 )
 
 func TestParseAgentOutput(t *testing.T) {

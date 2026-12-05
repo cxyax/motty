@@ -17,7 +17,7 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/keymap"
 
-	"motty/internal/cloudsync"
+	"openterm/internal/cloudsync"
 )
 
 const testBackupPassword = "correct horse battery"

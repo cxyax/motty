@@ -6,7 +6,7 @@ import (
 	"io"
 	"time"
 
-	"motty/internal/zmodem"
+	"openterm/internal/zmodem"
 )
 
 type senderState uint8

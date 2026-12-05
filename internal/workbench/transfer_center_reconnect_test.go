@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/sftpclient"
+	"openterm/internal/sftpclient"
 )
 
 // reconnectGateRemote stops an upload after a known number of bytes, so a test

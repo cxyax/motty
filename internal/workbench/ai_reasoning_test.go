@@ -9,9 +9,9 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/ai/llm"
-	"motty/internal/ai/reasoning"
-	"motty/internal/ai/store"
+	"openterm/internal/ai/llm"
+	"openterm/internal/ai/reasoning"
+	"openterm/internal/ai/store"
 )
 
 type captureProvider struct {

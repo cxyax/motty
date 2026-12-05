@@ -10,11 +10,11 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/ai/agent"
-	"motty/internal/ai/llm"
-	"motty/internal/ai/tools"
-	"motty/internal/i18n"
-	"motty/internal/sftpclient"
+	"openterm/internal/ai/agent"
+	"openterm/internal/ai/llm"
+	"openterm/internal/ai/tools"
+	"openterm/internal/i18n"
+	"openterm/internal/sftpclient"
 )
 
 // countingRemote is an SFTP connection a test can watch being closed by the

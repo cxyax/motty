@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/desktop"
+	"openterm/internal/desktop"
 )
 
 // shortcutLog records what the window was asked about the system's shortcuts.

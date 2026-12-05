@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/app"
-	"motty/internal/term"
+	"openterm/internal/term"
 )
 
 // Desktop notifications a program in a terminal asks for (OSC 9, 777 and 99).

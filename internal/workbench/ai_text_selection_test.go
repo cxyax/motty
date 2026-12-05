@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"motty/internal/ai/llm"
-	"motty/internal/ai/risk"
+	"openterm/internal/ai/llm"
+	"openterm/internal/ai/risk"
 
 	"github.com/vivaui/viva/keymap"
 	"github.com/vivaui/viva/ui"

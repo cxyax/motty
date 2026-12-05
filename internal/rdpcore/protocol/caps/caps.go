@@ -7,7 +7,7 @@ import (
 	"encoding/binary"
 	"log/slog"
 
-	"motty/internal/rdpcore/util"
+	"openterm/internal/rdpcore/util"
 )
 
 // Capability set type constants

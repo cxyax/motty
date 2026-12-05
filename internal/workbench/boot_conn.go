@@ -8,10 +8,10 @@ import (
 	"sync"
 	"time"
 
-	"motty/internal/i18n"
-	"motty/internal/sftpclient"
-	"motty/internal/sshconn"
-	"motty/internal/termsize"
+	"openterm/internal/i18n"
+	"openterm/internal/sftpclient"
+	"openterm/internal/sshconn"
+	"openterm/internal/termsize"
 )
 
 // A mosh or Eternal Terminal host is an SSH host whose terminal runs over its

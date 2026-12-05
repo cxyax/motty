@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/text"
-	"motty/internal/sshconn"
+	"openterm/internal/sshconn"
 )
 
 // savedHostNamed finds a host of the state by its label.

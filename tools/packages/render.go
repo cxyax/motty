@@ -15,14 +15,14 @@ import (
 // ticket of its own. auto_updates is true because an installed copy replaces
 // itself through the in-app updater; without it Homebrew would think the cask is
 // outdated the moment the app updates.
-var caskTemplate = template.Must(template.New("cask").Parse(`cask "OpenTerm" do
+var caskTemplate = template.Must(template.New("cask").Parse(`cask "openterm" do
   arch arm: "arm64", intel: "amd64"
 
   version "{{.Version}}"
   sha256 arm:   "{{.ARM64}}",
          intel: "{{.AMD64}}"
 
-  url "https://github.com/{{.Repository}}/releases/download/v#{version}/OpenTerm-#{version}-darwin-#{arch}.dmg"
+  url "https://github.com/{{.Repository}}/releases/download/v#{version}/openterm-#{version}-darwin-#{arch}.dmg"
   name "{{.Name}}"
   desc "{{.Description}}"
   homepage "{{.Homepage}}"
@@ -47,7 +47,7 @@ type caskData struct {
 	AMD64       string
 }
 
-// renderCask is the Casks/OpenTerm.rb the tap serves.
+// renderCask is the Casks/openterm.rb the tap serves.
 func renderCask(version string, files downloads) string {
 	var buffer bytes.Buffer
 	// The template is a compile-time constant with every field present, so a
@@ -110,7 +110,7 @@ func download(version, file string) string {
 	return "https://github.com/" + repository + "/releases/download/v" + version + "/" + file
 }
 
-// renderManifest is the OpenTerm.json the bucket serves.
+// renderManifest is the openterm.json the bucket serves.
 func renderManifest(version string, files downloads) ([]byte, error) {
 	manifest := scoopManifest{
 		Version:     version,
@@ -126,8 +126,8 @@ func renderManifest(version string, files downloads) ([]byte, error) {
 		Checkver:  scoopCheckver{GitHub: "https://github.com/" + repository},
 		Autoupdate: scoopAutoupdate{
 			Architecture: map[string]scoopUpdate{
-				"64bit": {URL: "https://github.com/" + repository + "/releases/download/v$version/OpenTerm-$version-windows-amd64.zip"},
-				"arm64": {URL: "https://github.com/" + repository + "/releases/download/v$version/OpenTerm-$version-windows-arm64.zip"},
+				"64bit": {URL: "https://github.com/" + repository + "/releases/download/v$version/openterm-$version-windows-amd64.zip"},
+				"arm64": {URL: "https://github.com/" + repository + "/releases/download/v$version/openterm-$version-windows-arm64.zip"},
 			},
 			Hash: scoopHash{
 				URL:  "https://github.com/" + repository + "/releases/download/v$version/SHA256SUMS",

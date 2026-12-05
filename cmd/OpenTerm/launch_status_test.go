@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"motty/internal/buildinfo"
+	"openterm/internal/buildinfo"
 )
 
 func TestSecondaryLaunchOnlyAnnouncesAnUnstartedDevelopmentBuild(t *testing.T) {

@@ -170,7 +170,7 @@ To give a project access to particular hosts, add `--host` to that client's
 `mcp-serve` arguments. Repeat it to select several hosts.
 
 ```json
-["mcp-serve", "--data-dir", "/path/to/motty-data", "--host", "staging", "--host", "ops@db.example.com:2222"]
+["mcp-serve", "--data-dir", "/path/to/OpenTerm-data", "--host", "staging", "--host", "ops@db.example.com:2222"]
 ```
 
 Each value can be a saved host ID (such as `host_abc`), a host label, an address,
@@ -178,7 +178,7 @@ or a full `user@address:port` (`user@[IPv6]:port` for IPv6). It must identify
 exactly one SSH host already open to agents. An empty, unknown or ambiguous
 value stops startup. For duplicate names or addresses, use the host ID.
 The selection follows those IDs for the lifetime of the process. Revoking a host
-in Motty removes it from this client on its next call. Opening a different host
+in OpenTerm removes it from this client on its next call. Opening a different host
 or giving it a selected name does not add it. With one available host, tools can
 omit `session`. Without `--host`, the client sees all SSH hosts open to agents.
 
@@ -275,7 +275,7 @@ files. Confirm **Allow all** for the independent service, then explicitly add
 one or more `--transfer-root` arguments to its MCP client configuration and restart:
 
 ```sh
-OpenTerm mcp-serve --data-dir /path/to/motty-data --transfer-root /path/to/transfers
+OpenTerm mcp-serve --data-dir /path/to/OpenTerm-data --transfer-root /path/to/transfers
 ```
 
 Windows argument-array example (keep your client's existing executable and config
@@ -292,7 +292,7 @@ Paths outside these roots and local symlink components are refused. Use dedicate
 directories you control: do not let untrusted processes replace their directories
 or links during a transfer. This restriction is not an OS filesystem sandbox.
 
-A client that starts a new `motty mcp-serve` for each call can upload with these arguments.
+A client that starts a new `OpenTerm mcp-serve` for each call can upload with these arguments.
 
 ```json
 {"session":"<host ID from list_sessions>","local_path":"E:\\Transfers\\archive.zip","remote_path":"/tmp/archive.zip","wait":true}

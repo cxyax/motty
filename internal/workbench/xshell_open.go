@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"motty/internal/sessionimport"
-	"motty/internal/sshconn"
+	"openterm/internal/sessionimport"
+	"openterm/internal/sshconn"
 )
 
 // xshellLaunchPath reports whether args name one existing .xsh file to open.

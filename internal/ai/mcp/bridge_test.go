@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/ai/gate"
-	"motty/internal/ai/tools"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/tools"
 )
 
 func runBridge(t *testing.T, url, token, input string) []string {

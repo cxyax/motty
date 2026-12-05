@@ -3,7 +3,7 @@ package workbench
 import (
 	"encoding/json"
 	"fmt"
-	layoutcore "motty/internal/workspace"
+	layoutcore "openterm/internal/workspace"
 	"reflect"
 	"slices"
 	"testing"

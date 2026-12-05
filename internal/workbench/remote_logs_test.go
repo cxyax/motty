@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/highlight"
+	"openterm/internal/highlight"
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"

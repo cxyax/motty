@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/ai/gate"
-	"motty/internal/ai/tools"
-	"motty/internal/shellkind"
-	"motty/internal/zmodem"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/tools"
+	"openterm/internal/shellkind"
+	"openterm/internal/zmodem"
 )
 
 // zrinit is the header lrzsz rz sends while it waits for a file.

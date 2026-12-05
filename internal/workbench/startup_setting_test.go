@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/localshell"
+	"openterm/internal/localshell"
 )
 
 func TestPreparedLocalStartupUsesTheShellPickerChoice(t *testing.T) {

@@ -10,9 +10,9 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/headless"
-	"motty/internal/i18n"
-	"motty/internal/sftpclient"
-	"motty/internal/sshconn"
+	"openterm/internal/i18n"
+	"openterm/internal/sftpclient"
+	"openterm/internal/sshconn"
 )
 
 // TestWriteReadmeShots writes the gallery pictures in the READMEs: the

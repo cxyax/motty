@@ -4,8 +4,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"motty/internal/sshconn"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/sshconn"
+	layoutcore "openterm/internal/workspace"
 )
 
 // reportDirectory has the shell of a session report its prompt in directory, as

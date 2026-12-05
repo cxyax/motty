@@ -15,10 +15,10 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/desktop"
-	"motty/internal/memlimit"
-	"motty/internal/sessionlog"
-	"motty/internal/sshconn"
+	"openterm/internal/desktop"
+	"openterm/internal/memlimit"
+	"openterm/internal/sessionlog"
+	"openterm/internal/sshconn"
 )
 
 // The tab of a remote desktop (VNC today; see docs/remote-desktop.md): the
@@ -74,9 +74,9 @@ type desktopView struct {
 	overviewPicture gfx.Rect
 	// overviewCard 是当前总览中整张卡片的窗口坐标，供矩形选区相交判断。
 	overviewCard gfx.Rect
-	session         desktop.Session
-	surface         gfx.Surface
-	clipboard       bool
+	session      desktop.Session
+	surface      gfx.Surface
+	clipboard    bool
 	// fit scales the picture to the pane; off shows it at its own size, panning
 	// with the pointer when it is larger than the pane.
 	fit bool

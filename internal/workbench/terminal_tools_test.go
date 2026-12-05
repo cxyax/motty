@@ -6,9 +6,9 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/highlight"
-	"motty/internal/sshconn"
-	"motty/internal/term"
+	"openterm/internal/highlight"
+	"openterm/internal/sshconn"
+	"openterm/internal/term"
 )
 
 // buildWith prepares row 0 of a screen holding input under a palette with rules.

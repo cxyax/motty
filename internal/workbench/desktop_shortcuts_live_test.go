@@ -32,7 +32,7 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/desktop"
+	"openterm/internal/desktop"
 )
 
 var liveUser32 = syscall.NewLazyDLL("user32.dll")

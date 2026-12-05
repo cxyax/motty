@@ -16,7 +16,7 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
 	"github.com/vivaui/viva/text"
-	"motty/internal/i18n"
+	"openterm/internal/i18n"
 )
 
 func TestAppLockKeepsWindowChromeAvailable(t *testing.T) {

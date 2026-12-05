@@ -10,8 +10,8 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
-	"motty/internal/ai/risk"
-	"motty/internal/ai/store"
+	"openterm/internal/ai/risk"
+	"openterm/internal/ai/store"
 )
 
 func TestHeadlessApprovalActionsStayVisibleWithLongDetails(t *testing.T) {

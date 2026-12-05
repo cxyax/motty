@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 
-	"motty/internal/sftpclient"
+	"openterm/internal/sftpclient"
 )
 
 // errPairCopyInside 标记会将新副本递归写回源目录的请求。

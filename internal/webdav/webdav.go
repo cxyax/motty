@@ -13,7 +13,7 @@ import (
 	"path"
 	"strings"
 
-	"motty/internal/cloudsync"
+	"openterm/internal/cloudsync"
 )
 
 // Config says where the file is and who may touch it.

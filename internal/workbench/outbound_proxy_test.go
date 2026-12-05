@@ -13,8 +13,8 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/text"
-	"motty/internal/desktop"
-	"motty/internal/sshconn"
+	"openterm/internal/desktop"
+	"openterm/internal/sshconn"
 )
 
 func proxyWorld(t testing.TB) (*world, Options) {

@@ -1,6 +1,6 @@
 package workbench
 
-import layoutcore "motty/internal/workspace"
+import layoutcore "openterm/internal/workspace"
 
 // desktopControlTab 让普通顶层窗格可以控制总览中的同一条连接，原工作区继续拥有会话。
 type desktopControlTab struct {

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/sftpclient"
+	"openterm/internal/sftpclient"
 )
 
 func setupLinuxRootFixture(t *testing.T, remote *workbenchSFTPRemote, when time.Time) {

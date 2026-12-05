@@ -8,8 +8,8 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/ai/agent"
-	"motty/internal/ai/llm"
+	"openterm/internal/ai/agent"
+	"openterm/internal/ai/llm"
 )
 
 // The whole path through the window's entry points: type, Enter, a tool card,

@@ -9,9 +9,9 @@ import (
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/desktop/rdp"
-	"motty/internal/rfb"
-	"motty/internal/sshconn"
+	"openterm/internal/desktop/rdp"
+	"openterm/internal/rfb"
+	"openterm/internal/sshconn"
 )
 
 // hitConnLegacyTLS is the failure page's action that allows the legacy TLS

@@ -7,11 +7,11 @@ import (
 	"strconv"
 	"time"
 
-	"motty/internal/i18n"
-	"motty/internal/monitoring"
-	"motty/internal/remotestats"
-	"motty/internal/sshconn"
-	"motty/internal/workbench/icons"
+	"openterm/internal/i18n"
+	"openterm/internal/monitoring"
+	"openterm/internal/remotestats"
+	"openterm/internal/sshconn"
+	"openterm/internal/workbench/icons"
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"

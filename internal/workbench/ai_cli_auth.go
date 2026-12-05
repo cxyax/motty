@@ -12,10 +12,10 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/ai/cli"
-	"motty/internal/ai/store"
-	"motty/internal/localshell"
-	"motty/internal/term"
+	"openterm/internal/ai/cli"
+	"openterm/internal/ai/store"
+	"openterm/internal/localshell"
+	"openterm/internal/term"
 )
 
 var (

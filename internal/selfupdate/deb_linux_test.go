@@ -15,8 +15,8 @@ import (
 	"time"
 
 	"aead.dev/minisign"
-	"motty/internal/update"
-	"motty/internal/updatesign"
+	"openterm/internal/update"
+	"openterm/internal/updatesign"
 )
 
 func TestDebAuthorizationUsesTheRegisteredProgram(t *testing.T) {
@@ -60,7 +60,7 @@ func TestPrivilegedCopyVerifiesBeforeDpkg(t *testing.T) {
 	t.Cleanup(func() { releaseKey = previous })
 
 	content := []byte("signed test package")
-	name := "motty_1.2.3_amd64.deb"
+	name := "openterm_1.2.3_amd64.deb"
 	signature, err := updatesign.Sign(privateKey, bytes.NewReader(content), "1.2.3", name, time.Now())
 	if err != nil {
 		t.Fatal(err)

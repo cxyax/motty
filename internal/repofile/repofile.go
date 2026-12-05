@@ -21,8 +21,8 @@ import (
 	"strings"
 	"sync"
 
-	"motty/internal/cloudsync"
-	"motty/internal/gitsmart"
+	"openterm/internal/cloudsync"
+	"openterm/internal/gitsmart"
 )
 
 // Provider is the service that holds the repository.
@@ -78,7 +78,7 @@ type Config struct {
 const DefaultPath = "OpenTerm/backup.mottybak"
 
 // CommitMessage is the message of the commit every upload makes.
-const CommitMessage = "Motty encrypted backup"
+const CommitMessage = "OpenTerm encrypted backup"
 
 // maxRawBytes bounds what one download may hold in memory.
 const maxRawBytes = 100 << 20
@@ -411,7 +411,7 @@ func (client *Client) Get(ctx context.Context) (data []byte, tag string, err err
 		}
 	}
 	if data, err = base64.StdEncoding.DecodeString(strings.TrimSpace(f.Content)); err != nil {
-		return nil, "", errors.New("repofile: the file is not a Motty backup")
+		return nil, "", errors.New("repofile: the file is not a OpenTerm backup")
 	}
 	if f.Size > 0 && int64(len(data)) != f.Size {
 		return nil, "", fmt.Errorf("repofile: the file came back %d bytes, the service says %d", len(data), f.Size)

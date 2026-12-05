@@ -5,9 +5,9 @@ import (
 	"sync"
 	"testing"
 
-	"motty/internal/ai/agent"
-	"motty/internal/ai/llm"
-	"motty/internal/ai/tools"
+	"openterm/internal/ai/agent"
+	"openterm/internal/ai/llm"
+	"openterm/internal/ai/tools"
 )
 
 // requestCount reads how many model requests the scripted model has received.

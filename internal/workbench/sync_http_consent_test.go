@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/cloudsync"
-	"motty/internal/i18n"
+	"openterm/internal/cloudsync"
+	"openterm/internal/i18n"
 )
 
 func TestRemoteHTTPCheckboxIsAtTheBottomOfTheCloudForms(t *testing.T) {

@@ -12,10 +12,10 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/keymap"
-	"motty/internal/sshconn"
-	"motty/internal/term"
-	"motty/internal/termsize"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/sshconn"
+	"openterm/internal/term"
+	"openterm/internal/termsize"
+	layoutcore "openterm/internal/workspace"
 )
 
 // liveSession opens the selected host and takes its connection to the point

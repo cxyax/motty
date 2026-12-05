@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"motty/internal/backup"
-	"motty/internal/buildinfo"
-	"motty/internal/configstore"
+	"openterm/internal/backup"
+	"openterm/internal/buildinfo"
+	"openterm/internal/configstore"
 )
 
 const futureHost = `{"o":1,"future_envelope":true,"d":{"id":"future-host","label":"Original","address":"127.0.0.1","port":22,"future_host":{"value":42},"proxy":{"kind":"socks5","address":"127.0.0.1:1080","future_proxy":true}}}`

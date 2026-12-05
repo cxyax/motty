@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/text"
-	"motty/internal/sftpclient"
-	"motty/internal/term"
+	"openterm/internal/sftpclient"
+	"openterm/internal/term"
 )
 
 // A file-transfer window opens its own view, separate from the docked panel.

@@ -11,10 +11,10 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
-	"motty/internal/ai/gate"
-	"motty/internal/ai/risk"
-	"motty/internal/ai/store"
-	"motty/internal/ai/tools"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/risk"
+	"openterm/internal/ai/store"
+	"openterm/internal/ai/tools"
 )
 
 // monitorHandler answers the monitor's fixed commands the way a Linux host

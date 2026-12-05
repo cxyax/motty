@@ -13,7 +13,7 @@ import (
 	"sync"
 	"testing"
 
-	"motty/internal/scpclient"
+	"openterm/internal/scpclient"
 )
 
 // Run OpenSSH's real source and sink in a temporary directory, in place of

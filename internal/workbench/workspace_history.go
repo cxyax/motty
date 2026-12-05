@@ -9,10 +9,10 @@ import (
 	"unicode/utf8"
 
 	"github.com/vivaui/viva/ui"
-	"motty/internal/cmdhistory"
-	"motty/internal/i18n"
-	"motty/internal/sessionlog"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/cmdhistory"
+	"openterm/internal/i18n"
+	"openterm/internal/sessionlog"
+	layoutcore "openterm/internal/workspace"
 )
 
 // workspaceAction 与本机日志共用动作定义，供 SSH 和 RDP 两种工作区调用。

@@ -6,7 +6,7 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 
-	"motty/internal/i18n"
+	"openterm/internal/i18n"
 )
 
 func hostTagNames(state *State) []string {

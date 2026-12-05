@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"motty/internal/sshconn"
-	"motty/internal/vault"
+	"openterm/internal/sshconn"
+	"openterm/internal/vault"
 )
 
 // Earlier versions kept the password and the one-time code secret of a login

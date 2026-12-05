@@ -144,7 +144,7 @@ jobs:
           - { name: macOS, os: macos-15, platforms: mac }
           - { name: Linux, os: ubuntu-24.04, platforms: linux }
     steps:
-      # Motty builds against the Viva checkout beside it (replace viva => ../viva).
+      # OpenTerm builds against the Viva checkout beside it (replace viva => ../viva).
       - uses: actions/checkout@v7
         with:
           path: OpenTerm
@@ -209,7 +209,7 @@ jobs:
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
           # The minisign key the updater checks; the packages are signed with it
           # before they are uploaded.
-          MOTTY_UPDATE_SIGNING_KEY: ${{ secrets.MOTTY_UPDATE_SIGNING_KEY }}
+          OPENTERM_UPDATE_SIGNING_KEY: ${{ secrets.OPENTERM_UPDATE_SIGNING_KEY || secrets.MOTTY_UPDATE_SIGNING_KEY }}
         working-directory: OpenTerm
         run: tools/release.sh --platforms "${{ matrix.platforms }}" --viva-ref "${{ needs.viva.outputs.commit }}" --ref "$GITHUB_SHA" --upload "$GITHUB_REF_NAME"
 
@@ -257,7 +257,7 @@ jobs:
           # cannot be left partial by whichever build job uploaded last. It is
           # also the gate in front of publishing: the run stops unless the
           # release is the whole matrix, signed with the release key.
-          MOTTY_UPDATE_SIGNING_KEY: ${{ secrets.MOTTY_UPDATE_SIGNING_KEY }}
+          OPENTERM_UPDATE_SIGNING_KEY: ${{ secrets.OPENTERM_UPDATE_SIGNING_KEY || secrets.MOTTY_UPDATE_SIGNING_KEY }}
         run: tools/release.sh --sums "$GITHUB_REF_NAME" --expect-viva "${{ needs.viva.outputs.commit }}"
 
   publish:
@@ -319,7 +319,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           # The Viva feed is published beside the existing one; without the key
           # only the existing feed is written, which is what old versions read.
-          MOTTY_VIVA_UPDATE_KEY: ${{ secrets.MOTTY_VIVA_UPDATE_KEY }}
+          OPENTERM_VIVA_UPDATE_KEY: ${{ secrets.OPENTERM_VIVA_UPDATE_KEY || secrets.MOTTY_VIVA_UPDATE_KEY }}
           VIVA_REF: ${{ needs.viva.outputs.commit }}
         run: tools/mirror-release.sh "$GITHUB_REF_NAME" --announce --dir "$RUNNER_TEMP/release"
 

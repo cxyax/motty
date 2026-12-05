@@ -10,9 +10,9 @@ import (
 	"unicode"
 
 	"github.com/vivaui/viva/app"
-	"motty/internal/backup"
-	"motty/internal/sshconn"
-	"motty/internal/vault"
+	"openterm/internal/backup"
+	"openterm/internal/sshconn"
+	"openterm/internal/vault"
 )
 
 const (
@@ -124,7 +124,7 @@ func (state *State) writeExportedHostCatalog(data []byte, count int, suggestedNa
 		Title:            state.messages.ExportHosts,
 		SuggestedName:    suggestedName,
 		DefaultExtension: "json",
-		Filters:          []app.FileFilter{{Name: "Motty host catalog", Pattern: "*.json"}},
+		Filters:          []app.FileFilter{{Name: "OpenTerm host catalog", Pattern: "*.json"}},
 	})
 	if errors.Is(err, app.ErrCanceled) || err == nil && path == "" {
 		return
@@ -266,7 +266,7 @@ func (state *State) importHostCatalog() {
 	paths, err := state.options.OpenFiles(app.OpenFileOptions{
 		Title:           state.messages.HostCatalogPickerTitle,
 		ShowHiddenFiles: true,
-		Filters:         []app.FileFilter{{Name: "Motty host catalog", Pattern: "*.json"}},
+		Filters:         []app.FileFilter{{Name: "OpenTerm host catalog", Pattern: "*.json"}},
 	})
 	if errors.Is(err, app.ErrCanceled) || err == nil && len(paths) == 0 {
 		return

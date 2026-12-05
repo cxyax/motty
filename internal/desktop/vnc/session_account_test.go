@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/desktop"
+	"openterm/internal/desktop"
 )
 
 // ardPeer answers Apple Remote Desktop authentication (RFB security type 30)

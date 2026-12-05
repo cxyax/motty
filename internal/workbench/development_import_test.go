@@ -15,9 +15,9 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
-	"motty/internal/configstore"
-	"motty/internal/sshconn"
-	"motty/internal/vault"
+	"openterm/internal/configstore"
+	"openterm/internal/sshconn"
+	"openterm/internal/vault"
 )
 
 func developmentImportFixture(t *testing.T) (Options, *memKeys) {

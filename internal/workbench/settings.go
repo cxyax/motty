@@ -10,8 +10,8 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/text"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/i18n"
-	"motty/internal/update"
+	"openterm/internal/i18n"
+	"openterm/internal/update"
 )
 
 // The terminal's font size is any whole number of points from the smallest that

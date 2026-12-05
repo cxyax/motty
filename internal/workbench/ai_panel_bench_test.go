@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/ai/llm"
-	"motty/internal/ai/risk"
+	"openterm/internal/ai/llm"
+	"openterm/internal/ai/risk"
 )
 
 // longConversation fills the panel with n messages of every kind.

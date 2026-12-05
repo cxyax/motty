@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"golang.org/x/sys/windows"
-	"motty/internal/shellkind"
+	"openterm/internal/shellkind"
 )
 
 // denyExecuteFile creates a dummy executable whose NTFS ACL denies execution to

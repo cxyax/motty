@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"motty/internal/ai/llm"
+	"openterm/internal/ai/llm"
 	"os"
 	"os/exec"
 	"strings"
@@ -20,7 +20,7 @@ func codexModels(parent context.Context, c command) ([]llm.ModelInfo, error) {
 	ctx, cancel := context.WithTimeout(parent, 15*time.Second)
 	defer cancel()
 
-	dir, err := os.MkdirTemp("", "motty-codex-models-")
+	dir, err := os.MkdirTemp("", "openterm-codex-models-")
 	if err != nil {
 		return nil, errors.New("cli: runtime_directory_failed")
 	}

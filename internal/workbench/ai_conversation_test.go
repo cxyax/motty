@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/text"
-	"motty/internal/ai/agent"
-	"motty/internal/ai/llm"
+	"openterm/internal/ai/agent"
+	"openterm/internal/ai/llm"
 )
 
 // TestUsageAccumulatesAcrossRuns proves the token accounting of the finished

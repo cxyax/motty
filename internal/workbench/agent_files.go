@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"motty/internal/ai/gate"
-	"motty/internal/ai/tools"
-	"motty/internal/sftpclient"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/tools"
+	"openterm/internal/sftpclient"
 )
 
 var _ gate.FileReader = (*agentBackend)(nil)

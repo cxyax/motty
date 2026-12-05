@@ -3,7 +3,7 @@ package monitoring
 import (
 	"encoding/json"
 	"math"
-	"motty/internal/remotestats"
+	"openterm/internal/remotestats"
 	"testing"
 	"time"
 )

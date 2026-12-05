@@ -10,9 +10,9 @@ import (
 	"runtime"
 
 	"github.com/vivaui/viva/app"
-	"motty/internal/buildinfo"
-	"motty/internal/datadir"
-	"motty/internal/vault"
+	"openterm/internal/buildinfo"
+	"openterm/internal/datadir"
+	"openterm/internal/vault"
 )
 
 // systemKeystore is the vault's key store on the real machine: the system's own

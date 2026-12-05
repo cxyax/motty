@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"motty/internal/crashlog"
-	"motty/internal/diag"
+	"openterm/internal/crashlog"
+	"openterm/internal/diag"
 )
 
 type writeFunc func([]byte) (int, error)

@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"time"
 
-	"motty/internal/term"
+	"openterm/internal/term"
 
 	"github.com/vivaui/viva/gfx"
 )

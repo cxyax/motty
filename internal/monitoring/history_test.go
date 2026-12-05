@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/remotestats"
+	"openterm/internal/remotestats"
 )
 
 func reading(cpu float64) remotestats.Sample {

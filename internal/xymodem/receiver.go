@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"io"
 
-	"motty/internal/zmodem"
+	"openterm/internal/zmodem"
 )
 
 type receiverState uint8

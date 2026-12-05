@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/term"
+	"openterm/internal/term"
 )
 
 // shell plays a terminal and the program behind it: output goes through the

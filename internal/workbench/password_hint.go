@@ -3,8 +3,8 @@ package workbench
 import (
 	"regexp"
 
-	"motty/internal/autofill"
-	"motty/internal/term"
+	"openterm/internal/autofill"
+	"openterm/internal/term"
 )
 
 // Password prompt assist settings and prompt tracking. The shared password

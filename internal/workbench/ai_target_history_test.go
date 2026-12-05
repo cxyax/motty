@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/ai/agent"
+	"openterm/internal/ai/agent"
 )
 
 func targetChanges(state *State) []string {

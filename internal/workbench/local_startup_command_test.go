@@ -9,8 +9,8 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/localshell"
-	"motty/internal/sshconn"
+	"openterm/internal/localshell"
+	"openterm/internal/sshconn"
 )
 
 // localStartupSession is the login-command fixture made into a local shell: the

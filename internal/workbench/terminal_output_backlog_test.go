@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/termsize"
+	"openterm/internal/termsize"
 )
 
 // floodChunk is one read's worth of the plain monitoring lines a program like

@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/desktop"
+	"openterm/internal/desktop"
 )
 
 // TestLiveFilesCopiedHereArePastedInExplorer is the end-to-end check of file

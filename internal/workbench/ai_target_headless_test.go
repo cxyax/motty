@@ -11,9 +11,9 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
-	"motty/internal/ai/agent"
-	"motty/internal/i18n"
-	"motty/internal/sshconn"
+	"openterm/internal/ai/agent"
+	"openterm/internal/i18n"
+	"openterm/internal/sshconn"
 )
 
 func TestAITargetComposerNativeLayoutAtDisplayScales(t *testing.T) {

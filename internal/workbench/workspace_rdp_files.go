@@ -12,8 +12,8 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/desktop"
-	"motty/internal/sshconn"
+	"openterm/internal/desktop"
+	"openterm/internal/sshconn"
 )
 
 // overviewDistributionState 保留本次广播弹窗选择的本地文件与用户指定的远端文件夹。

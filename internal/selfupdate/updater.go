@@ -16,8 +16,8 @@ import (
 	"time"
 
 	vivaupdate "github.com/vivaui/viva/update"
-	"motty/internal/update"
-	"motty/internal/updatesign"
+	"openterm/internal/update"
+	"openterm/internal/updatesign"
 )
 
 // vivaAsset is the Viva package type for a feed-verified asset.

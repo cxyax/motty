@@ -22,13 +22,13 @@ import (
 	"time"
 
 	"aead.dev/minisign"
-	"motty/internal/update"
-	"motty/internal/updatesign"
+	"openterm/internal/update"
+	"openterm/internal/updatesign"
 )
 
 func assetFor(server *httptest.Server, body []byte) update.Asset {
 	sum := sha256.Sum256(body)
-	return update.Asset{Name: "OpenTerm-1.0.0-test.zip", URL: server.URL + "/pkg", SHA256: hex.EncodeToString(sum[:]), Size: int64(len(body))}
+	return update.Asset{Name: "openterm-1.0.0-test.zip", URL: server.URL + "/pkg", SHA256: hex.EncodeToString(sum[:]), Size: int64(len(body))}
 }
 
 func serve(t *testing.T, body []byte) *httptest.Server {
@@ -48,15 +48,15 @@ func TestAPackageMustCarryTheReleaseSignature(t *testing.T) {
 	t.Cleanup(func() { releaseKey = previous })
 
 	body := []byte("the package bytes")
-	path := filepath.Join(t.TempDir(), "OpenTerm-1.0.0-test.zip")
+	path := filepath.Join(t.TempDir(), "openterm-1.0.0-test.zip")
 	if err := os.WriteFile(path, body, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	signature, err := updatesign.Sign(privateKey, bytes.NewReader(body), "1.0.0", "OpenTerm-1.0.0-test.zip", time.Unix(1_700_000_000, 0))
+	signature, err := updatesign.Sign(privateKey, bytes.NewReader(body), "1.0.0", "openterm-1.0.0-test.zip", time.Unix(1_700_000_000, 0))
 	if err != nil {
 		t.Fatal(err)
 	}
-	good := update.Release{Version: "1.0.0", Asset: update.Asset{Name: "OpenTerm-1.0.0-test.zip", Signature: signature}}
+	good := update.Release{Version: "1.0.0", Asset: update.Asset{Name: "openterm-1.0.0-test.zip", Signature: signature}}
 	if err := verifyReleasePackage(path, good); err != nil {
 		t.Fatalf("a signed package was refused: %v", err)
 	}
@@ -73,10 +73,10 @@ func TestAPackageMustCarryTheReleaseSignature(t *testing.T) {
 	}
 
 	for name, release := range map[string]update.Release{
-		"no signature":  {Version: "1.0.0", Asset: update.Asset{Name: "OpenTerm-1.0.0-test.zip"}},
-		"other version": {Version: "1.0.1", Asset: update.Asset{Name: "OpenTerm-1.0.0-test.zip", Signature: signature}},
-		"other file":    {Version: "1.0.0", Asset: update.Asset{Name: "OpenTerm-1.0.0-other.zip", Signature: signature}},
-		"broken base64": {Version: "1.0.0", Asset: update.Asset{Name: "OpenTerm-1.0.0-test.zip", Signature: "!!"}},
+		"no signature":  {Version: "1.0.0", Asset: update.Asset{Name: "openterm-1.0.0-test.zip"}},
+		"other version": {Version: "1.0.1", Asset: update.Asset{Name: "openterm-1.0.0-test.zip", Signature: signature}},
+		"other file":    {Version: "1.0.0", Asset: update.Asset{Name: "openterm-1.0.0-other.zip", Signature: signature}},
+		"broken base64": {Version: "1.0.0", Asset: update.Asset{Name: "openterm-1.0.0-test.zip", Signature: "!!"}},
 	} {
 		if err := verifyReleasePackage(path, release); err == nil {
 			t.Errorf("%s: accepted", name)
@@ -488,7 +488,7 @@ func TestAFailedUpdateIsRememberedOnceAndTheOldProgramIsStarted(t *testing.T) {
 
 func TestFailedDebInstallationKeepsTheDownloadAndRestartsAsTheUser(t *testing.T) {
 	dir := t.TempDir()
-	packageFile := filepath.Join(dir, "motty_1.2.3_amd64.deb")
+	packageFile := filepath.Join(dir, "openterm_1.2.3_amd64.deb")
 	if err := os.WriteFile(packageFile, []byte("download"), 0o600); err != nil {
 		t.Fatal(err)
 	}

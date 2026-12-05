@@ -4,8 +4,8 @@ import (
 	"slices"
 	"strings"
 
-	"motty/internal/configstore"
-	"motty/internal/vault"
+	"openterm/internal/configstore"
+	"openterm/internal/vault"
 )
 
 // A syncCategory is one kind of content cloud sync exchanges. The values are

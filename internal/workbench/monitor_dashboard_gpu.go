@@ -7,8 +7,8 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/monitoring"
-	"motty/internal/remotestats"
+	"openterm/internal/monitoring"
+	"openterm/internal/remotestats"
 )
 
 var dashboardMetricNames = [5]string{"cpu", "memory", "network", "disks", "gpu"}

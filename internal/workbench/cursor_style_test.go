@@ -3,7 +3,7 @@ package workbench
 import (
 	"testing"
 
-	"motty/internal/term"
+	"openterm/internal/term"
 )
 
 // TestCursorStyleSettingPersists checks that choosing a shape records it and

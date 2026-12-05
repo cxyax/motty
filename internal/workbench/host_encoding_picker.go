@@ -3,7 +3,7 @@ package workbench
 import (
 	"github.com/vivaui/viva/ui"
 
-	"motty/internal/charset"
+	"openterm/internal/charset"
 )
 
 // hostEncodingLabel names one encoding as the form's picker shows it.

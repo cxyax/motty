@@ -45,7 +45,7 @@
 # after --sums has verified the release.
 #
 # The packages of a release are signed with the update key in
-# MOTTY_UPDATE_SIGNING_KEY (the minisign private key itself, not a path), and the
+# OPENTERM_UPDATE_SIGNING_KEY (the minisign private key itself, not a path), and the
 # signatures are uploaded as SIGNATURES. The signatures for a whole release are
 # written by --sums, not by the jobs that build it: a job sees only its own
 # platform's packages, so a manifest it uploaded would be replaced by the next
@@ -63,6 +63,7 @@
 # `viva help package` and docs/release.md. Without them nothing is signed. The
 # Linux packages are never signed.
 set -euo pipefail
+OPENTERM_UPDATE_SIGNING_KEY=${OPENTERM_UPDATE_SIGNING_KEY:-${MOTTY_UPDATE_SIGNING_KEY:-}}
 
 here=$(cd "$(dirname "$0")/.." && pwd)
 ref=HEAD viva_ref=main out="" installer="" tag="" notes="" sums_tag="" platforms=""
@@ -88,7 +89,13 @@ while [ $# -gt 0 ]; do
 done
 
 sums() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
-sums_packages() { if [ -f SIGNATURES ]; then sums OpenTerm* SIGNATURES; else sums OpenTerm*; fi; }
+sums_packages() (
+	shopt -s nullglob
+	local -a packages=(openterm-* openterm_*.deb)
+	[ "${#packages[@]}" -gt 0 ] || { echo "no OpenTerm packages to checksum" >&2; return 1; }
+	[ ! -f SIGNATURES ] || packages+=(SIGNATURES)
+	sums "${packages[@]}"
+)
 
 manifest_version() { sed -n 's/^version *= *"\([^"]*\)".*/\1/p' "$here/viva.toml" | head -1; }
 
@@ -97,22 +104,22 @@ manifest_version() { sed -n 's/^version *= *"\([^"]*\)".*/\1/p' "$here/viva.toml
 # platforms they were asked for.
 release_assets() {
 	cat <<-EOF
-	motty-$1-darwin-arm64.dmg
-	motty-$1-darwin-amd64.dmg
-	motty-$1-darwin-arm64.zip
-	motty-$1-darwin-amd64.zip
-	motty-$1-linux-arm64.tar.gz
-	motty-$1-linux-amd64.tar.gz
-	motty-$1-windows-arm64-setup.exe
-	motty-$1-windows-amd64-setup.exe
-	motty-$1-windows-arm64.zip
-	motty-$1-windows-amd64.zip
-	motty_$1_arm64.deb
-	motty_$1_amd64.deb
-	motty-$1-linux-arm64.PKGBUILD
-	motty-$1-linux-amd64.PKGBUILD
-	motty-$1-linux-arm64.SRCINFO
-	motty-$1-linux-amd64.SRCINFO
+	openterm-$1-darwin-arm64.dmg
+	openterm-$1-darwin-amd64.dmg
+	openterm-$1-darwin-arm64.zip
+	openterm-$1-darwin-amd64.zip
+	openterm-$1-linux-arm64.tar.gz
+	openterm-$1-linux-amd64.tar.gz
+	openterm-$1-windows-arm64-setup.exe
+	openterm-$1-windows-amd64-setup.exe
+	openterm-$1-windows-arm64.zip
+	openterm-$1-windows-amd64.zip
+	openterm_$1_arm64.deb
+	openterm_$1_amd64.deb
+	openterm-$1-linux-arm64.PKGBUILD
+	openterm-$1-linux-amd64.PKGBUILD
+	openterm-$1-linux-arm64.SRCINFO
+	openterm-$1-linux-amd64.SRCINFO
 	SHA256SUMS
 	SIGNATURES
 	EOF
@@ -227,16 +234,16 @@ if [ -n "$sums_tag" ]; then
 	scratch=$(mktemp -d)
 	workdir=$(mktemp -d)
 	trap 'rm -rf "$scratch" "$workdir"' EXIT
-	gh release download "$sums_tag" --dir "$scratch" --pattern 'OpenTerm*'
+	gh release download "$sums_tag" --dir "$scratch" --pattern 'openterm-*' --pattern 'openterm_*.deb'
 	# Sign here, once, with the whole matrix in hand: a build job only sees the
 	# packages of its own platform, so a manifest written there is overwritten by
 	# the next job's upload and leaves that platform out of the release.
-	[ -n "${MOTTY_UPDATE_SIGNING_KEY:-}" ] || {
-		echo "MOTTY_UPDATE_SIGNING_KEY is not set: refusing to finalize a release that cannot be updated in place" >&2
+	[ -n "${OPENTERM_UPDATE_SIGNING_KEY:-}" ] || {
+		echo "OPENTERM_UPDATE_SIGNING_KEY is not set: refusing to finalize a release that cannot be updated in place" >&2
 		exit 1
 	}
 	key=$workdir/update.key
-	(umask 077 && printf '%s\n' "$MOTTY_UPDATE_SIGNING_KEY" >"$key")
+	(umask 077 && printf '%s\n' "$OPENTERM_UPDATE_SIGNING_KEY" >"$key")
 	(cd "$here" && go run ./tools/updatesign sign -key "$key" -version "$version" -dir "$scratch")
 	(cd "$scratch" && sums_packages > SHA256SUMS && cat SHA256SUMS)
 	# Nothing is uploaded until the whole thing is provably the matrix we mean
@@ -300,11 +307,11 @@ git -C "$viva_repo" worktree add -q --detach "$work/viva" "$viva_ref"
 # Go 1.26 does not discover a linked worktree's .git file when stamping VCS
 # information. A local shared clone has a real .git directory and the same
 # committed source, without downloading or copying the object database.
-git clone -q --shared --no-checkout "$here" "$work/motty"
-git -C "$work/motty" checkout -q --detach "$commit"
+git clone -q --shared --no-checkout "$here" "$work/openterm"
+git -C "$work/openterm" checkout -q --detach "$commit"
 (cd "$work/viva" && go build -o "$work/viva-cli" ./cmd/viva)
 
-cd "$work/motty"
+cd "$work/openterm"
 # The Windows local terminal loads the bundled ConPTY pair from conpty/<arch>.
 # The same files go into the installer and the portable zip; OpenConsole.exe
 # matches the kernel architecture, so an x64 build also carries the arm64 host
@@ -351,10 +358,10 @@ build_package() {
 	# The portable copy holds these same signed bytes (see internal/datadir).
 	if [ "$target" = windows ]; then
 		go run ./tools/portablezip -program "$program" -time "$commit_time" \
-			-o "$out/motty-$version-windows-$arch.zip" "${portable[@]+"${portable[@]}"}" || return
+			-o "$out/openterm-$version-windows-$arch.zip" "${portable[@]+"${portable[@]}"}" || return
 		# Entry names are stored uncompressed in the zip headers, so grep reads
 		# them without an unzip, which a Windows runner's bash does not have.
-		if ! grep -aq 'conpty/' "$out/motty-$version-windows-$arch.zip"; then
+		if ! grep -aq 'conpty/' "$out/openterm-$version-windows-$arch.zip"; then
 			echo "   the portable zip is missing its conpty files" >&2
 			return 1
 		fi
@@ -369,50 +376,58 @@ if want mac; then
 		# 收集按可执行文件命名的原始归档，以稳定下载地址发布。
 		package darwin "$arch" --format zip,dmg
 		for format in zip dmg; do
-			cp "build/dist/$executable-$version-darwin-$arch.$format" "$out/motty-$version-darwin-$arch.$format"
+			cp "build/dist/$executable-$version-darwin-$arch.$format" "$out/openterm-$version-darwin-$arch.$format"
 		done
 	done
 fi
 if want linux; then
 	echo "== Linux"
 	# The PKGBUILD installs the released tar.gz; its source URL names the exact
-	# asset of this release, or the version-less mirror copy when there is no
-	# repository to name (a local build).
+	# asset of this release, or the adjacent archive for a local build without
+	# a GitHub remote. Strip .git separately; BSD sed has no lazy quantifier.
 	release_repo=${GITHUB_REPOSITORY:-}
 	if [ -z "$release_repo" ]; then
-		release_repo=$(git -C "$here" remote get-url origin 2>/dev/null \
-			| sed -E 's#(git@|https://)github.com[:/]([^/]+/[^/]+?)(\.git)?$#\2#')
+		release_remote=$(git -C "$here" remote get-url origin 2>/dev/null || true)
+		case "$release_remote" in
+			https://github.com/*) release_repo=${release_remote#https://github.com/} ;;
+			git@github.com:*) release_repo=${release_remote#git@github.com:} ;;
+		esac
+		release_repo=${release_repo%.git}
 	fi
 	for arch in amd64 arm64; do
 		linux_dir="$work/linux-$arch"
 		package linux "$arch" --format tar.gz,deb -o "$linux_dir"
-		cp "$linux_dir/$executable-$version-linux-$arch.tar.gz" "$out/motty-$version-linux-$arch.tar.gz"
-		cp "$linux_dir/${debian_package}_${version}_$arch.deb" "$out/motty_${version}_$arch.deb"
+		cp "$linux_dir/$executable-$version-linux-$arch.tar.gz" "$out/openterm-$version-linux-$arch.tar.gz"
+		cp "$linux_dir/${debian_package}_${version}_$arch.deb" "$out/openterm_${version}_$arch.deb"
 		pkgbuild_dir=$work/pkgbuild-$arch
 		mkdir -p "$pkgbuild_dir"
+		pkgbuild_args=()
 		if [ -n "$release_repo" ]; then
-			release_url="https://github.com/$release_repo/releases/download/v$version/motty-$version-linux-$arch.tar.gz"
-		else
-			release_url="https://dl.motty.page/releases/latest/motty-linux-$arch.tar.gz"
+			pkgbuild_args=(--pkgbuild-url "https://github.com/$release_repo/releases/download/v$version/openterm-$version-linux-$arch.tar.gz")
 		fi
 		"$work/viva-cli" package --target linux --arch "$arch" \
 			--program "$work/program-linux-$arch/$executable" \
-			--format pkgbuild --pkgbuild-url "$release_url" -o "$pkgbuild_dir" \
-			|| return 1
-		cp "$pkgbuild_dir/PKGBUILD" "$out/motty-$version-linux-$arch.PKGBUILD"
-		cp "$pkgbuild_dir/.SRCINFO" "$out/motty-$version-linux-$arch.SRCINFO"
+			--format pkgbuild -o "$pkgbuild_dir" "${pkgbuild_args[@]+"${pkgbuild_args[@]}"}"
+		# Viva uses the executable name for the source archive. The published
+		# file is lowercase, including when makepkg reads an adjacent archive.
+		for metadata in PKGBUILD SRCINFO; do
+			source_file=$metadata
+			[ "$metadata" != SRCINFO ] || source_file=.SRCINFO
+			sed "s/${executable}-$version-linux-$arch\\.tar\\.gz/openterm-$version-linux-$arch.tar.gz/g" \
+				"$pkgbuild_dir/$source_file" > "$out/openterm-$version-linux-$arch.$metadata"
+		done
 	done
 fi
 if want windows; then
 	echo "== Windows"
 	for arch in amd64 arm64; do
 		if [ -n "$installer" ] && [ "$arch" = amd64 ]; then
-			cp "$installer" "$out/motty-$version-windows-$arch-setup.exe"
+			cp "$installer" "$out/openterm-$version-windows-$arch-setup.exe"
 			echo "   Windows amd64 installer copied from $installer"
 			# The zip is made from a program built here, whatever made the installer.
 			package windows "$arch" --format zip -o "$work/unused-zip-$arch"
 		elif package windows "$arch" --format nsis -o "$work/windows-$arch" 2>&1 | tee "$work/nsis-$arch.log"; then
-			cp "$work/windows-$arch/$executable-$version-windows-$arch-setup.exe" "$out/motty-$version-windows-$arch-setup.exe"
+			cp "$work/windows-$arch/$executable-$version-windows-$arch-setup.exe" "$out/openterm-$version-windows-$arch-setup.exe"
 			echo "   Windows $arch installer built"
 		else
 			echo "   no Windows $arch installer: $(tail -1 "$work/nsis-$arch.log" | cut -c1-110)"
@@ -426,27 +441,27 @@ if [ "$strict" = 1 ]; then
 	missing=0
 	have() { compgen -G "$out/$1" >/dev/null || { echo "   missing package: $1" >&2; missing=1; }; }
 	if want mac; then
-		have 'OpenTerm-*-darwin-arm64.dmg'
-		have 'OpenTerm-*-darwin-amd64.dmg'
+		have 'openterm-*-darwin-arm64.dmg'
+		have 'openterm-*-darwin-amd64.dmg'
 		# The zip is what the in-app updater downloads (update.StableName).
-		have 'OpenTerm-*-darwin-arm64.zip'
-		have 'OpenTerm-*-darwin-amd64.zip'
+		have 'openterm-*-darwin-arm64.zip'
+		have 'openterm-*-darwin-amd64.zip'
 	fi
 	if want linux; then
-		have 'OpenTerm-*-linux-arm64.tar.gz'
-		have 'OpenTerm-*-linux-amd64.tar.gz'
-		have 'motty_*_arm64.deb'
-		have 'motty_*_amd64.deb'
-		have 'OpenTerm-*-linux-arm64.PKGBUILD'
-		have 'OpenTerm-*-linux-amd64.PKGBUILD'
-		have 'OpenTerm-*-linux-arm64.SRCINFO'
-		have 'OpenTerm-*-linux-amd64.SRCINFO'
+		have 'openterm-*-linux-arm64.tar.gz'
+		have 'openterm-*-linux-amd64.tar.gz'
+		have 'openterm_*_arm64.deb'
+		have 'openterm_*_amd64.deb'
+		have 'openterm-*-linux-arm64.PKGBUILD'
+		have 'openterm-*-linux-amd64.PKGBUILD'
+		have 'openterm-*-linux-arm64.SRCINFO'
+		have 'openterm-*-linux-amd64.SRCINFO'
 	fi
 	if want windows; then
-		have 'OpenTerm-*-windows-amd64-setup.exe'
-		have 'OpenTerm-*-windows-arm64-setup.exe'
-		have 'OpenTerm-*-windows-amd64.zip'
-		have 'OpenTerm-*-windows-arm64.zip'
+		have 'openterm-*-windows-amd64-setup.exe'
+		have 'openterm-*-windows-arm64-setup.exe'
+		have 'openterm-*-windows-amd64.zip'
+		have 'openterm-*-windows-arm64.zip'
 	fi
 	[ "$missing" = 0 ] || { echo "refusing to upload an incomplete release" >&2; exit 1; }
 fi
@@ -454,19 +469,19 @@ fi
 # The update signature is what lets a Windows build update itself without a
 # code-signing certificate, and what binds a package to its version everywhere.
 signing_key=
-if [ -n "${MOTTY_UPDATE_SIGNING_KEY:-}" ]; then
+if [ -n "${OPENTERM_UPDATE_SIGNING_KEY:-}" ]; then
 	signing_key=$work/update.key
-	(umask 077 && printf '%s\n' "$MOTTY_UPDATE_SIGNING_KEY" >"$signing_key")
+	(umask 077 && printf '%s\n' "$OPENTERM_UPDATE_SIGNING_KEY" >"$signing_key")
 elif [ -n "$tag" ]; then
-	echo "MOTTY_UPDATE_SIGNING_KEY is not set: refusing to upload a release that cannot be updated in place" >&2
+	echo "OPENTERM_UPDATE_SIGNING_KEY is not set: refusing to upload a release that cannot be updated in place" >&2
 	exit 1
 else
-	echo "warning: MOTTY_UPDATE_SIGNING_KEY is not set; the packages will not be installable in place" >&2
+	echo "warning: OPENTERM_UPDATE_SIGNING_KEY is not set; the packages will not be installable in place" >&2
 fi
 if [ -n "$signing_key" ]; then
 	echo "== signing packages"
-	(cd "$work/motty" && go run ./tools/updatesign sign -key "$signing_key" -version "$version" -dir "$out")
-	(cd "$work/motty" && go run ./tools/updatesign verify -version "$version" -dir "$out")
+	(cd "$work/openterm" && go run ./tools/updatesign sign -key "$signing_key" -version "$version" -dir "$out")
+	(cd "$work/openterm" && go run ./tools/updatesign verify -version "$version" -dir "$out")
 fi
 
 if want mac && want linux && want windows; then
@@ -485,7 +500,9 @@ ls -l "$out" | awk 'NR>1 {printf "   %10d  %s\n", $5, $9}'
 cd "$here"
 
 echo "== release $tag"
-assets=("$out"/OpenTerm*)
+shopt -s nullglob
+assets=("$out"/openterm-* "$out"/openterm_*.deb)
+shopt -u nullglob
 # Only a run that built every platform in one place uploads a manifest. The
 # finalize step signs the whole matrix into one SIGNATURES; a per-platform one
 # would be overwritten by the other build job and leave its packages unsigned.

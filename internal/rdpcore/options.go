@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"net"
 
-	"motty/internal/rdpcore/protocol/egfx"
+	"openterm/internal/rdpcore/protocol/egfx"
 )
 
 // LevelTrace is a custom slog level for per-tile/pixel diagnostic dumps.

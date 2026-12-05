@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/i18n"
+	"openterm/internal/i18n"
 )
 
 // localEditorFolder is a folder on this computer, and the URL VS Code gets for it.

@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/sftpclient"
+	"openterm/internal/sftpclient"
 )
 
 func TestTransferFolderScrollEndAndChangeGroup(t *testing.T) {

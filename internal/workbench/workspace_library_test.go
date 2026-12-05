@@ -7,7 +7,7 @@ import (
 
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/i18n"
+	"openterm/internal/i18n"
 )
 
 func TestWorkspaceLibraryEmptyStateOffersCreation(t *testing.T) {

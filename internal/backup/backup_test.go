@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/configstore"
-	"motty/internal/vault"
+	"openterm/internal/configstore"
+	"openterm/internal/vault"
 )
 
 func sample() Document {

@@ -9,8 +9,8 @@ param([Parameter(Mandatory = $true, Position = 0)][string]$Directory)
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 
-$installers = @(Get-ChildItem -LiteralPath $Directory -Filter "motty-*-windows-*-setup.exe")
-$zips = @(Get-ChildItem -LiteralPath $Directory -Filter "motty-*-windows-*.zip")
+$installers = @(Get-ChildItem -LiteralPath $Directory -Filter "openterm-*-windows-*-setup.exe")
+$zips = @(Get-ChildItem -LiteralPath $Directory -Filter "openterm-*-windows-*.zip")
 if ($installers.Count -eq 0 -or $zips.Count -eq 0) { throw "no Windows installers or zips in $Directory" }
 
 if ([string]::IsNullOrWhiteSpace($env:VSIGN_SERVER)) {

@@ -19,7 +19,7 @@ import (
 	"strings"
 	"time"
 
-	"motty/internal/cloudsync"
+	"openterm/internal/cloudsync"
 )
 
 // Config says where the object is and who may touch it.

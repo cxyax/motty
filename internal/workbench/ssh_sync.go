@@ -11,7 +11,7 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/sshconfig"
+	"openterm/internal/sshconfig"
 )
 
 // Keeping the hosts in step with the user's OpenSSH config, both ways.

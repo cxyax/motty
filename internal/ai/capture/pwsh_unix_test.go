@@ -14,8 +14,8 @@ import (
 
 	"github.com/creack/pty"
 
-	"motty/internal/shellkind"
-	"motty/internal/term"
+	"openterm/internal/shellkind"
+	"openterm/internal/term"
 )
 
 // pwshSession is a real interactive PowerShell on a pty, with Motty's own

@@ -11,7 +11,7 @@ import (
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
-	"motty/internal/sftpclient"
+	"openterm/internal/sftpclient"
 )
 
 // A save in flight must look like work in progress, not like a finished save:

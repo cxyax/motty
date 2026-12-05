@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"motty/internal/ai/store"
+	"openterm/internal/ai/store"
 )
 
 func piAgentPath(dir string) string { return filepath.Join(dir, "pi-agent") }

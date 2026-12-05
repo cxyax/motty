@@ -15,8 +15,8 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
 	"github.com/vivaui/viva/text"
-	"motty/internal/filecontent"
-	"motty/internal/i18n"
+	"openterm/internal/filecontent"
+	"openterm/internal/i18n"
 )
 
 // codeDocument is a document of a source file in the language of its name.

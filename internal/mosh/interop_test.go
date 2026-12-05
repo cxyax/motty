@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/term"
+	"openterm/internal/term"
 )
 
 // The wire format and the shutdown handshake are only proven against the

@@ -17,18 +17,18 @@ import (
 	"sync/atomic"
 	"time"
 
-	"motty/internal/ai/gate"
-	"motty/internal/ai/mcp"
-	"motty/internal/ai/risk"
-	"motty/internal/ai/store"
-	"motty/internal/ai/tools"
-	"motty/internal/buildinfo"
-	"motty/internal/configstore"
-	"motty/internal/i18n"
-	"motty/internal/otp"
-	"motty/internal/sftpclient"
-	"motty/internal/sshconn"
-	"motty/internal/vault"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/mcp"
+	"openterm/internal/ai/risk"
+	"openterm/internal/ai/store"
+	"openterm/internal/ai/tools"
+	"openterm/internal/buildinfo"
+	"openterm/internal/configstore"
+	"openterm/internal/i18n"
+	"openterm/internal/otp"
+	"openterm/internal/sftpclient"
+	"openterm/internal/sshconn"
+	"openterm/internal/vault"
 )
 
 // This file is the MCP server that runs without a window: `OpenTerm mcp-serve`.
@@ -219,9 +219,9 @@ func readAgentCatalogKeeping(statePath string, previous []Host) (hostCatalog, er
 	var tooNew *configstore.TooNewError
 	switch {
 	case errors.Is(err, os.ErrNotExist):
-		return hostCatalog{}, fmt.Errorf("no saved hosts at %s: start Motty once and add a host", statePath)
+		return hostCatalog{}, fmt.Errorf("no saved hosts at %s: start OpenTerm once and add a host", statePath)
 	case errors.As(err, &tooNew):
-		return hostCatalog{}, fmt.Errorf("the saved hosts were written by a newer Motty (%s); update Motty", tooNew.Found)
+		return hostCatalog{}, fmt.Errorf("the saved hosts were written by a newer OpenTerm (%s); update OpenTerm", tooNew.Found)
 	case err != nil:
 		return hostCatalog{}, fmt.Errorf("cannot read the saved hosts: %w", err)
 	}
@@ -274,7 +274,7 @@ type agentBackend struct {
 
 	// permitted holds the catalog ids of the hosts open to agents right now. It
 	// is refreshed from the saved state once per tool call (RefreshPermissions),
-	// so a host opened or closed in Motty takes effect without restarting this
+	// so a host opened or closed in OpenTerm takes effect without restarting this
 	// server. A transient read error leaves the last good set in place; a state
 	// that says its format is newer than this build, or that is gone, closes
 	// everything, because that is a definite answer rather than a passing one.
@@ -332,7 +332,7 @@ func (b *agentBackend) limitToHosts(selectors []string) error {
 	for _, selector := range selectors {
 		selector = strings.TrimSpace(selector)
 		if selector == "" {
-			return errors.New("--host cannot be empty; choose an SSH host open to agents in Motty")
+			return errors.New("--host cannot be empty; choose an SSH host open to agents in OpenTerm")
 		}
 		var matches []string
 		if host, ok := catalog.hostByCatalogID(selector); ok {
@@ -350,7 +350,7 @@ func (b *agentBackend) limitToHosts(selectors []string) error {
 		}
 		switch len(matches) {
 		case 0:
-			return fmt.Errorf("--host %q does not match an authorized SSH host; choose one of the hosts open to agents in Motty", selector)
+			return fmt.Errorf("--host %q does not match an authorized SSH host; choose one of the hosts open to agents in OpenTerm", selector)
 		case 1:
 			scope[matches[0]] = true
 		default:
@@ -445,7 +445,7 @@ func (b *agentBackend) RefreshPermissions(ctx context.Context) error {
 }
 
 // refreshCatalog re-reads the hosts themselves, so a host created or edited in
-// Motty after this server started is seen by an agent client that keeps the
+// OpenTerm after this server started is seen by an agent client that keeps the
 // server running for days. It holds refreshMu. A read that fails keeps the last
 // catalog: the permission set above is what decides who may be used, and a
 // host this server cannot describe is simply not listed.
@@ -588,7 +588,7 @@ var (
 	errAgentNoTerminal = errors.New("these hosts have no terminal screen to read")
 	errAgentNotOffered = errors.New("this server does not offer that")
 	errAgentClosed     = errors.New("the server is shutting down")
-	errAgentLowered    = errors.New("the user lowered the access level in Motty, so this cannot run; call tools/list for what is offered now")
+	errAgentLowered    = errors.New("the user lowered the access level in OpenTerm, so this cannot run; call tools/list for what is offered now")
 )
 
 // resolve finds the host a handle names: its id, or its label when that is
@@ -877,7 +877,7 @@ func (b *agentBackend) Remove(ctx context.Context, args tools.SFTPRemoveArgs) er
 // dial connects to a host and answers every question the connection asks from
 // the vault. It never asks a person: an unknown host key, a password or
 // one-time code that is not saved, or a locked vault ends the attempt with a
-// message that says what to do in Motty.
+// message that says what to do in OpenTerm.
 func (b *agentBackend) dial(ctx context.Context, host Host) (*sshconn.Conn, error) {
 	secrets, err := vault.Open(b.options.VaultPath, b.options.Keystore)
 	if err != nil {
@@ -892,10 +892,10 @@ func (b *agentBackend) dial(ctx context.Context, host Host) (*sshconn.Conn, erro
 			default:
 			}
 		},
-		ProxyLocked: errors.New("the saved proxy password is locked; unlock the saved passwords in Motty"),
+		ProxyLocked: errors.New("the saved proxy password is locked; unlock the saved passwords in OpenTerm"),
 		// A proxy command runs a program on this computer; an agent does not
 		// get to start one.
-		ProxyCommandRefused: errors.New("this host connects through a proxy command, which Motty does not run for agents"),
+		ProxyCommandRefused: errors.New("this host connects through a proxy command, which OpenTerm does not run for agents"),
 	}
 	if secrets != nil {
 		env.Passwords = secrets
@@ -914,7 +914,7 @@ func (b *agentBackend) dial(ctx context.Context, host Host) (*sshconn.Conn, erro
 	}
 	config, _, valid := catalog.sshConfigFor(host, host, env)
 	if !valid {
-		return nil, fmt.Errorf("%s: its jump route is broken; fix it in Motty", host.Label)
+		return nil, fmt.Errorf("%s: its jump route is broken; fix it in OpenTerm", host.Label)
 	}
 	conn := sshconn.Dial(config)
 	limit := time.NewTimer(agentDialLimit)
@@ -961,7 +961,7 @@ func (b *agentBackend) answerAgentPrompt(conn *sshconn.Conn, host Host, status s
 		value, found, err := secrets.Get(name)
 		switch {
 		case errors.Is(err, vault.ErrNeedsConversion):
-			return "", errors.New("the saved passwords are still locked by the master password of an earlier version, which an agent cannot enter; open Motty and enter it once")
+			return "", errors.New("the saved passwords are still locked by the master password of an earlier version, which an agent cannot enter; open OpenTerm and enter it once")
 		case err != nil || !found:
 			return "", nil
 		}
@@ -971,17 +971,17 @@ func (b *agentBackend) answerAgentPrompt(conn *sshconn.Conn, host Host, status s
 	case sshconn.PhaseHostKeyPrompt:
 		conn.RejectHostKey()
 		if status.HostKey.Changed {
-			return fmt.Errorf("%s: the host key changed (trusted %s, offered %s); confirm the change in the Motty window before agents can use this host",
+			return fmt.Errorf("%s: the host key changed (trusted %s, offered %s); confirm the change in the OpenTerm window before agents can use this host",
 				formatEndpoint(status.Endpoint), strings.Join(status.HostKey.Known, ", "), status.HostKey.Fingerprint)
 		}
-		return fmt.Errorf("the host key %s (%s) of %s is not trusted yet; connect to it once from the Motty window to trust it",
+		return fmt.Errorf("the host key %s (%s) of %s is not trusted yet; connect to it once from the OpenTerm window to trust it",
 			status.HostKey.Fingerprint, status.HostKey.Type, status.HostKey.Address)
 	case sshconn.PhasePasswordPrompt:
 		who := formatEndpoint(status.Endpoint)
 		catalog := b.snapshot()
 		if isOTPQuestion(status.Questions) {
 			if *otpSent {
-				return fmt.Errorf("the one-time code for %s was refused; check its saved secret in Motty", who)
+				return fmt.Errorf("the one-time code for %s was refused; check its saved secret in OpenTerm", who)
 			}
 			name := hostSecretName(catalog.secretOwner(host, status.Endpoint, status.EndpointRole), hostOTPPart)
 			secret, err := lookup(name)
@@ -989,11 +989,11 @@ func (b *agentBackend) answerAgentPrompt(conn *sshconn.Conn, host Host, status s
 				return err
 			}
 			if secret == "" {
-				return fmt.Errorf("no one-time code secret is saved for %s; save one in Motty, or sign in another way", who)
+				return fmt.Errorf("no one-time code secret is saved for %s; save one in OpenTerm, or sign in another way", who)
 			}
 			parsed, err := otp.Parse(secret)
 			if err != nil {
-				return fmt.Errorf("the saved one-time code secret for %s is unusable; replace it in Motty", who)
+				return fmt.Errorf("the saved one-time code secret for %s is unusable; replace it in OpenTerm", who)
 			}
 			conn.SubmitPassword(parsed.Code(time.Now()))
 			*otpSent = true
@@ -1003,7 +1003,7 @@ func (b *agentBackend) answerAgentPrompt(conn *sshconn.Conn, host Host, status s
 			return nil
 		}
 		if status.Attempt > 1 {
-			return fmt.Errorf("the saved password for %s was refused; update it in Motty", who)
+			return fmt.Errorf("the saved password for %s was refused; update it in OpenTerm", who)
 		}
 		if !isPasswordQuestion(status.Questions) {
 			return fmt.Errorf("%s asks for more than a password (a one-time code?), which an agent cannot answer", who)
@@ -1013,7 +1013,7 @@ func (b *agentBackend) answerAgentPrompt(conn *sshconn.Conn, host Host, status s
 			return err
 		}
 		if password == "" {
-			return fmt.Errorf("no password is saved for %s; save one in Motty, or sign in with a key", who)
+			return fmt.Errorf("no password is saved for %s; save one in OpenTerm, or sign in with a key", who)
 		}
 		conn.SubmitPassword(password)
 	case sshconn.PhaseKeyPassphrasePrompt:
@@ -1037,7 +1037,7 @@ func (b *agentBackend) answerAgentPrompt(conn *sshconn.Conn, host Host, status s
 func explainAgentDial(host Host, status sshconn.Status) error {
 	switch {
 	case errors.Is(status.Err, sshconn.ErrHostKeyChanged):
-		return fmt.Errorf("%s: the host key changed (trusted %s, offered %s); resolve it in Motty before agents can use this host",
+		return fmt.Errorf("%s: the host key changed (trusted %s, offered %s); resolve it in OpenTerm before agents can use this host",
 			host.Label, strings.Join(status.HostKey.Known, ", "), status.HostKey.Fingerprint)
 	case status.Err != nil:
 		return fmt.Errorf("%s: %w", host.Label, status.Err)

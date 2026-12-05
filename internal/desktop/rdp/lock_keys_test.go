@@ -3,8 +3,8 @@ package rdp
 import (
 	"testing"
 
-	"motty/internal/desktop"
-	"motty/internal/rdpcore/protocol/pdu"
+	"openterm/internal/desktop"
+	"openterm/internal/rdpcore/protocol/pdu"
 )
 
 // The lock keys this computer has on become the toggle flags of the

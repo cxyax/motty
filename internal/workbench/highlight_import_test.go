@@ -10,7 +10,7 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/components"
-	"motty/internal/highlight"
+	"openterm/internal/highlight"
 )
 
 // importFile points a fresh state's file picker at body and imports it.

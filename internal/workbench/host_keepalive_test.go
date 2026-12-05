@@ -10,8 +10,8 @@ import (
 
 	"github.com/vivaui/viva/text"
 
-	"motty/internal/charset"
-	"motty/internal/serial"
+	"openterm/internal/charset"
+	"openterm/internal/serial"
 )
 
 func textEditorWith(value string) text.Editor {

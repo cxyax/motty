@@ -10,9 +10,9 @@ import (
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/netclient"
-	"motty/internal/selfupdate"
-	"motty/internal/update"
+	"openterm/internal/netclient"
+	"openterm/internal/selfupdate"
+	"openterm/internal/update"
 )
 
 // Updater replaces the running program with a release. selfupdate.Updater is

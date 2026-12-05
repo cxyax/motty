@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/ai/mcp"
-	"motty/internal/ai/store"
-	"motty/internal/ai/tools"
-	"motty/internal/configstore"
+	"openterm/internal/ai/mcp"
+	"openterm/internal/ai/store"
+	"openterm/internal/ai/tools"
+	"openterm/internal/configstore"
 )
 
 // seedNoteLibrary writes notes and folders to a configuration store the way a

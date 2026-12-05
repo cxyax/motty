@@ -8,7 +8,7 @@ import (
 	"os"
 	"testing"
 
-	"motty/internal/fidoaskpass"
+	"openterm/internal/fidoaskpass"
 )
 
 func TestFidoAskpassCarriesThePromptAndAnswer(t *testing.T) {

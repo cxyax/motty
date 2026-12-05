@@ -11,9 +11,9 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
-	"motty/internal/ai/agent"
-	"motty/internal/i18n"
-	layoutcore "motty/internal/workspace"
+	"openterm/internal/ai/agent"
+	"openterm/internal/i18n"
+	layoutcore "openterm/internal/workspace"
 )
 
 // TestMultiTargetScreenshots paints the target list with several connections

@@ -7,9 +7,9 @@ import (
 	"strings"
 	"sync"
 
-	"motty/internal/ai/gate"
-	"motty/internal/ai/llm"
-	"motty/internal/ai/tools"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/llm"
+	"openterm/internal/ai/tools"
 )
 
 // SessionProvider runs a native agent loop, but delegates every application

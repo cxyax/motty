@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"motty/internal/localshell"
+	"openterm/internal/localshell"
 )
 
 // TestStartupSessionsReuseOpenOnes checks the reuse switch: with it on, a

@@ -3,8 +3,8 @@ package workbench
 import (
 	"testing"
 
-	"motty/internal/sftpclient"
-	"motty/internal/zmodem"
+	"openterm/internal/sftpclient"
+	"openterm/internal/zmodem"
 )
 
 // progressReport is what the desktop was told, and how often it was told it.

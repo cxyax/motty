@@ -21,7 +21,7 @@ import (
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/agent"
 
-	"motty/internal/x11fwd"
+	"openterm/internal/x11fwd"
 )
 
 // Phase is where a connection is in its life.

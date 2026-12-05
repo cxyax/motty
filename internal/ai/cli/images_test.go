@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
-	"motty/internal/ai/llm"
+	"openterm/internal/ai/llm"
 	"os"
 	"runtime"
 	"strings"

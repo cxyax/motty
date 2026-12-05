@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/sshconn"
-	"motty/internal/term"
+	"openterm/internal/sshconn"
+	"openterm/internal/term"
 )
 
 // fakeWSLPath stands in for the wslpath of a distribution called Fake: the

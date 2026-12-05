@@ -11,7 +11,7 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/localshell"
+	"openterm/internal/localshell"
 )
 
 // profileFiles lists the names in the directory of path with the bytes of every

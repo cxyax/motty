@@ -2,9 +2,9 @@ package workbench
 
 import (
 	"github.com/vivaui/viva/text"
-	"motty/internal/ai/cli"
-	"motty/internal/ai/llm"
-	"motty/internal/ai/store"
+	"openterm/internal/ai/cli"
+	"openterm/internal/ai/llm"
+	"openterm/internal/ai/store"
 	"os"
 	"path/filepath"
 	"runtime"

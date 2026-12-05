@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"github.com/vivaui/viva/gfx"
 	"io/fs"
-	"motty/internal/configstore"
+	"openterm/internal/configstore"
 	"os"
 	"strings"
 	"time"
@@ -15,12 +15,12 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/keymap"
-	"motty/internal/backup"
-	"motty/internal/cloudsync"
-	"motty/internal/gist"
-	"motty/internal/i18n"
-	"motty/internal/vault"
-	"motty/internal/webdav"
+	"openterm/internal/backup"
+	"openterm/internal/cloudsync"
+	"openterm/internal/gist"
+	"openterm/internal/i18n"
+	"openterm/internal/vault"
+	"openterm/internal/webdav"
 )
 
 // Backup and sync. A backup is the shared configuration, trusted host keys and
@@ -537,9 +537,9 @@ func (state *State) runExportBackup(form *formDialog) string {
 	}
 	path, err := state.options.SaveFile(app.SaveFileOptions{
 		Title:            m.BackupSaveTitle,
-		SuggestedName:    "OpenTerm-" + state.options.WallNow().Format("20060102") + ".mottybak",
-		DefaultExtension: "mottybak",
-		Filters:          []app.FileFilter{{Name: "Motty backup", Pattern: "*.mottybak"}},
+		SuggestedName:    "OpenTerm-" + state.options.WallNow().Format("20060102") + ".opentermbak",
+		DefaultExtension: "opentermbak",
+		Filters:          []app.FileFilter{{Name: "OpenTerm backup", Pattern: "*.opentermbak"}},
 	})
 	if errors.Is(err, app.ErrCanceled) || err == nil && path == "" {
 		return ""
@@ -561,8 +561,11 @@ func (state *State) openRestoreBackup() {
 		return
 	}
 	paths, err := state.options.OpenFiles(app.OpenFileOptions{
-		Title:   m.BackupPickerTitle,
-		Filters: []app.FileFilter{{Name: "Motty backup", Pattern: "*.mottybak"}},
+		Title: m.BackupPickerTitle,
+		Filters: []app.FileFilter{
+			{Name: "OpenTerm backup", Pattern: "*.opentermbak"},
+			{Name: "Legacy backup", Pattern: "*.mottybak"},
+		},
 	})
 	if errors.Is(err, app.ErrCanceled) || err == nil && len(paths) == 0 {
 		return

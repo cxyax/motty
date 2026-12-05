@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/cloudsync"
+	"openterm/internal/cloudsync"
 )
 
 func TestApprovedRemoteHTTPUsesSignedRequests(t *testing.T) {

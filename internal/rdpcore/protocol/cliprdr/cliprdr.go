@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"motty/internal/rdpcore/util"
+	"openterm/internal/rdpcore/util"
 )
 
 // PDU message types (MS-RDPECLIP 2.2.1).

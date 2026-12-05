@@ -12,7 +12,7 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
-	"motty/internal/i18n"
+	"openterm/internal/i18n"
 )
 
 func TestTerminalInputGuardNativeChoiceAndLocaleNotice(t *testing.T) {

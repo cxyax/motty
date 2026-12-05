@@ -5,9 +5,9 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
-	"motty/internal/sessionlog"
-	"motty/internal/sftpclient"
-	"motty/internal/sshconn"
+	"openterm/internal/sessionlog"
+	"openterm/internal/sftpclient"
+	"openterm/internal/sshconn"
 )
 
 // A host-menu connection has no terminal, pane or persisted session. SSH's

@@ -8,9 +8,9 @@ import (
 	"unicode"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/ai/gate"
-	"motty/internal/ai/store"
-	"motty/internal/i18n"
+	"openterm/internal/ai/gate"
+	"openterm/internal/ai/store"
+	"openterm/internal/i18n"
 )
 
 func TestAgentConfigurationStartsMottyMcpServeForEveryClient(t *testing.T) {

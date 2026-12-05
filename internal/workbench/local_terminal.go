@@ -11,10 +11,10 @@ import (
 	"strings"
 	"sync"
 
-	"motty/internal/localshell"
-	"motty/internal/sftpclient"
-	"motty/internal/sshconn"
-	"motty/internal/systemproxy"
+	"openterm/internal/localshell"
+	"openterm/internal/sftpclient"
+	"openterm/internal/sshconn"
+	"openterm/internal/systemproxy"
 )
 
 // errLocalOnly is what the remote-only capabilities say to a local terminal.

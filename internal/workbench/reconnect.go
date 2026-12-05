@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/rfb"
-	"motty/internal/sshconn"
+	"openterm/internal/rfb"
+	"openterm/internal/sshconn"
 )
 
 type reconnectPolicy uint8

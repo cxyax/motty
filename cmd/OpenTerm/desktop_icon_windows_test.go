@@ -11,7 +11,7 @@ import (
 
 	"github.com/vivaui/viva/app"
 	win32 "golang.org/x/sys/windows"
-	"motty/internal/workbench"
+	"openterm/internal/workbench"
 )
 
 func TestDesktopIconPersistsEveryWindowsSizeAndChangesResource(t *testing.T) {

@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/vivaui/viva/gfx"
-	"motty/internal/sshconn"
-	"motty/internal/workbench/icons"
+	"openterm/internal/sshconn"
+	"openterm/internal/workbench/icons"
 )
 
 const monitorInset = float32(12)

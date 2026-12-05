@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"motty/internal/sshconn"
+	"openterm/internal/sshconn"
 )
 
 func TestLocalProxyListenerInspection(t *testing.T) {

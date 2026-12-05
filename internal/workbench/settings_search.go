@@ -5,7 +5,7 @@ package workbench
 import (
 	"strings"
 
-	"motty/internal/i18n"
+	"openterm/internal/i18n"
 
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
