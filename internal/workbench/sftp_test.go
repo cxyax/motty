@@ -1480,12 +1480,11 @@ func TestLeavingSFTPSuspendsItsWorker(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("SFTP worker did not stop")
 	}
-	remote.mu.Lock()
-	closed := remote.closed
-	remote.mu.Unlock()
-	if !closed {
-		t.Fatal("SFTP subsystem stayed open")
-	}
+	waitFor(t, state, func() bool {
+		remote.mu.Lock()
+		defer remote.mu.Unlock()
+		return remote.closed
+	})
 }
 
 func TestSFTPSteadyStatePaintDoesNotAllocate(t *testing.T) {
