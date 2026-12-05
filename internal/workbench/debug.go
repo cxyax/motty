@@ -79,6 +79,9 @@ func (state *State) devEditor() *text.Editor {
 	return &state.dev.editor
 }
 
+// devPlaysIconMotion lets the gallery row share the sidebar click motion.
+func devPlaysIconMotion(id gfx.ID) bool { return id == hitDebug }
+
 // devDeclareNavigation puts the gallery in the sidebar, above Settings.
 func (state *State) devDeclareNavigation(c ui.C) {
 	state.navigationItem(c, hitDebug, iconBug, state.messages.NavDebug, state.activeSection == sectionDebug, 4)

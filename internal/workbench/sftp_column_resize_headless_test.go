@@ -39,6 +39,8 @@ func openSFTPColumnPreview(t *testing.T, state *State) *headless.Session {
 
 func TestSFTPPanelColumnDividerDragsAndFits(t *testing.T) {
 	state, session, _, _ := openTestSFTP(t)
+	// Leave room for the full drag with OpenTerm’s extra file-type column.
+	setSFTPContextWidth(t, state, 620)
 	view := openSFTPColumnPreview(t, state)
 	divider, ok := hitByIDSnapshot(view.Snapshot().Hits, hitSFTPPanelColumnDivider.At(0))
 	if !ok {

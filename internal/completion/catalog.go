@@ -102,9 +102,12 @@ type Catalog struct {
 	Commit  string
 	License string
 
-	roots   []*Node
-	index   map[string]*Node           // eager catalogs: every node; decoded ones: the roots
-	plugins map[string][]PluginCommand // roots "<host>-<name>" grouped by host
+	// Preserve the header of a decoded legacy snapshot so byte-for-byte cache
+	// comparisons remain stable; newly generated catalogs use OpenTerm's name.
+	formatHeader string
+	roots        []*Node
+	index        map[string]*Node           // eager catalogs: every node; decoded ones: the roots
+	plugins      map[string][]PluginCommand // roots "<host>-<name>" grouped by host
 
 	nodeCount  int
 	flagCount  int
@@ -338,7 +341,11 @@ func (c *Catalog) Encode() []byte {
 	sum := sha256.Sum256(bodyBytes)
 
 	var out strings.Builder
-	fmt.Fprintf(&out, "OpenTerm-completion\t%d\n", FormatVersion)
+	header := c.formatHeader
+	if header == "" {
+		header = "OpenTerm-completion"
+	}
+	fmt.Fprintf(&out, "%s\t%d\n", header, FormatVersion)
 	fmt.Fprintf(&out, "source\t%s\n", c.Source)
 	fmt.Fprintf(&out, "release\t%s\n", c.Release)
 	fmt.Fprintf(&out, "commit\t%s\n", c.Commit)
@@ -427,8 +434,16 @@ func Decode(data []byte) (*Catalog, error) {
 		}
 		meta[key] = value
 	}
-	if meta["OpenTerm-completion"] != strconv.Itoa(FormatVersion) {
-		return nil, fmt.Errorf("completion: unsupported catalog format %q", meta["OpenTerm-completion"])
+	const currentHeader, legacyHeader = "OpenTerm-completion", "motty-completion"
+	formatHeader, version := currentHeader, meta[currentHeader]
+	if legacyVersion, legacy := meta[legacyHeader]; legacy {
+		if _, current := meta[currentHeader]; current {
+			return nil, errors.New("completion: conflicting catalog format headers")
+		}
+		formatHeader, version = legacyHeader, legacyVersion
+	}
+	if version != strconv.Itoa(FormatVersion) {
+		return nil, fmt.Errorf("completion: unsupported catalog format %q", version)
 	}
 	want := make(map[string]int, 4)
 	for _, key := range []string{"roots", "nodes", "flags", "values"} {
@@ -447,11 +462,12 @@ func Decode(data []byte) (*Catalog, error) {
 	}
 
 	c := &Catalog{
-		Source:  meta["source"],
-		Release: meta["release"],
-		Commit:  meta["commit"],
-		License: meta["license"],
-		index:   make(map[string]*Node, 1024),
+		Source:       meta["source"],
+		Release:      meta["release"],
+		Commit:       meta["commit"],
+		License:      meta["license"],
+		formatHeader: formatHeader,
+		index:        make(map[string]*Node, 1024),
 	}
 	nodes, flags, values, soft, err := c.scan(text)
 	if err != nil {

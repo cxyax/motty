@@ -259,13 +259,13 @@ func (state *State) declareRemotePair(c ui.C) {
 }
 
 // declareSFTPDeviceSelector 将当前设备置于栏头中央，让所有双栏文件视图共用同一切换入口。
-func (state *State) declareSFTPDeviceSelector(c ui.C, site pairEndpoint, side int, width float32, blocked bool, choose func()) {
+func (state *State) declareSFTPDeviceSelector(c ui.C, host *Host, side int, width float32, blocked bool, choose func()) {
 	label, title := state.messages.PairLeft, state.messages.SFTPWindow.Local
 	if side == 1 {
 		label = state.messages.PairRight
 	}
-	if site.kind == pairServer {
-		title = state.hostPrivacySemanticLabel(site.view.detached.session.host)
+	if host != nil {
+		title = state.hostPrivacySemanticLabel(*host)
 	}
 	// 使用主机库的徽标和隐私名称，固定两侧独立身份，长名称留在各自栏内。
 	scope := tree.Sub(pairPaneHits, gfx.Index(side))
@@ -274,9 +274,9 @@ func (state *State) declareSFTPDeviceSelector(c ui.C, site pairEndpoint, side in
 			Radius(radius.control).Hover(ui.Look{}.Background(state.pal.surfaceHot)).Focus(ui.Look{}.Ring(1.5, state.pal.focus)).
 			HitWith(tree.ID(scope, "location"), title, gfx.HitOptions{Role: gfx.RoleButton, Hint: label, Disabled: blocked}).Disabled(blocked).Tooltip(label)
 		button.Children(func() {
-			if site.kind == pairServer {
+			if host != nil {
 				ui.Slot(c).Size(18, 18).Shrink(0).Draw(func(d *ui.DrawContext) {
-					state.paintHostCatalogIcon(d.Canvas, site.view.detached.session.host, d.Rect, state.pal.surface)
+					state.paintHostCatalogIcon(d.Canvas, *host, d.Rect, state.pal.surface)
 				})
 			} else {
 				ui.Icon(c, lucideIcons[iconDesktop]).Size(16, 16).Shrink(0)
@@ -309,7 +309,11 @@ func (state *State) declarePairPane(c ui.C, side int, width float32) {
 			return
 		}
 		device := func() {
-			state.declareSFTPDeviceSelector(c, site, side, width, false, choose)
+			var host *Host
+			if site.kind == pairServer {
+				host = &site.view.detached.session.host
+			}
+			state.declareSFTPDeviceSelector(c, host, side, width, false, choose)
 		}
 		if site.view != nil && site.view.detached != nil && site.view.detached.window != nil {
 			// 同一份目录只在一个画布中接收滚动、编辑与拖放事件。
@@ -431,7 +435,7 @@ func (state *State) declarePairPane(c ui.C, side int, width float32) {
 			}
 		}
 		_, fileWidth := site.view.directoryTreeOwner().directoryPaneWidths(local, side, width)
-		columns := state.sftpColumnMetrics(max(0, fileWidth-32), sftpColumnNameGap)
+		columns := state.sftpColumnMetrics(max(0, fileWidth-sftpPaneColumnInset), sftpColumnNameGap)
 		if state.pairEdit.view == site.view {
 			site.view.reconcileSFTPRename(c.Canvas(), !ready)
 		}

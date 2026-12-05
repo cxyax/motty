@@ -349,7 +349,7 @@ func (state *State) toggleBroadcast() {
 		state.showActionWarning(m.BroadcastStart, m.StatusBroadcastNeedsTwo)
 		return
 	}
-	state.broadcast = workspaceID
+	state.setTabBroadcast(workspaceID, true)
 	state.status = fmt.Sprintf(m.StatusBroadcastOnFmt, connected)
 }
 

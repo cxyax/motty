@@ -301,7 +301,7 @@ func (state *State) submitWorkspaceDraft() {
 		return
 	}
 
-	plan, err := PlanWorkspaceLaunch(draft.kind.catalog(state.workspaceHosts()), hostIDs, draft.layout)
+	plan, err := PlanWorkspaceLaunch(draft.kind.catalog(state.workspaceHosts()), hostIDs, draft.layout, state.workspacePanes())
 	if err != nil {
 		draft.error = state.messages.WorkspaceDraftHostsRequired
 		return

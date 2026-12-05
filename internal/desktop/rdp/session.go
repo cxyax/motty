@@ -717,6 +717,11 @@ func (session *Session) SetActive(active bool) {
 	_ = session.client.SetOutputSuppressed(!active)
 }
 
+// Refresh asks the server to redraw the requested desktop region.
+func (session *Session) Refresh(rect desktop.Rect) error {
+	return session.client.RefreshRect(rect.X, rect.Y, rect.Width, rect.Height)
+}
+
 // RefreshFrame 要求 Windows 服务器重绘当前桌面的全部像素。
 func (session *Session) RefreshFrame() error {
 	// 协议矩形使用远端分辨率，独立于缩略图显示尺寸。

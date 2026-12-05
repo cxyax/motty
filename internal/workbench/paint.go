@@ -151,6 +151,12 @@ const (
 	iconPanelsTopLeft
 	// iconOpenTerm 用品牌标识表示工具栏中的软件信息入口。
 	iconOpenTerm
+	// Additional glyphs used by the terminal toolbar and container inspector.
+	iconTerminalEncoding
+	iconLatency
+	iconPodman
+	iconCodeXml
+	iconTags
 )
 
 // terminalPage reports whether the window shows the panes of a workspace rather

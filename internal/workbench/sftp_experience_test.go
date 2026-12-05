@@ -123,7 +123,8 @@ func TestSFTPColumnOrderAppliesToSidebarAndDetachedWindow(t *testing.T) {
 
 	w := &sftpWindow{owner: state, session: *session, view: session.files}
 	canvas = gfx.Canvas{}
-	w.paint(&canvas, gfx.Size{Width: 600, Height: 500})
+	// Allow both reordered headers to be visible in the remote pane.
+	w.paint(&canvas, gfx.Size{Width: 900, Height: 500})
 	sizeHeader, sizeOK = hitByID(&canvas, sftpWindowSortHits[1].At(int(sftpColumnSize)))
 	modifiedHeader, modifiedOK = hitByID(&canvas, sftpWindowSortHits[1].At(int(sftpColumnModified)))
 	if !sizeOK || !modifiedOK || modifiedHeader.Bounds.X >= sizeHeader.Bounds.X {

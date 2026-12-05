@@ -510,20 +510,7 @@ func (w *sftpWindow) paintFileManagerDetails(canvas *gfx.Canvas, bounds, viewpor
 	if s := &w.ui.panes[sideIndex(!firstLocal)]; s.list.Valid() {
 		w.paintPaneDetails(canvas, s, !firstLocal)
 	}
-	for side := range w.ui.panes {
-		header := w.ui.panes[side].header
-		if !header.Valid() {
-			continue
-		}
-		rect := header.Rect()
-		if rect.Width <= 16 || rect.Height <= 0 {
-			continue
-		}
-		w.ui.columnArea[side] = gfx.Rect{X: rect.X + 8, Y: rect.Y, Width: rect.Width - 16, Height: rect.Height}
-		if w.owner.sftpColumnResizeAvailable() {
-			w.paintColumnDividers(canvas, side)
-		}
-	}
+	w.paintPaneHeaderOverlays(canvas, true)
 	w.paintQueue(canvas, w.ui.queue, bounds)
 	if w.drag.active {
 		w.paintDrag(canvas)

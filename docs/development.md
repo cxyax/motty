@@ -7,6 +7,11 @@ which storage format it writes.
 
 ## Launch
 
+The Go module uses a sibling Viva checkout at `../viva`. Use the revision
+listed as `VIVA_REF` in [the test workflow](../.github/workflows/tests.yml)
+as the known-good build dependency. An older checkout can compile Viva itself
+but fail to build OpenTerm because it lacks the APIs this branch uses.
+
 Build and launch one development binary with:
 
 ```sh

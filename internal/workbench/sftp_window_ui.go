@@ -550,7 +550,7 @@ func (w *sftpWindow) paintPaneDetails(canvas *gfx.Canvas, s *sftpWindowScratch, 
 			canvas.RequestFrame()
 		}
 	}
-	folder.visibleRows = max(1, int(listBounds.Height/sftpRowHeight))
+	folder.visibleRows = max(1, int(viewportHeight/sftpRowHeight))
 }
 
 // declareSudoToggle declares the remote pane's sudo toggle as a page control. It is
@@ -589,7 +589,7 @@ func (w *sftpWindow) declarePane(c ui.C, s *sftpWindowScratch) {
 	bounds := s.bounds
 	compact := bounds.Height < 230
 	_, fileWidth := w.directoryPaneWidths(local, sideIndex(local == w.firstLocal()), bounds.Width)
-	columns := w.owner.sftpColumnMetrics(max(fileWidth-32, 0), sftpColumnNameGap)
+	columns := w.owner.sftpColumnMetrics(max(fileWidth-sftpPaneColumnInset, 0), sftpColumnNameGap)
 	if w.ui.columnFitPending[side] {
 		fit := w.owner.sftpColumnFitWidth(folder, c.Canvas(), w.ui.columnFitDivider[side])
 		columns = w.owner.applySFTPColumnFit(columns, w.ui.columnFitDivider[side], fit)
@@ -609,11 +609,11 @@ func (w *sftpWindow) declarePane(c ui.C, s *sftpWindowScratch) {
 		}
 		canChoose := !w.owner.terminalOnly && !w.owner.elevated && w.session.host.supportsPairSFTP()
 		if canChoose {
-			kind := pairServer
-			if local {
-				kind = pairLocal
+			var host *Host
+			if !local {
+				host = &w.session.host
 			}
-			w.owner.declareSFTPDeviceSelector(c, pairEndpoint{kind: kind, view: w.view}, sideIndex(local == w.firstLocal()), bounds.Width,
+			w.owner.declareSFTPDeviceSelector(c, host, sideIndex(local == w.firstLocal()), bounds.Width,
 				w.localListBlocked() || w.view.sudo, func() { w.choosePaneDevice(local, nil) })
 		}
 		declareSFTPPaneToolbar(c, func() {
@@ -764,29 +764,28 @@ func declareSFTPPaneToolbar(c ui.C, content func()) {
 	ui.Row(c).Height(28).Gap(4).Items(ui.Center).Children(content)
 }
 
-// declareSFTPPaneColumns 按当前列偏好排列文件表头，并将排序操作交给所属面板。
-func (state *State) declareSFTPPaneColumns(c ui.C, width float32, columns sftpColumnMetrics, order sftpWindowSort, sortHits gfx.Scope) ui.Box {
-	// 列宽、顺序及排序箭头与当前目录的文件行对应。
+// declareSFTPPaneColumns keeps the sortable header aligned with the scrolled rows.
+func (state *State) declareSFTPPaneColumns(c ui.C, viewportWidth, contentWidth, scrollX float32, columns sftpColumnMetrics, order sftpWindowSort, sortHits gfx.Scope, side int, drag *sftpColumnHeaderDrag) ui.Box {
 	theme := c.Theme()
-	resizable := state.sftpColumnResizeAvailable()
-	header := ui.Row(c).Height(sftpListHeaderHeight).Shrink(0).Gap(8).PadX(8).Items(ui.Center).Background(theme.Muted)
+	header := ui.Row(c).Width(viewportWidth).Height(sftpListHeaderHeight).Shrink(0).Clip().Background(theme.Muted)
+	if drag != nil {
+		header = header.HitWith(sftpWindowColumnHeader[side], state.messages.Tools.FilesColumns, gfx.HitOptions{Role: gfx.RoleGroup, SkipFocus: true}).
+			HitOutset(24, 16, 24, 16).DropTarget(&drag.state, drag.accept, drag.drop)
+	}
 	header.Children(func() {
-		for _, entry := range state.sftpColumns.entries {
-			if !entry.Enabled {
-				continue
+		ui.Row(c).Width(contentWidth).Height(sftpListHeaderHeight).Gap(sftpColumnNameGap).PadX(8).Items(ui.Center).Absolute().Top(0).Left(-scrollX).Children(func() {
+			for _, entry := range state.sftpColumns.entries {
+				if entry.Enabled {
+					state.declareSFTPSortHeader(c, sortHits.At(int(entry.Key)), entry.Key, order, true, columns[entry.Key], false, false, drag)
+				}
 			}
-			cellWidth := columns[entry.Key]
-			if entry.Key == sftpColumnName {
-				cellWidth = columns[sftpColumnName]
-			}
-			state.declareSFTPSortHeader(c, sortHits.At(int(entry.Key)), entry.Key, order, true, cellWidth, entry.Key == sftpColumnName && !resizable, false)
-		}
+		})
 	})
 	return header
 }
 
 // declareSFTPPaneFileList 统一绘制目录列表的边框、滚动区和多选状态。
-func (state *State) declareSFTPPaneFileList(c ui.C, folder *sftpFolder, parentRow func(), drawRow func(ui.ListRow)) ui.Box {
+func (state *State) declareSFTPPaneFileList(c ui.C, folder *sftpFolder, contentWidth float32, overflowX bool, parentRow func(), drawRow func(ui.ListRow)) ui.Box {
 	// 在列表声明前后同步选区，让键盘和指针使用同一组文件。
 	theme, label := c.Theme(), state.messages.SFTPFiles
 	var list ui.Box
@@ -795,7 +794,12 @@ func (state *State) declareSFTPPaneFileList(c ui.C, folder *sftpFolder, parentRo
 		parentRow()
 		folder.prepareSFTPList()
 		folder.seedSFTPListChoice()
-		list = ui.List(c, &folder.list, len(folder.shownRows()), drawRow).Grow(1).Label(label).AlwaysScrollbars().ScrollbarLabels(label, "")
+		bottomPad := float32(0)
+		if overflowX {
+			bottomPad = catalogBarGutter
+		}
+		list = ui.List(c, &folder.list, len(folder.shownRows()), drawRow).Grow(1).Sideways().MinContentWidth(contentWidth).
+			PadSides(0, catalogBarGutter, bottomPad, 0).Label(label).AlwaysScrollbars().ScrollbarSize(catalogBarGutter).ScrollbarLabels(label, "")
 		folder.seedSFTPListCurrent()
 		if folder.list.Changed() {
 			folder.takeSFTPListChoice()
@@ -803,6 +807,13 @@ func (state *State) declareSFTPPaneFileList(c ui.C, folder *sftpFolder, parentRo
 	})
 	return list
 }
+
+// Account for the pane padding, list frame and scrollbar gutter before
+// measuring its columns; the column row also has eight pixels of padding on each side.
+const (
+	sftpPaneViewportInset = float32(30)
+	sftpPaneColumnInset   = sftpPaneViewportInset + 16
+)
 
 // declareSFTPDirectory 绘制所有传输端点的目录表，统一表头、行、选区、键盘提交与文件预览。
 func (state *State) declareSFTPDirectory(c ui.C, site pairEndpoint, side int, s *sftpWindowScratch, columns sftpColumnMetrics, manager *sftpWindow) {
@@ -820,13 +831,23 @@ func (state *State) declareSFTPDirectory(c ui.C, site pairEndpoint, side int, s 
 		owner, displaySide, bar = manager, sideIndex(local == manager.firstLocal()), sftpWindowTreeBar[side]
 	}
 	treeWidth, fileWidth := owner.directoryPaneWidths(local, displaySide, width)
-	rowWidth := max(0, fileWidth-30)
+	viewportWidth := max(0, fileWidth-sftpPaneViewportInset)
 	files := func() {
 		searching := folder.searching()
+		contentWidth := viewportWidth
 		if !searching {
-			s.header = state.declareSFTPPaneColumns(c, fileWidth, columns, order, sortHits)
+			contentWidth = max(viewportWidth, state.sftpColumnTotalWidth(columns, sftpColumnNameGap)+16)
 		}
-		s.list = state.declareSFTPPaneFileList(c, folder, func() {
+		overflowX := !searching && contentWidth > viewportWidth
+		s.scrollX = snapSFTPScroll(min(max(folder.scrollX, 0), max(contentWidth-viewportWidth, 0)))
+		var drag *sftpColumnHeaderDrag
+		if manager != nil && state.sftpColumnReorderAvailable() {
+			drag = manager.ensureColumnDrag(side)
+		}
+		if !searching {
+			s.header = state.declareSFTPPaneColumns(c, viewportWidth, contentWidth, s.scrollX, columns, order, sortHits, side, drag)
+		}
+		s.list = state.declareSFTPPaneFileList(c, folder, contentWidth, overflowX, func() {
 			if searching {
 				return
 			}
@@ -853,13 +874,25 @@ func (state *State) declareSFTPDirectory(c ui.C, site pairEndpoint, side int, s 
 			}
 			if searching {
 				// 递归命中以相对目录区分同名文件，沿用侧栏的名称高亮和结果布局。
-				state.declareSFTPListRow(row, folder, site.view, true, rowWidth, columns)
+				state.declareSFTPListRow(row, folder, site.view, true, contentWidth, columns)
 			} else {
-				state.declareSFTPPaneFileRow(row, site.view, folder, local, fileWidth, rowWidth, columns)
+				state.declareSFTPPaneFileRow(row, site.view, folder, local, fileWidth, contentWidth, columns)
 			}
 		})
-		if len(folder.shownRows()) == 0 {
+		if manager == nil || len(folder.shownRows()) == 0 {
 			s.list.DrawOver(func(d *ui.DrawContext) {
+				if manager == nil {
+					// The two-endpoint page has no native-window paint pass to sync its scroll.
+					if scroll := s.list.ScrollState(); scroll != nil {
+						folder.listScroll, folder.scrollX = scroll, scroll.OffsetX
+						if snapSFTPScroll(scroll.OffsetX) != s.scrollX {
+							d.Canvas.RequestFrame()
+						}
+					}
+				}
+				if len(folder.shownRows()) != 0 {
+					return
+				}
 				label := state.messages.SFTPEmpty
 				switch {
 				case searching && folder.search.failure != "":

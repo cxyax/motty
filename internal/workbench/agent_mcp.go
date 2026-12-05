@@ -147,30 +147,10 @@ func ServeAgentMCP(ctx context.Context, in io.Reader, out io.Writer, options Age
 	}
 	// Only the separately confirmed full-access mode skips approvals. In other
 	// modes nothing can approve a call, so policy requests remain refusals.
-	agentGate := gate.Gate{Backend: backend, Policy: risk.Policy{Enabled: true, AutoUpTo: risk.Low}, Mode: mode, NotesEnabled: true, NotesWriteFullAccess: true}
-	instructions := "Tools to work on the saved hosts the user opened to you in Motty. Call list_hosts or list_sessions to get a host id. " +
-		"A host connects when you first use it. Commands run without a terminal and keep no state between calls. " +
-		"note_query searches the user's local note library; note_edit changes it and is offered only with full access."
-	if mode != gate.ModeObserve {
-		instructions += " terminal_start runs a command in the background and returns a job id at once; read it with terminal_poll and end it with terminal_stop, so a long command does not hold up the conversation."
-	}
-	if mode == gate.ModeAllowAll {
-		instructions += " The user enabled full access for these hosts. Commands and file changes run without approval. Note edits also write the Markdown file a linked note points to."
-		if len(backend.transferRoots) == 0 {
-			instructions += " File transfer tools (sftp_upload, sftp_download, transfer_cancel) are off: the user can allow a local directory under Settings > Without Motty open, or start the server with --transfer-root <local directory>."
-		}
-	} else {
-		instructions += " Nobody can approve anything here, so a call that would need approval is refused."
-	}
-	return mcp.ServeStdio(ctx, in, out, mcp.Config{
-		Tools: tools.Headless(tools.HeadlessOptions{
-			Commands:   mode != gate.ModeObserve,
-			WriteFiles: mode == gate.ModeAllowAll,
-			LocalFiles: len(backend.transferRoots) > 0,
-			Notes:      true,
-			NoteWrites: mode == gate.ModeAllowAll,
-		}),
-		Dispatch:     backend.audited(agentGate, log),
+	agentGate := gate.Gate{Backend: backend, Policy: risk.Policy{Enabled: true, AutoUpTo: risk.Low}, NotesEnabled: true, NotesWriteFullAccess: true}
+	server, err := mcp.NewStdio(mcp.Config{
+		Tools:        backend.currentAccess().tools(),
+		Dispatch:     backend.dispatch(agentGate, log),
 		ServerName:   "OpenTerm",
 		Version:      "1",
 		CallTimeout:  mcpCallTimeout,
@@ -181,7 +161,7 @@ func ServeAgentMCP(ctx context.Context, in io.Reader, out io.Writer, options Age
 	}
 	backend.accessChanged = func(access *agentAccess) {
 		if err := server.SetTools(access.tools()); err != nil {
-			fmt.Fprintln(options.Log, "motty mcp-serve: cannot tell the client the tools changed:", err)
+			fmt.Fprintln(options.Log, "OpenTerm mcp-serve: cannot tell the client the tools changed:", err)
 		}
 	}
 	defer backend.watchAccess()()
@@ -203,7 +183,8 @@ func parseTransferRoots(value string) []string {
 func savedTransferRoots(value string, log io.Writer) []agentTransferRoot {
 	var usable []agentTransferRoot
 	for _, root := range parseTransferRoots(value) {
-		if _, err := validateTransferRoots([]string{root}); err != nil {
+		validated, err := validateTransferRoots([]string{root})
+		if err != nil {
 			fmt.Fprintln(log, "OpenTerm mcp-serve: ignoring the allowed transfer directory:", err)
 			continue
 		}

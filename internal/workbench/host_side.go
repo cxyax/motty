@@ -379,22 +379,12 @@ func (state *State) rebuildHostSideRows() {
 	rows = append(rows, hostSideRow{Kind: hostSideRowAll})
 	visible := make([]int, 0, len(state.hosts))
 	for index, host := range state.hosts {
-		if state.matchesHostProtocol(host) {
+		if state.matchesHostProtocol(host) && state.hostSearchGroups.matches(host) {
 			visible = append(visible, index)
 		}
 	}
 	state.sortHostIndexes(visible)
-	words := strings.Fields(strings.ToLower(state.visibleQuery))
-	if len(words) > 0 {
-		kept := visible[:0]
-		for _, index := range visible {
-			if matchesHost(state.hosts[index], words) {
-				kept = append(kept, index)
-			}
-		}
-		visible = kept
-	}
-	treeRows := state.appendHostTreeRows(nil, visible, words, false, false, "", state.hostSearchGroups.expanded, state.hostProtocolFilter == nil)
+	treeRows := state.appendHostTreeRows(nil, visible, state.hostSearchGroups.words, false, false, "", state.hostSearchGroups.expanded, state.hostProtocolFilter == nil && state.hostSearchType == connectionAll)
 	for _, entry := range treeRows {
 		kind := hostSideRowGroup
 		if entry.Kind == hostTreeHost {

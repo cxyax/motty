@@ -63,8 +63,12 @@ func TestIntegrationRealSSHPTYTracksCD(t *testing.T) {
 				}
 				server.command = func(command string, channel ssh.Channel) {
 					defer channel.Close()
-					if command == shellProbe {
-						io.WriteString(channel, "\x1emotty-shell:"+program+"\x1f\nOpenTerm-shell:\n")
+					if command == shellProbe || command == shellIntegrationProbe {
+						if command == shellProbe {
+							io.WriteString(channel, "OpenTerm-shell:\n")
+						} else {
+							io.WriteString(channel, "\x1emotty-shell:"+program+"\x1f\n")
+						}
 						channel.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{0}))
 						return
 					}
@@ -202,8 +206,12 @@ func integrationPTYServerWithProfile(t *testing.T, name, program, profile string
 		}
 		server.command = func(command string, channel ssh.Channel) {
 			defer channel.Close()
-			if command == shellProbe {
-				io.WriteString(channel, "\x1emotty-shell:"+program+"\x1f\nOpenTerm-shell:\n")
+			if command == shellProbe || command == shellIntegrationProbe {
+				if command == shellProbe {
+					io.WriteString(channel, "OpenTerm-shell:\n")
+				} else {
+					io.WriteString(channel, "\x1emotty-shell:"+program+"\x1f\n")
+				}
 				channel.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{0}))
 				return
 			}
@@ -791,7 +799,7 @@ func TestIntegrationZshHistorySurvivesSessions(t *testing.T) {
 				}
 				if histfile != "" {
 					data, err := os.ReadFile(histfile)
-					if err != nil || !strings.Contains(string(data), "OpenTerm-history-marker") {
+					if err != nil || !strings.Contains(string(data), "motty-history-marker") {
 						t.Fatalf("history was not saved to %q: %q, %v", histfile, data, err)
 					}
 				}

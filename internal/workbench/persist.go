@@ -42,16 +42,16 @@ type savedState struct {
 	// Local Terminal row once the user has opened it there.
 	LocalShellsExpanded bool `json:"local_shells_expanded,omitempty"`
 
-	MonitorPanels              []monitoring.Panel      `json:"monitor_panels,omitempty"`
-	MonitorActive              string                  `json:"monitor_active,omitempty"`
-	Version                    int                     `json:"version"`
-	Language                   string                  `json:"language,omitempty"`
-	Theme                      string                  `json:"theme,omitempty"`
+	MonitorPanels []monitoring.Panel `json:"monitor_panels,omitempty"`
+	MonitorActive string             `json:"monitor_active,omitempty"`
+	Version       int                `json:"version"`
+	Language      string             `json:"language,omitempty"`
+	Theme         string             `json:"theme,omitempty"`
 	// InterfaceThemes 分别持久化夜间与日间窗口配色，旧配置缺省时使用内建主题。
 	InterfaceThemes *[2]*interfaceThemeChoice `json:"interface_themes,omitempty"`
-	IconColor                  string                  `json:"icon_color,omitempty"`
+	IconColor       string                    `json:"icon_color,omitempty"`
 	// LastCustomIconColor 是本机上次应用的 Logo 色值，供切换模板后再次使用。
-	LastCustomIconColor string `json:"last_custom_icon_color,omitempty"`
+	LastCustomIconColor        string                  `json:"last_custom_icon_color,omitempty"`
 	TerminalTransparency       int                     `json:"terminal_transparency,omitempty"`
 	D3D11LowMemoryUploads      bool                    `json:"d3d11_low_memory_uploads,omitempty"`
 	Corners                    string                  `json:"corners,omitempty"`
@@ -121,33 +121,36 @@ type savedState struct {
 	// sessions at launch switches to an existing session in this window. It
 	// is off by default, so a state without this key opens a separate session
 	// each time; the older negated "startup_no_reuse" key is no longer read.
-	StartupReuse            bool         `json:"startup_reuse,omitempty"`
-	TerminalClipboard       string       `json:"terminal_clipboard,omitempty"`
-	TerminalCursorSteady    bool         `json:"terminal_cursor_steady,omitempty"`
-	TerminalCursorThickness string       `json:"terminal_cursor_thickness,omitempty"`
-	TerminalCopyOnSelect    bool         `json:"terminal_copy_on_select,omitempty"`
-	TerminalWordSeparators  string       `json:"terminal_word_separators,omitempty"`
-	TerminalRightClickPaste bool         `json:"terminal_right_click_paste,omitempty"`
-	TabTitleMode            tabTitleMode `json:"tab_title_mode,omitempty"`
-	TerminalTabTitle        bool         `json:"terminal_tab_title,omitempty"`
-	TerminalShowLatency     bool         `json:"terminal_show_latency,omitempty"`
-	TerminalToolbarPosition string       `json:"terminal_toolbar_position,omitempty"`
-	ToastPlacement          string       `json:"toast_position,omitempty"`
-	TerminalToolbarSize     string       `json:"terminal_toolbar_size,omitempty"`
-	TerminalBellOff         bool         `json:"terminal_bell_off,omitempty"`
-	TerminalLigaturesOff    bool         `json:"terminal_ligatures_off,omitempty"`
-	TerminalPasteConfirmOff bool         `json:"terminal_paste_confirm_off,omitempty"`
-	TerminalInputClickOff   bool         `json:"terminal_input_click_off,omitempty"`
-	TerminalLinkPlainClick  bool         `json:"terminal_link_plain_click,omitempty"`
-	AIPanelWidth            float32      `json:"ai_panel_width,omitempty"`
-	AIComposerHeight        float32      `json:"ai_composer_height,omitempty"`
-	MonitorPanelWidth       float32      `json:"monitor_panel_width,omitempty"`
-	WindowX                 int          `json:"window_x,omitempty"`
-	WindowY                 int          `json:"window_y,omitempty"`
-	WindowWidth             int          `json:"window_width,omitempty"`
-	WindowHeight            int          `json:"window_height,omitempty"`
-	WindowMaximized         bool         `json:"window_maximized,omitempty"`
-	TerminalScheme          string       `json:"terminal_scheme,omitempty"` // read only: before the scheme was kept per look
+	StartupReuse             bool         `json:"startup_reuse,omitempty"`
+	TerminalClipboard        string       `json:"terminal_clipboard,omitempty"`
+	TerminalCursorSteady     bool         `json:"terminal_cursor_steady,omitempty"`
+	TerminalCursorThickness  string       `json:"terminal_cursor_thickness,omitempty"`
+	TerminalCopyOnSelect     bool         `json:"terminal_copy_on_select,omitempty"`
+	TerminalWordSeparators   string       `json:"terminal_word_separators,omitempty"`
+	TerminalRightClickPaste  bool         `json:"terminal_right_click_paste,omitempty"`
+	TerminalShortcutPriority bool         `json:"terminal_shortcut_priority,omitempty"`
+	TabTitleMode             tabTitleMode `json:"tab_title_mode,omitempty"`
+	TerminalTabTitle         bool         `json:"terminal_tab_title,omitempty"`
+	TerminalShowLatency      bool         `json:"terminal_show_latency,omitempty"`
+	TerminalToolbarPosition  string       `json:"terminal_toolbar_position,omitempty"`
+	ToastPlacement           string       `json:"toast_position,omitempty"`
+	TerminalToolbarSize      string       `json:"terminal_toolbar_size,omitempty"`
+	TerminalBellOff          bool         `json:"terminal_bell_off,omitempty"`
+	TerminalLigaturesOff     bool         `json:"terminal_ligatures_off,omitempty"`
+	TerminalPasteConfirmOff  bool         `json:"terminal_paste_confirm_off,omitempty"`
+	TerminalPasteLineDelayMS int          `json:"terminal_paste_line_delay_ms,omitempty"`
+	ContainerPreferBash      bool         `json:"container_prefer_bash,omitempty"`
+	TerminalInputClickOff    bool         `json:"terminal_input_click_off,omitempty"`
+	TerminalLinkPlainClick   bool         `json:"terminal_link_plain_click,omitempty"`
+	AIPanelWidth             float32      `json:"ai_panel_width,omitempty"`
+	AIComposerHeight         float32      `json:"ai_composer_height,omitempty"`
+	MonitorPanelWidth        float32      `json:"monitor_panel_width,omitempty"`
+	WindowX                  int          `json:"window_x,omitempty"`
+	WindowY                  int          `json:"window_y,omitempty"`
+	WindowWidth              int          `json:"window_width,omitempty"`
+	WindowHeight             int          `json:"window_height,omitempty"`
+	WindowMaximized          bool         `json:"window_maximized,omitempty"`
+	TerminalScheme           string       `json:"terminal_scheme,omitempty"` // read only: before the scheme was kept per look
 	// CustomSchemeDark 保存深色外观的自定义方案，即使用户暂时选择了预设。
 	CustomSchemeDark *customSchemeColors `json:"custom_scheme_dark,omitempty"`
 	// CustomSchemeLight 保存浅色外观独立的自定义方案。
@@ -176,35 +179,36 @@ type savedState struct {
 	SFTPTransferAutoOpenOff   bool                `json:"sftp_transfer_auto_open_off,omitempty"`
 	SFTPDirectoryTree         bool                `json:"sftp_directory_tree,omitempty"`
 	// SFTPTreeDocks 保存两栏目录树的停靠位置，零值沿用侧边布局。
-	SFTPTreeDocks [2]directoryTreeDock `json:"sftp_tree_docks,omitzero"`
-	SFTPHiddenOff             bool                `json:"sftp_hidden_off,omitempty"`
-	SFTPLocalShowHidden       bool                `json:"sftp_local_show_hidden,omitempty"`
+	SFTPTreeDocks       [2]directoryTreeDock `json:"sftp_tree_docks,omitzero"`
+	SFTPHiddenOff       bool                 `json:"sftp_hidden_off,omitempty"`
+	SFTPLocalShowHidden bool                 `json:"sftp_local_show_hidden,omitempty"`
 	// SFTPPanelSide is where a file of before the panels followed their tools
 	// docked the files panel; it is read once, to put the files tools there.
 	SFTPPanelSide string `json:"sftp_panel_side,omitempty"`
 	// PanelDocks is the edge each side panel is docked to (ADR 0036). Its
 	// presence, even empty, marks a file written by a build whose panels have
 	// edges of their own; a file without it is migrated once (migratePanelDocks).
-	PanelDocks            *savedPanelDocks `json:"panel_docks,omitempty"`
-	SFTPPanelWidth        float32          `json:"sftp_panel_width,omitempty"`
-	SFTPWindowOrder       string           `json:"sftp_window_order,omitempty"`
-	SFTPOpenMode          string           `json:"sftp_open_mode,omitempty"`
-	FilePreviewMB         int              `json:"file_preview_mb,omitempty"`
-	SFTPColumns           string           `json:"sftp_columns,omitempty"`
-	SFTPDownloadDirectory string           `json:"sftp_download_directory,omitempty"`
-	SFTPTransferFilter    int              `json:"sftp_transfer_filter,omitempty"`
-	DefaultEditor         string           `json:"default_editor,omitempty"` // this computer's editor for remote folders
-	CustomEditorPath      string           `json:"custom_editor_path,omitempty"`
-	Toolbars              *savedToolbars   `json:"toolbars,omitempty"`
-	UpdateCheck           string           `json:"update_check,omitempty"`
-	UpdateSource          string           `json:"update_source,omitempty"`
-	CloseAction           string           `json:"close_action,omitempty"`
-	KeepWindowsOnExit     string           `json:"keep_windows_on_exit,omitempty"`
-	RelaunchAction        string           `json:"relaunch_action,omitempty"`
-	TrayHintShown         bool             `json:"tray_hint_shown,omitempty"`
-	TrayIconOff           bool             `json:"tray_icon_off,omitempty"`
-	UpdateSkipped         string           `json:"update_skipped,omitempty"`
-	SFTPBookmarks         []savedBookmark  `json:"sftp_bookmarks,omitempty"`
+	PanelDocks             *savedPanelDocks `json:"panel_docks,omitempty"`
+	SFTPPanelWidth         float32          `json:"sftp_panel_width,omitempty"`
+	SFTPWindowOrder        string           `json:"sftp_window_order,omitempty"`
+	SFTPOpenMode           string           `json:"sftp_open_mode,omitempty"`
+	FilePreviewMB          int              `json:"file_preview_mb,omitempty"`
+	SFTPColumns            string           `json:"sftp_columns,omitempty"`
+	SFTPDownloadDirectory  string           `json:"sftp_download_directory,omitempty"`
+	SFTPDownloadByHostDate bool             `json:"sftp_download_by_host_date,omitempty"`
+	SFTPTransferFilter     int              `json:"sftp_transfer_filter,omitempty"`
+	DefaultEditor          string           `json:"default_editor,omitempty"` // this computer's editor for remote folders
+	CustomEditorPath       string           `json:"custom_editor_path,omitempty"`
+	Toolbars               *savedToolbars   `json:"toolbars,omitempty"`
+	UpdateCheck            string           `json:"update_check,omitempty"`
+	UpdateSource           string           `json:"update_source,omitempty"`
+	CloseAction            string           `json:"close_action,omitempty"`
+	KeepWindowsOnExit      string           `json:"keep_windows_on_exit,omitempty"`
+	RelaunchAction         string           `json:"relaunch_action,omitempty"`
+	TrayHintShown          bool             `json:"tray_hint_shown,omitempty"`
+	TrayIconOff            bool             `json:"tray_icon_off,omitempty"`
+	UpdateSkipped          string           `json:"update_skipped,omitempty"`
+	SFTPBookmarks          []savedBookmark  `json:"sftp_bookmarks,omitempty"`
 	// SFTPPairLinks 保存双栏传输页收藏的服务器地址，可包含初始目录。
 	SFTPPairLinks      []string            `json:"sftp_pair_links,omitempty"`
 	SFTPLocalBookmarks []string            `json:"sftp_local_bookmarks,omitempty"`

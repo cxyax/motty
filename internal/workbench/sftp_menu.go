@@ -83,7 +83,7 @@ func sftpMenuAction(id gfx.ID) (gfx.ID, bool) {
 	case hitSFTPMenuPasteFiles:
 		return hitSFTPPasteFiles, true
 	case hitSFTPRefresh, hitSFTPNewFile, hitSFTPNewDirectory, hitSFTPUpload, hitSFTPUploadDirectory, hitSFTPNewLink,
-		hitSFTPCopyName, hitSFTPCopyPath, hitSFTPProperties, hitSFTPCopyFiles, hitSFTPPasteFiles:
+		hitSFTPCopyName, hitSFTPCopyPath, hitSFTPCopyCurrentPath, hitSFTPProperties, hitSFTPCopyFiles, hitSFTPPasteFiles:
 		return id, true
 	}
 	return gfx.ID{}, false

@@ -17,7 +17,7 @@ import (
 const workspaceHeaderLabelSize = float32(13)
 
 const (
-	workspaceHeaderHeight       = float32(38)
+	workspaceHeaderHeight = float32(38)
 	// workspaceHeaderButtonHeight 统一标题栏按钮的绘制高度和图标尺寸计算依据。
 	workspaceHeaderButtonHeight = float32(30)
 )
@@ -104,7 +104,7 @@ func (state *State) planWorkspaceHeader(canvas *gfx.Canvas, size gfx.Size) (work
 	plan.light, plan.color = state.workspaceConnectionLight(plan.status)
 	plan.color = state.workspaceStatusInk(plan.color)
 	connectionWidth := canvas.TextWidthWeight(plan.connection, metrics.FontSizeS, gfx.WeightMedium) + 28
-	plan.broadcasting = state.broadcastAll || state.broadcast == workspaceID
+	plan.broadcasting = state.broadcastAll || state.tabBroadcasting(workspaceID)
 	plan.broadcastLabel = m.WorkspaceHeaderBroadcast
 	if plan.broadcasting {
 		connected, _ := state.workspaceBroadcastStatus(workspaceID)

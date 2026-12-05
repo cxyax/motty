@@ -1,6 +1,6 @@
 module github.com/shibukawa/hwmediacodec
 
-go 1.26.11
+go 1.27.0
 
 require (
 	github.com/Eyevinn/mp4ff v0.59.0

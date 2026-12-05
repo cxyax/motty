@@ -386,7 +386,8 @@ func TestSFTPSidebarColumnResizeWorksWhileHorizontallyScrolled(t *testing.T) {
 	state.updateSFTPRows(session.files, []sftpclient.Entry{
 		{Name: "alpha.txt", Size: 1024, Mode: 0o644, HasOwner: true, Owner: "deploy", Group: "staff"},
 	})
-	state.sftpColumns = restoreSFTPColumnPreferences("name,size,modified,owner,group,permissions")
+	// This case addresses the owner/group divider, not the local type column.
+	state.sftpColumns = restoreSFTPColumnPreferences("name,size,type:false,modified,owner,group,permissions")
 	setSFTPContextWidth(t, state, 280)
 
 	view := openSFTPColumnPreview(t, state)
@@ -531,7 +532,7 @@ func TestSFTPSidebarColumnHeaderDragReordersWithoutSortingAndPersists(t *testing
 		{Name: "alpha.txt", Size: 100, Mode: 0o644, HasOwner: true, Owner: "deploy", Group: "staff"},
 		{Name: "beta.txt", Size: 200, Mode: 0o755, HasOwner: true, Owner: "root", Group: "wheel"},
 	})
-	state.sftpColumns = restoreSFTPColumnPreferences("name,size,modified,owner,permissions")
+	state.sftpColumns = restoreSFTPColumnPreferences("name,size,type:false,modified,owner,permissions")
 	setSFTPContextWidth(t, state, 560)
 
 	view := openSFTPPagePreview(t, state)
@@ -604,7 +605,7 @@ func TestSFTPWindowColumnHeaderDragReorders(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "sample.txt"), []byte("ok"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	state.sftpColumns = restoreSFTPColumnPreferences("name,size,modified,owner,permissions")
+	state.sftpColumns = restoreSFTPColumnPreferences("name,size,type:false,modified,owner,permissions")
 	w.ui.split.Pos = 560
 	w.ui.split.Ratio = 0
 	w.navigate(true, dir)

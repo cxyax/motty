@@ -219,7 +219,7 @@ func (state *State) applySelectedWorkspaceTemplate() {
 		return
 	}
 	template := state.templates[index]
-	plan, err := PlanWorkspaceLaunch(template.Mode.catalog(state.workspaceLaunchCatalog(template.HostIDs)), template.HostIDs, template.Layout)
+	plan, err := PlanWorkspaceLaunch(template.Mode.catalog(state.workspaceLaunchCatalog(template.HostIDs)), template.HostIDs, template.Layout, state.workspacePanes())
 	if err != nil {
 		detail := state.messages.WorkspaceTemplateApplyFailed
 		if err == ErrWorkspaceLaunchEmpty && len(plan.Missing) > 0 {
@@ -232,7 +232,7 @@ func (state *State) applySelectedWorkspaceTemplate() {
 	plan = orderedWorkspaceLaunch(plan, template.HostIDs)
 	workspaceID, _, err := state.launchWorkspaceWithIdentity(plan, template.Name, workspaceLaunchIdentity{
 		managedLayout: template.Layout,
-		templateKey: template.ID,
+		templateKey:   template.ID,
 	})
 	if err != nil {
 		state.showActionWarning(template.Name, state.messages.WorkspaceTemplateApplyFailed)

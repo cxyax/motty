@@ -382,9 +382,7 @@ func (state *State) openSFTP(session *Session) {
 	}
 	if session.files != nil {
 		if session.files.worker == nil {
-			connection, transfer := session.conn, session.host.Transfer
 			state.beginFileJournal(session.files, session)
-			session.files.transport = &filesTransport{conn: connection}
 			session.files.resetSharedFiles()
 			session.files.attachFilesTransport(session.conn, session.host.Transfer)
 			session.files.worker = sftpclient.NewWorker(session.files.openFiles, state.notifyFor(session))
@@ -408,8 +406,7 @@ func (state *State) openSFTP(session *Session) {
 	view.transferHost = transferHostFor(session)
 	view.selected, view.lfolder.selected = -1, -1
 	state.beginFileJournal(view, session)
-	view.transport = &filesTransport{conn: connection}
-	view.openFiles = func() (sftpclient.Remote, error) { return openRemoteFiles(view.transport.connection(), transfer) }
+	view.attachFilesTransport(session.conn, session.host.Transfer)
 	view.worker = sftpclient.NewWorker(view.openFiles, state.notifyFor(session))
 	view.adoptSFTPFilenameEncoding(session.host.Encoding)
 	state.configureSFTPWorker(view)

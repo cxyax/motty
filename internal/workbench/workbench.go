@@ -817,6 +817,9 @@ type State struct {
 
 	chrome chromeLayout
 
+	// iconMotions tracks navigation icons whose click animation is playing.
+	iconMotions map[gfx.ID]iconMotionRun
+
 	// area: AI panel
 
 	// search is the box beside Connect: typing narrows the host list, and
@@ -2143,6 +2146,9 @@ func (state *State) click(id gfx.ID, feedback bool) {
 	if state.sshPortEdit.editing && id != hitSettingsSSHDefaultPort {
 		state.commitSSHPortEdit()
 	}
+	if feedback {
+		state.pressIconMotion(id)
+	}
 	if state.clickDashboard(id) {
 		return
 	}
@@ -3021,7 +3027,7 @@ func (state *State) syncVisible() {
 		state.visible = make([]int, 0, len(state.hosts))
 	}
 	for index, host := range state.hosts {
-		if state.matchesHostProtocol(host) && (len(words) == 0 || matchesHost(host, words)) {
+		if state.matchesHostProtocol(host) && state.hostSearchGroups.matches(host) {
 			state.visible = append(state.visible, index)
 		}
 	}

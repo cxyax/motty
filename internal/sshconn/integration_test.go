@@ -188,12 +188,12 @@ func TestProbeShellAnswersFromTheLoginShell(t *testing.T) {
 		path       string
 		want       shellkind.Kind
 	}{
-		"posix":      {"\x1emotty-shell:/bin/bash\x1f\nOpenTerm-shell:\n", "/bin/bash", shellkind.POSIX},
-		"powershell": {"OpenTerm-shell:System.Management.Automation.PSVersionHashtable\r\n", "", shellkind.PowerShell},
-		"cmd":        {"\"OpenTerm-shell:$PSVersionTable$FISH_VERSION\"\r\n", "", shellkind.Cmd},
-		"nushell":    {"\x1emotty-shell:$SHELL\x1f\nOpenTerm-shell:$PSVersionTable$FISH_VERSION\n", "$SHELL", shellkind.Nushell},
-		"fish":       {"\x1emotty-shell:/bin/bash\x1f\nOpenTerm-shell:3.7.1\n", "/bin/bash", shellkind.Fish},
-		"garbage":    {"unexpected", "", shellkind.Unknown},
+		"posix":      {"OpenTerm-shell:\n", "\x1emotty-shell:/bin/bash\x1f\n", "/bin/bash", shellkind.POSIX},
+		"powershell": {"OpenTerm-shell:System.Management.Automation.PSVersionHashtable\r\n", "", "", shellkind.PowerShell},
+		"cmd":        {"\"OpenTerm-shell:$PSVersionTable$FISH_VERSION\"\r\n", "", "", shellkind.Cmd},
+		"nushell":    {"OpenTerm-shell:$PSVersionTable$FISH_VERSION\n", "", "", shellkind.Nushell},
+		"fish":       {"OpenTerm-shell:3.7.1\n", "", "", shellkind.Fish},
+		"garbage":    {"unexpected", "", "", shellkind.Unknown},
 	}
 	for name, answer := range answers {
 		t.Run(name, func(t *testing.T) {
@@ -238,8 +238,8 @@ func TestProbeShellClassifiesCmdWhenServerRunsOnlyTheFirstLine(t *testing.T) {
 			switch {
 			case strings.HasPrefix(command, "printf "):
 				io.WriteString(channel, "'printf' is not recognized as an internal or external command\r\n")
-			case strings.HasPrefix(command, `echo "motty-shell:`):
-				io.WriteString(channel, "\"motty-shell:$PSVersionTable$FISH_VERSION\"\r\n")
+			case strings.HasPrefix(command, `echo "OpenTerm-shell:`):
+				io.WriteString(channel, "\"OpenTerm-shell:$PSVersionTable$FISH_VERSION\"\r\n")
 			default:
 				t.Errorf("unexpected command %q", command)
 			}

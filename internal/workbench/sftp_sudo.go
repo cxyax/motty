@@ -156,6 +156,7 @@ func (state *State) sftpPrivilegeDocumentBusy(view *sftpView) bool {
 func (state *State) switchSudoSFTP(session *Session, view *sftpView, password string, elevated bool) {
 	// 权限发生变化时重新读取远端目录，避免复用旧身份的递归搜索结果。
 	stopSFTPSearch(&view.sftpFolder)
+	state.abandonSFTPDelete(view, true)
 	// The transfer transport changes under the view; an upload or download that
 	// was under way continues from its partial once the new worker is usable.
 	view.worker.Interrupt()

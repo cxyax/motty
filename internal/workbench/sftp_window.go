@@ -113,7 +113,10 @@ func (state *State) newSFTPWindow(source *Session) *sftpWindow {
 	w.view.transferServer, w.view.transferAddress = source.Title, source.Address
 	w.view.transferHost = transferHostFor(source)
 	w.view.selected, w.view.lfolder.selected = -1, -1
-	w.session = Session{ID: source.ID, HostID: source.HostID, Title: source.Title, Address: source.Address, host: source.host, conn: source.conn, phase: source.phase, files: w.view}
+	w.session = Session{
+		ID: source.ID, HostID: source.HostID, Title: source.Title, Address: source.Address,
+		host: source.host, conn: source.conn, endpoint: source.endpoint, phase: source.phase, files: w.view,
+	}
 	// 文件会话持有自己的通知中转，移动文件界面时后台任务继续调用同一回调。
 	w.session.relay = newNotifyRelay(state.options.Invalidate)
 	w.ui.split = ui.SplitterState{Ratio: .5}
@@ -388,6 +391,7 @@ func (w *sftpWindow) reconnectBrowser(source *Session) {
 
 	// 重连后即使路径同名，也必须使用新连接重新读取目录树。
 	stopSFTPSearch(&w.view.sftpFolder)
+	state.abandonSFTPDelete(w.view, true)
 	if w.view.worker != nil {
 		w.view.worker.Interrupt()
 		w.view.worker.Close()

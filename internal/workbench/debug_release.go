@@ -17,6 +17,8 @@ import (
 // devState holds nothing: a release build has no gallery state.
 type devState struct{}
 
+func devPlaysIconMotion(gfx.ID) bool { return false }
+
 func (state *State) devDeclareNavigation(ui.C) {}
 
 func (state *State) devDeclareWorkspace(ui.C) {}

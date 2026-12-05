@@ -563,8 +563,8 @@ func (state *State) inHostFilter(host Host) bool {
 }
 
 func (state *State) rebuildHostTreeRows() {
-	words := state.hostSearchGroups.setQuery(state.visibleQuery)
-	state.hostTreeRows = state.appendHostTreeRows(state.hostTreeRows[:0], state.visible, words, state.hostsFlat(), state.hostFilterOn, state.hostFilter, state.hostSearchGroups.expanded, state.hostProtocolFilter == nil)
+	state.hostSearchGroups.setQuery(state.visibleQuery, state.hostSearchType)
+	state.hostTreeRows = state.appendHostTreeRows(state.hostTreeRows[:0], state.visible, state.hostSearchGroups.words, state.hostsFlat(), state.hostFilterOn, state.hostFilter, state.hostSearchGroups.expanded, state.hostProtocolFilter == nil && state.hostSearchType == connectionAll)
 	state.rebuildHostSideRows()
 	state.hostsPanel.stale = true
 	state.invalidatePairPickers()

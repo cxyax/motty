@@ -11,11 +11,10 @@ import (
 
 const shellIntegrationProbe = `printf '\036motty-shell:%s\037\n' "$SHELL"`
 
-// shellProbe asks the login shell what it is: its path for the integration
-// script, and the family for callers that type commands into it. It runs on a
-// command session opened after the interactive shell, never before it.
-const shellProbe = shellIntegrationProbe + `
-echo "OpenTerm-shell:$PSVersionTable$FISH_VERSION"`
+// shellProbe is a single portable command. Windows OpenSSH runs exec requests
+// through cmd.exe, which executes only the first line of a multiline command.
+// Only POSIX shells receive a separate probe for the integration path.
+const shellProbe = shellkind.Probe
 
 // ProbeShell learns the server's login shell over a command session. It must be
 // called only after the interactive shell session is open: on the first session

@@ -642,7 +642,11 @@ func TestSFTPBrowseAndDownload(t *testing.T) {
 		requested = options
 		return target, nil
 	}
-	state.Click(hitSFTPEntryList.At(1))
+	state.options.OpenDirectory = func(app.OpenDirectoryOptions) (string, error) {
+		t.Fatal("downloading one file opened a directory picker")
+		return "", app.ErrCanceled
+	}
+	view.selectRow(sftpRowIndex(t, view, "notes.txt"), 0)
 	state.Click(hitSFTPDownload)
 	waitSFTP(t, state, session, func(view *sftpView) bool {
 		return len(view.transfers) == 1 && view.transfers[0].State == sftpclient.TransferCompleted

@@ -210,6 +210,13 @@ type Session interface {
 	Close() error
 }
 
+// LockKeySynchronizer keeps the remote keyboard state in sync when the local
+// window regains focus; protocols without lock-key synchronization omit it.
+type LockKeySynchronizer interface {
+	Session
+	SyncLockKeys(keys LockKeys) error
+}
+
 // FrameRefresher 请求后端通过当前连接重新交付完整桌面，支持用户手动刷新总览。
 type FrameRefresher interface {
 	// RefreshFrame 在当前协议允许的时机发起整屏刷新。

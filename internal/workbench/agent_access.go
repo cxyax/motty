@@ -62,7 +62,7 @@ func agentModeRank(mode gate.Mode) int {
 
 // agentInstructions do not depend on the level: a client reads them once, when
 // it connects, and the level can change afterwards.
-const agentInstructions = "Tools to work on the saved hosts the user opened to you in Motty. Call list_hosts or list_sessions to get a host id. " +
+const agentInstructions = "Tools to work on the saved hosts the user opened to you in OpenTerm. Call list_hosts or list_sessions to get a host id. " +
 	"A host connects when you first use it. Commands run without a terminal and keep no state between calls. " +
 	"What the tools may do follows the access level the user sets in Motty, and the tool list changes with it while this server runs. " +
 	"Nobody can approve anything here: under the read-only and command levels a call that would need approval is refused; " +

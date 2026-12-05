@@ -53,6 +53,26 @@ func TestEncodeDecodeRoundTrip(t *testing.T) {
 	}
 }
 
+func TestDecodeAcceptsLegacyCatalogHeader(t *testing.T) {
+	current := testCatalog(t).Encode()
+	legacy := bytes.Replace(current, []byte("OpenTerm-completion\t"), []byte("motty-completion\t"), 1)
+	catalog, err := Decode(legacy)
+	if err != nil {
+		t.Fatalf("Decode legacy catalog: %v", err)
+	}
+	if !bytes.Equal(catalog.Encode(), legacy) {
+		t.Fatal("re-encoding changed a legacy catalog")
+	}
+	conflicting := bytes.Replace(current, []byte("\nsource\t"), []byte("\nmotty-completion\t1\nsource\t"), 1)
+	if _, err := Decode(conflicting); err == nil {
+		t.Fatal("accepted conflicting catalog headers")
+	}
+	unsupported := bytes.Replace(legacy, []byte("motty-completion\t1\n"), []byte("motty-completion\t2\n"), 1)
+	if _, err := Decode(unsupported); err == nil {
+		t.Fatal("accepted unsupported legacy format")
+	}
+}
+
 func TestDecodeRejectsCorruptCatalogs(t *testing.T) {
 	encoded := testCatalog(t).Encode()
 	corruptions := map[string]func([]byte) []byte{

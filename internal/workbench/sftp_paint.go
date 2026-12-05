@@ -320,17 +320,42 @@ func (state *State) declareSFTPPanel(c ui.C) {
 		if scrolls {
 			viewportRowWidth = max(viewportRowWidth-catalogBarGutter, 0)
 		}
-		s.rowWidth = rowWidth
-		resizable := state.sftpColumnResizeAvailable()
-		columnAreaWidth := max(rowWidth-16, 0)
+		columnAreaWidth := max(viewportRowWidth-16, 0)
 		columns := state.pendingSFTPColumnMetrics(view, folder, c.Canvas(), columnAreaWidth, 0)
-		s.columnWidths = columns
+		contentRowWidth := viewportRowWidth
 		if !searching {
-			s.listHeader = ui.Row(c).Width(rowWidth).Height(sftpListHeaderHeight).Shrink(0).PadX(8).Items(ui.Center).Background(c.Theme().Muted).Children(func() {
-				state.declareSFTPSortHeader(c, hitSFTPColumnList.At(int(sftpColumnName)), sftpColumnName, folder.sortOrder, folder.sortChosen, columns[sftpColumnName], !resizable, false)
-				for _, entry := range state.sftpColumns.entries[1:] {
-					if entry.Enabled {
-						state.declareSFTPSortHeader(c, hitSFTPColumnList.At(int(entry.Key)), entry.Key, folder.sortOrder, folder.sortChosen, columns[entry.Key], false, entry.Key == sftpColumnModified)
+			contentRowWidth = max(viewportRowWidth, state.sftpColumnTotalWidth(columns, 0)+16)
+		}
+		overflowX := !searching && contentRowWidth > viewportRowWidth
+		if overflowX && !scrolls && folder.listHeight > catalogBarGutter && float32(len(rows))*sftpRowHeight > folder.listHeight-catalogBarGutter {
+			scrolls = true
+			viewportRowWidth = max(width-catalogBarGutter, 0)
+			columnAreaWidth = max(viewportRowWidth-16, 0)
+			columns = state.pendingSFTPColumnMetrics(view, folder, c.Canvas(), columnAreaWidth, 0)
+			contentRowWidth = max(viewportRowWidth, state.sftpColumnTotalWidth(columns, 0)+16)
+		}
+		s.rowWidth, s.columnWidths = viewportRowWidth, columns
+		maxScrollX := float32(0)
+		if overflowX {
+			maxScrollX = contentRowWidth - viewportRowWidth
+		}
+		s.scrollX = snapSFTPScroll(min(max(folder.scrollX, 0), maxScrollX))
+		if !searching {
+			s.listHeader = ui.Row(c).Width(viewportRowWidth).Height(sftpListHeaderHeight).Shrink(0).Clip().Background(c.Theme().Muted)
+			var drag *sftpColumnHeaderDrag
+			if state.sftpColumnReorderAvailable() {
+				drag = state.ensureSFTPPanelColumnDrag()
+				s.listHeader = s.listHeader.
+					HitWith(hitSFTPPanelColumnHeader, messages.Tools.FilesColumns, gfx.HitOptions{Role: gfx.RoleGroup, SkipFocus: true}).
+					HitOutset(24, 16, 24, 16).
+					DropTarget(&drag.state, drag.accept, drag.drop)
+			}
+			s.listHeader.Children(func() {
+				ui.Row(c).Width(contentRowWidth).Height(sftpListHeaderHeight).PadX(8).Items(ui.Center).Absolute().Top(0).Left(-s.scrollX).Children(func() {
+					for _, entry := range state.sftpColumns.entries {
+						if entry.Enabled {
+							state.declareSFTPSortHeader(c, hitSFTPColumnList.At(int(entry.Key)), entry.Key, folder.sortOrder, folder.sortChosen, columns[entry.Key], false, entry.Key == sftpColumnModified, drag)
+						}
 					}
 				})
 			})
@@ -359,8 +384,8 @@ func (state *State) declareSFTPPanel(c ui.C) {
 			bottomPad = catalogBarGutter
 		}
 		s.listSlot = ui.List(c, &folder.list, len(rows), func(row ui.ListRow) {
-			state.declareSFTPListRow(row, folder, view, searching, rowWidth, columns)
-		}).Grow(1).HitWith(hitSFTPListBackground, messages.SFTPFiles, gfx.HitOptions{Role: gfx.RoleGroup}).AlwaysScrollbars().
+			state.declareSFTPListRow(row, folder, view, searching, contentRowWidth, columns)
+		}).Grow(1).Sideways().MinContentWidth(contentRowWidth).PadSides(0, rightPad, bottomPad, 0).HitWith(hitSFTPListBackground, messages.SFTPFiles, gfx.HitOptions{Role: gfx.RoleGroup}).AlwaysScrollbars().
 			ScrollbarLabels(messages.SFTPFiles, "")
 		folder.seedSFTPListCurrent()
 		if folder.list.Changed() {
@@ -635,7 +660,7 @@ func (state *State) sftpColumnWidths(width float32) (size, modified float32) {
 }
 
 // declareSFTPSortHeader 为每个文件表头显示可点击的排序方向，给方向箭头预留宽度。
-func (state *State) declareSFTPSortHeader(c ui.C, id gfx.ID, key sftpColumnKey, order sftpWindowSort, chosen bool, width float32, grow, alignDateEnd bool) {
+func (state *State) declareSFTPSortHeader(c ui.C, id gfx.ID, key sftpColumnKey, order sftpWindowSort, chosen bool, width float32, grow, alignDateEnd bool, drag *sftpColumnHeaderDrag) {
 	// 箭头独立布局，侧栏较窄时也能辨认当前升降序。
 	active := chosen && order.column == int(key)
 	label, arrow, color := state.sftpColumnLabel(key), "↕", state.pal.muted
@@ -653,7 +678,14 @@ func (state *State) declareSFTPSortHeader(c ui.C, id gfx.ID, key sftpColumnKey, 
 	} else {
 		box.Width(width)
 	}
-	box.HitWith(id, hitLabel, gfx.HitOptions{Role: gfx.RoleButton, Selected: active, Hint: label}).Children(func() {
+	box = box.HitWith(id, hitLabel, gfx.HitOptions{Role: gfx.RoleButton, Selected: active, Hint: label})
+	if drag != nil && key != sftpColumnName {
+		box = box.DragSource(&drag.state)
+		if drag.state.Dragging() && drag.state.Source() == id {
+			box = box.Opacity(0.45)
+		}
+	}
+	box.Children(func() {
 		text := ui.Text(c, label).FontSize(metrics.FontSizeS).Color(color).Ellipsis().Grow(1)
 		if key == sftpColumnSize || key == sftpColumnModified && alignDateEnd {
 			text.TextEnd()
