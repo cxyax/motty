@@ -1,0 +1,99 @@
+name: Build packages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS, runner: macos-15, platform: mac }
+          - { name: Windows, runner: windows-2022, platform: windows }
+          - { name: Linux, runner: ubuntu-24.04, platform: linux }
+    defaults:
+      run:
+        shell: bash
+        working-directory: OpenTerm
+    env:
+      # Keep in sync with the pin in tests.yml.
+      VIVA_REF: 1f97d6f26d4bc66f7572df1c8f9e8f470864271a
+      GOWORK: 'off'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: OpenTerm
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: vivaui/viva
+          ref: ${{ env.VIVA_REF }}
+          path: viva
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: OpenTerm/go.mod
+          cache-dependency-path: OpenTerm/go.sum
+
+      - name: Install NSIS for the Windows installers
+        if: runner.os == 'Windows'
+        run: |
+          choco install nsis --version=3.11 -y --no-progress
+          nsis='C:\Program Files (x86)\NSIS'
+          echo "$nsis" >> "$GITHUB_PATH"
+          "$(cygpath -u "$nsis")/makensis.exe" -VERSION
+
+      - name: Build and check packages
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          out="$PWD/build/ci-packages"
+          tools/release.sh --platforms "$PLATFORM" --viva-ref "$VIVA_REF" --ref "$GITHUB_SHA" --out "$out"
+          version=$(awk -F '"' '/^version[[:space:]]*=/ {print $2; exit}' viva.toml)
+          : "${version:?Missing package version in viva.toml}"
+          cd "$out"
+          require() { [ -s "$1" ] || { echo "::error::Missing package: $1"; return 1; }; }
+          for arch in amd64 arm64; do
+            case "$PLATFORM" in
+              mac)
+                require "openterm-$version-darwin-$arch.dmg"
+                require "openterm-$version-darwin-$arch.zip"
+                ;;
+              windows)
+                require "openterm-$version-windows-$arch-setup.exe"
+                require "openterm-$version-windows-$arch.zip"
+                ;;
+              linux)
+                require "openterm-$version-linux-$arch.tar.gz"
+                require "openterm_${version}_$arch.deb"
+                require "openterm-$version-linux-$arch.PKGBUILD"
+                require "openterm-$version-linux-$arch.SRCINFO"
+                ;;
+            esac
+          done
+          shopt -s nullglob
+          files=(openterm-* openterm_*.deb)
+          if command -v sha256sum >/dev/null; then
+            sha256sum "${files[@]}" > SHA256SUMS
+          else
+            shasum -a 256 "${files[@]}" > SHA256SUMS
+          fi
+
+      - name: Upload packages to this workflow run
+        uses: actions/upload-artifact@v4
+        with:
+          name: openterm-${{ matrix.platform }}-packages
+          path: |
+            OpenTerm/build/ci-packages/openterm-*
+            OpenTerm/build/ci-packages/openterm_*.deb
+            OpenTerm/build/ci-packages/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
