@@ -40,6 +40,67 @@ stop() {
 	dev_launch_stop
 }
 
+# Keep a compatible sibling checkout for joint development. Otherwise fetch the
+# known-good revision into an ignored cache and override Viva only for this build.
+prepare_viva() {
+	local workspace=$1 flags=$2
+	case " $flags " in
+	*' -modfile='*|*' -modfile '*) return 0 ;;
+	esac
+	if [ "$workspace" != off ] && [ -n "$workspace" ]; then
+		return 0
+	fi
+	local ref cache viva checkout
+	ref=$(awk '$1 == "VIVA_REF:" { print $2; exit }' .github/workflows/tests.yml)
+	if [[ ! $ref =~ ^[0-9a-f]{40}$ ]]; then
+		say fail "cannot read the pinned Viva revision from .github/workflows/tests.yml" >&2
+		return 1
+	fi
+	if [ -f ../viva/go.mod ] && [ -e ../viva/.git ] &&
+		git -C ../viva merge-base --is-ancestor "$ref" HEAD 2>/dev/null; then
+		return 0
+	fi
+	cache=$PWD/build/dev/deps
+	viva=$cache/viva-$ref
+	if [ ! -f "$viva/go.mod" ]; then
+		say wait "fetching Viva ${ref:0:8} for this development build"
+		mkdir -p "$cache" || return 1
+		checkout=$(mktemp -d "$cache/checkout.XXXXXXXX") || return 1
+		if ! (git -C "$checkout" init -q &&
+			git -C "$checkout" fetch -q --depth=1 https://github.com/vivaui/viva.git "$ref" &&
+			git -C "$checkout" checkout -q --detach "$ref"); then
+			rm -rf -- "$checkout"
+			return 1
+		fi
+		# Publish the finished checkout only; simultaneous runs may share it.
+		if ! ln -sn "${checkout##*/}" "$viva" 2>/dev/null; then
+			rm -rf -- "$checkout"
+			[ -f "$viva/go.mod" ] || return 1
+		fi
+	fi
+	say dim "using pinned Viva ${ref:0:8} without changing ../viva"
+	viva_workdir=$(mktemp -d) || return 1
+	local workfile=$viva_workdir/go.work
+	# Run Go from the app module so its Go version still selects the toolchain.
+	awk '$1 == "go" { print; exit }' go.mod >"$workfile" && [ -s "$workfile" ] || return 1
+	GOWORK=off GOFLAGS= go work edit -use="$PWD" -replace="github.com/vivaui/viva=$viva" "$workfile" || return 1
+	export GOWORK="$workfile"
+}
+
+build_dev() (
+	local viva_workdir='' workspace flags
+	trap '[ -z "$viva_workdir" ] || rm -rf -- "$viva_workdir"' EXIT
+	if [ "${MOTTY_DEV_USE_LOCAL_VIVA:-0}" != 1 ]; then
+		workspace=$(go env GOWORK) || return 1
+		flags=$(go env GOFLAGS) || return 1
+		if ! prepare_viva "$workspace" "$flags"; then
+			say fail "could not prepare Viva; check network access or update ../viva to the CI revision" >&2
+			return 1
+		fi
+	fi
+	go build -tags dev -o "$bin" ./cmd/OpenTerm
+)
+
 build_sign_launch() {
 	say building "building OpenTerm from $PWD"
 	if ! mkdir -p "$(dirname "$bin")" "$(dirname "$launch_log")"; then
@@ -47,7 +108,7 @@ build_sign_launch() {
 		return 1
 	fi
 	SECONDS=0
-	if ! go build -tags dev -o "$bin" ./cmd/OpenTerm; then {
+	if ! build_dev; then {
 		say fail "build failed" >&2
 		return 1
 	}; fi
@@ -100,12 +161,16 @@ watch() {
 	}
 	trap 'stop; exit 0' INT TERM
 	build_sign_launch
-	say dim "watching . and ../viva for Go changes (Ctrl-C to stop)"
+	local paths=(.)
+	if [ -d ../viva ]; then
+		paths+=(../viva)
+	fi
+	say dim "watching ${paths[*]} for Go changes (Ctrl-C to stop)"
 	while read -r _; do
 		say change "change detected; restarting"
 		stop
 		build_sign_launch
-	done < <(fswatch -o -l 0.3 -e '.*' -i '\.go$' -i 'go\.(mod|sum)$' . ../viva)
+	done < <(fswatch -o -l 0.3 -e '.*' -i '\.go$' -i 'go\.(mod|sum)$' "${paths[@]}")
 }
 
 case "${1:-}" in

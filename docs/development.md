@@ -7,10 +7,13 @@ which storage format it writes.
 
 ## Launch
 
-The Go module uses a sibling Viva checkout at `../viva`. Use the revision
-listed as `VIVA_REF` in [the test workflow](../.github/workflows/tests.yml)
-as the known-good build dependency. An older checkout can compile Viva itself
-but fail to build OpenTerm because it lacks the APIs this branch uses.
+`make run` and `make dev` use a sibling Viva checkout at `../viva` if it
+contains the `VIVA_REF` revision from [the test workflow](../.github/workflows/tests.yml).
+If it is missing or older, the script fetches that revision into `build/dev/deps`
+and uses it without changing the sibling checkout. The first fetch needs Git
+and network access. Set `MOTTY_DEV_USE_LOCAL_VIVA=1` to force the normal Go
+resolution (for example, to work on a different local Viva branch). An explicit
+Go workspace or `-modfile` override takes precedence.
 
 Build and launch one development binary with:
 
