@@ -341,7 +341,7 @@ func readUpdate(ctx context.Context, client *http.Client, endpoint, accept, serv
 	if err != nil {
 		return err
 	}
-	request.Header.Set("User-Agent", "motty")
+	request.Header.Set("User-Agent", "OpenTerm")
 	if accept != "" {
 		request.Header.Set("Accept", accept)
 	}
@@ -360,7 +360,7 @@ func readUpdate(ctx context.Context, client *http.Client, endpoint, accept, serv
 	if err != nil {
 		return err
 	}
-	mirror.Header.Set("User-Agent", "motty")
+	mirror.Header.Set("User-Agent", "OpenTerm")
 	if accept != "" {
 		mirror.Header.Set("Accept", accept)
 	}

@@ -1,3 +1,5 @@
+// OpenTerm 对此文件作了修改。
+
 package workbench
 
 import (
@@ -91,6 +93,8 @@ type settingsUI struct {
 	// aboutCopied says the About page's build facts have been put on the
 	// clipboard in this visit, so its button says so.
 	aboutCopied bool
+	// aboutDocument 记录当前展开的许可证或版权声明控件，零值表示全部收起。
+	aboutDocument gfx.ID
 	// aboutSelection is what the user selected of the build's facts, to copy it.
 	aboutSelection ui.TextSelectionState
 
@@ -374,17 +378,16 @@ func (state *State) eachSettingsEntry(add func(settingsEntry)) {
 	row(settingsAbout, about.Build, facts.buildText(about))
 	row(settingsAbout, about.Runtime, facts.runtime)
 	group(settingsAbout, about.InfoTitle, about.CopyRow, "")
-	group(settingsAbout, about.UpdateTitle, about.UpdateTitle, "")
-	row(settingsAbout, tools.GeneralUpdateSource, tools.GeneralUpdateSourceDescription)
-	row(settingsAbout, tools.GeneralUpdateStartup, tools.GeneralUpdateStartupDescription)
-	row(settingsAbout, tools.GeneralUpdate, tools.GeneralUpdateDescription)
-	row(settingsAbout, about.QQ, about.QQDescription)
-	row(settingsAbout, about.WeChat, about.WeChatDescription)
-	row(settingsAbout, about.Discord, "")
-	row(settingsAbout, about.Issues, "")
-	row(settingsAbout, about.Repo, "")
-	row(settingsAbout, about.Docs, "")
-	row(settingsAbout, about.Viva, "")
+	if state.options.CheckUpdate != nil {
+		row(settingsAbout, tools.GeneralUpdateSource, tools.GeneralUpdateSourceDescription)
+		row(settingsAbout, tools.GeneralUpdateStartup, tools.GeneralUpdateStartupDescription)
+		row(settingsAbout, tools.GeneralUpdate, tools.GeneralUpdateDescription)
+	}
+	row(settingsAbout, aboutLicense, about.Notices)
+	row(settingsAbout, about.Attribution, aboutCopyright)
+	row(settingsAbout, about.ThirdParty, about.Notices)
+	row(settingsAbout, about.Repo, aboutRepoURL)
+	row(settingsAbout, about.Viva, aboutVivaURL)
 }
 
 // openSettingsResult leaves the search and opens the category of a result,

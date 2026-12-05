@@ -1,3 +1,5 @@
+// OpenTerm 对此文件作了修改。
+
 package selfupdate
 
 import (
@@ -48,7 +50,7 @@ func Download(ctx context.Context, client *http.Client, asset update.Asset, dir 
 	if err != nil {
 		return "", err
 	}
-	request.Header.Set("User-Agent", "motty/"+update.Current)
+	request.Header.Set("User-Agent", executableName+"/"+update.Current)
 	response, err := client.Do(request)
 	if err != nil {
 		return "", err

@@ -3,7 +3,7 @@
 # and the e2esshd fixture. Run once against SFTP and once against a server that
 # has only SCP (E2E_NO_SFTP=1), changing the port to match:
 #
-#   go build -tags vivahead,dev -o /tmp/motty-head-paste ./cmd/motty
+#   go build -tags vivahead,dev -o /tmp/motty-head-paste ./cmd/OpenTerm
 #   (cd tools/e2esshd && go build -o /tmp/e2esshd-paste .)
 #   python3 -I -c 'import zlib,struct,sys;c=lambda t,d:struct.pack(">I",len(d))+t+d+struct.pack(">I",zlib.crc32(t+d));sys.stdout.buffer.write(b"\x89PNG\r\n\x1a\n"+c(b"IHDR",struct.pack(">IIBBBBB",1,1,8,2,0,0,0))+c(b"IDAT",zlib.compress(b"\x00\xff\x00\x00"))+c(b"IEND",b""))' > /tmp/paste-image.png
 #   /tmp/e2esshd-paste 2252 &                    # SFTP

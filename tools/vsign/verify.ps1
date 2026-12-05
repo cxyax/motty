@@ -1,3 +1,4 @@
+# OpenTerm 对此文件作了修改。
 # Checks that the Windows packages in a release directory carry the signature
 # the order's certificate makes: the installers and the program inside each
 # portable zip. With VSIGN_SERVER unset nothing was meant to be signed, so there
@@ -33,8 +34,8 @@ foreach ($zip in $zips) {
   $scratch = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString("N"))
   try {
     Expand-Archive -LiteralPath $zip.FullName -DestinationPath $scratch
-    $program = Join-Path $scratch "motty.exe"
-    if (!(Test-Path -LiteralPath $program)) { throw "$($zip.Name) holds no motty.exe" }
+    $program = Join-Path $scratch "OpenTerm.exe"
+    if (!(Test-Path -LiteralPath $program)) { throw "$($zip.Name) holds no OpenTerm.exe" }
     Assert-Signed $program
   }
   finally { Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction SilentlyContinue }

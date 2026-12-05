@@ -1,6 +1,6 @@
 # lang: zh-CN
 # macOS/Linux：独立 home，真实本地 Bash；默认 Shell 可不同。
-# go build -tags vivahead,dev -o /tmp/motty-head ./cmd/motty
+# go build -tags vivahead,dev -o /tmp/motty-head ./cmd/OpenTerm
 # python3 tools/headless_drive.py "$(mktemp -d)" tools/e2e/local_startup_command_e2e.txt
 click id:shell/window-settings
 wait 300

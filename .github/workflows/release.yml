@@ -1,3 +1,4 @@
+# OpenTerm 对此文件作了修改。
 # Builds the release packages when a version tag is pushed, verifies the whole
 # matrix, and publishes it. The notes come from docs/releases/<version>.md, which
 # is written and reviewed in the commit the tag points at; the tag body carries
@@ -112,8 +113,8 @@ jobs:
         run: |
           version=$(sed -n 's/^version *= *"\([^"]*\)".*/\1/p' viva.toml | head -1)
           title=$(gh release view "$GITHUB_REF_NAME" --json name --jq .name)
-          if [ "$title" != "Motty $GITHUB_REF_NAME" ]; then
-            echo "::error::the draft title is not \"Motty $GITHUB_REF_NAME\""
+          if [ "$title" != "OpenTerm $GITHUB_REF_NAME" ]; then
+            echo "::error::the draft title is not \"OpenTerm $GITHUB_REF_NAME\""
             exit 1
           fi
           gh release view "$GITHUB_REF_NAME" --json body --jq .body > "$RUNNER_TEMP/body.md"
@@ -146,7 +147,7 @@ jobs:
       # Motty builds against the Viva checkout beside it (replace viva => ../viva).
       - uses: actions/checkout@v7
         with:
-          path: motty
+          path: OpenTerm
       - uses: actions/checkout@v7
         with:
           repository: vivaui/viva
@@ -156,8 +157,8 @@ jobs:
           token: ${{ secrets.REED_REPO_TOKEN || github.token }}
       - uses: actions/setup-go@v7
         with:
-          go-version-file: motty/go.mod
-          cache-dependency-path: motty/go.sum
+          go-version-file: OpenTerm/go.mod
+          cache-dependency-path: OpenTerm/go.sum
 
       # A signed but un-notarized image would be blocked by Gatekeeper all the same,
       # so a certificate without notary credentials stops the build here.
@@ -209,7 +210,7 @@ jobs:
           # The minisign key the updater checks; the packages are signed with it
           # before they are uploaded.
           MOTTY_UPDATE_SIGNING_KEY: ${{ secrets.MOTTY_UPDATE_SIGNING_KEY }}
-        working-directory: motty
+        working-directory: OpenTerm
         run: tools/release.sh --platforms "${{ matrix.platforms }}" --viva-ref "${{ needs.viva.outputs.commit }}" --ref "$GITHUB_SHA" --upload "$GITHUB_REF_NAME"
 
   # The Windows programs and installers are built and signed on a Windows runner;
@@ -343,7 +344,7 @@ jobs:
     name: Copy the release to CNB
     # The destination is fixed to the upstream repository, so a fork must never
     # publish there, even with the secret mirrored.
-    if: github.repository == 't8y2/motty'
+    if: github.repository == 't8y2/OpenTerm'
     needs: publish
     runs-on: ubuntu-latest
     timeout-minutes: 30

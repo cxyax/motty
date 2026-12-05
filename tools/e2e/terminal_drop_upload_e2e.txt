@@ -3,7 +3,7 @@
 # machine's file system, so the upload can be read back with `ls -l`.
 #
 #   (cd tools/e2esshd && go build -o /tmp/e2esshd-drop .)
-#   go build -tags vivahead,dev -o /tmp/motty-head-drop ./cmd/motty
+#   go build -tags vivahead,dev -o /tmp/motty-head-drop ./cmd/OpenTerm
 #   /tmp/e2esshd-drop 2261 &
 #   rm -rf /tmp/drop-dest && echo dropped > /tmp/drop-me.txt
 #   MOTTY_LANG=en MOTTY_HEAD=/tmp/motty-head-drop \

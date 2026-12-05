@@ -16,7 +16,7 @@ model requests were not used.
 Regenerate from the repository root with a headless build and the line protocol:
 
 ```sh
-go build -tags vivahead,dev -o /tmp/motty-head ./cmd/motty
+go build -tags vivahead,dev -o /tmp/OpenTerm-head ./cmd/OpenTerm
 cat > /tmp/qoder-shot.txt <<'EOF'
 # lang: zh-CN
 click "设置"
@@ -32,7 +32,7 @@ click "Qoder CLI"
 wait 400
 shot artifacts/headless/773-qoder-form.png
 EOF
-MOTTY_HEAD=/tmp/motty-head python3 tools/headless_drive.py /tmp/motty-home /tmp/qoder-shot.txt
+MOTTY_HEAD=/tmp/OpenTerm-head python3 tools/headless_drive.py /tmp/OpenTerm-home /tmp/qoder-shot.txt
 ```
 
 The fixture `qoder` executable was placed on `PATH` for the automatic lookup.

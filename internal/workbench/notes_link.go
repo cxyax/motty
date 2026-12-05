@@ -120,7 +120,7 @@ func writeLinkedFile(path, body string, bom bool) error {
 	if info, err := os.Stat(target); err == nil {
 		mode = info.Mode().Perm()
 	}
-	temp, err := os.CreateTemp(filepath.Dir(target), "."+filepath.Base(target)+".motty-*")
+	temp, err := os.CreateTemp(filepath.Dir(target), "."+filepath.Base(target)+".OpenTerm-*")
 	if err != nil {
 		return err
 	}

@@ -1,5 +1,7 @@
 //go:build linux
 
+// OpenTerm 对此文件作了修改。
+
 package selfupdate
 
 import (
@@ -18,8 +20,8 @@ import (
 )
 
 func TestDebAuthorizationUsesTheRegisteredProgram(t *testing.T) {
-	job := Job{Kind: KindLinuxDeb, PID: 42, Exe: "/usr/bin/motty", Root: "/usr/bin", Dir: "/home/user/updates", Staged: "/home/user/package.deb", Version: "1.2.3", Signature: "signed"}
-	if want := []string{"/usr/bin/pkexec", "/usr/bin/motty", "install-deb", "--path=/home/user/package.deb", "--version=1.2.3", "--signature=signed"}; !reflect.DeepEqual(debInstallCommand(job).Args, want) {
+	job := Job{Kind: KindLinuxDeb, PID: 42, Exe: "/usr/bin/OpenTerm", Root: "/usr/bin", Dir: "/home/user/updates", Staged: "/home/user/package.deb", Version: "1.2.3", Signature: "signed"}
+	if want := []string{"/usr/bin/pkexec", "/usr/bin/OpenTerm", "install-deb", "--path=/home/user/package.deb", "--version=1.2.3", "--signature=signed"}; !reflect.DeepEqual(debInstallCommand(job).Args, want) {
 		t.Fatalf("authorization command: %q", debInstallCommand(job).Args)
 	}
 	parsed, err := ParseJob(job.Arguments()[1:])

@@ -30,7 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          path: motty
+          path: OpenTerm
       - uses: actions/checkout@v7
         with:
           repository: vivaui/viva
@@ -39,8 +39,8 @@ jobs:
           token: ${{ secrets.REED_REPO_TOKEN || github.token }}
       - uses: actions/setup-go@v7
         with:
-          go-version-file: motty/go.mod
-          cache-dependency-path: motty/go.sum
+          go-version-file: OpenTerm/go.mod
+          cache-dependency-path: OpenTerm/go.sum
 
       # The arm64 installer needs makensis 3.10 or newer.
       - name: Install NSIS
@@ -64,7 +64,7 @@ jobs:
           VSIGN_OPERATOR_PFX_B64: ${{ secrets.VSIGN_OPERATOR_PFX_B64 }}
           VSIGN_OPERATOR_PWD: ${{ secrets.VSIGN_OPERATOR_PWD }}
           VSIGN_KEY_PIN: ${{ secrets.VSIGN_KEY_PIN }}
-        run: motty/tools/vsign/setup.ps1
+        run: OpenTerm/tools/vsign/setup.ps1
 
       - name: Build
         env:
@@ -76,7 +76,7 @@ jobs:
           VSIGN_KEY_PIN: ${{ secrets.VSIGN_KEY_PIN }}
           MOTTY_UPDATE_SIGNING_KEY: ${{ secrets.MOTTY_UPDATE_SIGNING_KEY }}
           UPLOAD: ${{ inputs.upload }}
-        working-directory: motty
+        working-directory: OpenTerm
         run: |
           if [ "$UPLOAD" = true ]; then
             tools/release.sh --platforms windows --viva-ref "${{ inputs.viva }}" --ref "$GITHUB_SHA" --upload "$GITHUB_REF_NAME"
@@ -102,7 +102,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: windows-packages
-          path: ${{ runner.temp }}/packages/motty-*
+          path: ${{ runner.temp }}/packages/OpenTerm-*
           retention-days: 1
 
       # The operator key is a file on a runner that is discarded, but removing it

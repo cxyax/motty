@@ -1,3 +1,5 @@
+// OpenTerm 对此文件作了修改。
+
 package workbench
 
 import (
@@ -192,10 +194,10 @@ func shortcutInTerminalOnly(action shortcutAction) bool {
 
 // terminalOnlyWindowTool reports whether a window-bar tool is shown in the
 // terminal-only window: the assistant, the switch that leads back to the full
-// interface, the theme, the project link and the settings.
+// interface, the theme, product information and the settings.
 func terminalOnlyWindowTool(id gfx.ID) bool {
 	switch id {
-	case hitAIToggle, hitTerminalOnlyToggle, hitTheme, hitGitHub, hitWindowSettings:
+	case hitAIToggle, hitTerminalOnlyToggle, hitTheme, hitWindowAbout, hitWindowSettings:
 		return true
 	}
 	return false

@@ -83,7 +83,7 @@ func TestAWrongPasswordAndAChangedFileAreBothRefused(t *testing.T) {
 func TestOnlyBackupsOfThisProgramAreRecognised(t *testing.T) {
 	for name, data := range map[string]string{
 		"empty": "", "text": "hello", "other json": `{"format":"something-else"}`,
-		"absurd cost": `{"format":"motty-backup","version":2,"kdf":{"name":"argon2id","time":999999,"memory_kib":65536,"threads":4,"salt":"AAAAAAAAAAAAAAAAAAAAAA=="},"nonce":"AAAA","data":"AAAA"}`,
+		"absurd cost": `{"format":"OpenTerm-backup","version":2,"kdf":{"name":"argon2id","time":999999,"memory_kib":65536,"threads":4,"salt":"AAAAAAAAAAAAAAAAAAAAAA=="},"nonce":"AAAA","data":"AAAA"}`,
 	} {
 		if _, err := Open([]byte(data), "correct horse"); !errors.Is(err, ErrNotBackup) {
 			t.Errorf("%s: %v", name, err)

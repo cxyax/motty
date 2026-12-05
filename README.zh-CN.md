@@ -1,6 +1,9 @@
+# OpenTerm
+
 <div align="center">
   <p><a href="README.md">English</a> | 简体中文 | <a href="README.ja.md">日本語</a></p>
 
+  <p><small>上游 Motty 的社区、项目徽章与截图</small></p>
   <p>
     <a href="https://qm.qq.com/cgi-bin/qm/qr?k=&group_code=1131573299"><img src="assets/badge-qq.svg" alt="QQ 群 1131573299" /></a>
     <a href="https://docs.qq.com/doc/DVXBGYnFFdm9UWkVP"><img src="assets/badge-wechat.svg" alt="微信群" /></a>
@@ -20,10 +23,10 @@
   <p><sub>一次真实会话：文件面板、跟随部署日志的 shell，以及读着同一个终端的助手。</sub></p>
 </div>
 
-Motty 是一个桌面 SSH 客户端。终端、SFTP 面板、端口转发、远程桌面和 AI 助手
+OpenTerm 是基于 Motty 的桌面 SSH 客户端。终端、SFTP 面板、端口转发、远程桌面和 AI 助手
 放在同一个窗口里，一次会话既不用另开文件工具，也不用开浏览器标签页看屏幕。
 
-完整文档在 <https://motty.page/zh/docs>；本文件讲项目本身、安装包和怎么构建。
+两者共有功能的用法可查阅 [Motty 上游文档](https://motty.page/zh/docs)。
 
 <table>
   <tr>
@@ -60,7 +63,7 @@ Motty 是一个桌面 SSH 客户端。终端、SFTP 面板、端口转发、远�
   </tr>
 </table>
 
-## 为什么选择 Motty？
+## 为什么选择 OpenTerm？
 
 <table>
   <tr>
@@ -93,6 +96,10 @@ RDP 目前做不到什么，发布说明也会写清楚哪些平台在真实硬�
 
 ## 安装
 
+运行 OpenTerm，请使用本仓库源码。[从源码构建](#从源码构建)
+
+### 上游 Motty 安装包
+
 从 [Releases](https://github.com/t8y2/motty/releases) 下载对应平台的包：
 
 | 平台 | 包 |
@@ -109,7 +116,7 @@ AUR 和 `.AppImage` 暂不提供。
 也可以用包管理器安装：
 
 ```sh
-brew install --cask t8y2/tap/motty
+brew install --cask t8y2/tap/OpenTerm
 ```
 
 如果 Homebrew 提示要先信任这个 tap，执行一次 `brew trust t8y2/tap`。
@@ -137,18 +144,18 @@ Windows 便携版在有签名更新时也可原地升级，并保留 `motty-data
 全部可以在设置里修改。
 
 Windows 下可在 **设置 → 终端 → 本地 Shell**（“行内建议”下方）的下拉框中选择
-本地终端使用的 Shell。Motty 会从 PATH 和常见安装目录中自动检测 PowerShell、
+本地终端使用的 Shell。OpenTerm 会从 PATH 和常见安装目录中自动检测 PowerShell、
 CMD、Git Bash 等已安装的 Shell，并把每个已安装的 WSL 发行版列为单独的选项。
 选择某个 Shell 后，标签页和侧边栏显示它自己的图标，WSL 发行版显示其 logo；
 文件面板直接打开在发行版的文件系统中（经由发行版的 `\\wsl.localhost` 共享访问），
 并跟随终端所在目录，资源监控也读取发行版内部的数据。请在这里选择发行版，而不是在
-PowerShell 里输入 `wsl`：只有 Motty 自己启动的 Shell 才能上报所在目录。此配置仅保存在本机，对新建或重连的本地终端生效。
+PowerShell 里输入 `wsl`：只有 OpenTerm 自己启动的 Shell 才能上报所在目录。此配置仅保存在本机，对新建或重连的本地终端生效。
 
-从命令行或文件管理器运行 `motty --dir "项目 A"`，即可在指定目录打开本地终端。
-相对路径以调用方的工作目录为准。也可以用 `motty --local-shell=powershell --dir "项目 A"`
-指定 Shell。省略目录或目录不存在时，沿用原有起始目录设置。已有普通权限的 Motty 实例时，终端会在新窗口打开。
-添加 `--reuse-window` 可在最近打开的 Motty 窗口中新建标签页，并将窗口带到前台，
-例如 `motty --reuse-window --dir "项目 A"`。首次启动时会照常打开窗口。
+从命令行或文件管理器运行 `OpenTerm --dir "项目 A"`，即可在指定目录打开本地终端。
+相对路径以调用方的工作目录为准。也可以用 `OpenTerm --local-shell=powershell --dir "项目 A"`
+指定 Shell。省略目录或目录不存在时，沿用原有起始目录设置。已有普通权限的 OpenTerm 实例时，终端会在新窗口打开。
+添加 `--reuse-window` 可在最近打开的 OpenTerm 窗口中新建标签页，并将窗口带到前台，
+例如 `OpenTerm --reuse-window --dir "项目 A"`。首次启动时会照常打开窗口。
 
 | 操作 | macOS | Windows / Linux |
 | --- | --- | --- |
@@ -193,7 +200,7 @@ win32-input-mode。连字在固定网格内按单元格整形。标签可以重�
 
 ### 主机与认证
 
-发送凭据之前先验证服务器的主机密钥，信任记录保存在 Motty 自己的 `known_hosts`。
+发送凭据之前先验证服务器的主机密钥，信任记录保存在 OpenTerm 自己的 `known_hosts`。
 认证支持 agent、私钥文件、OpenSSH 用户证书（自动发现密钥文件旁的 `-cert.pub`，
 配对方式与 OpenSSH 相同）、PuTTY `.ppk` 文件（版本 2 和 3，含 Argon2id 加密）、
 密码和 keyboard-interactive；一次询问多个问题（例如密码和一次性验证码）会显示
@@ -202,15 +209,15 @@ win32-input-mode。连字在固定网格内按单元格整形。标签可以重�
 转发给远端 shell，按主机开关，默认关闭。
 
 硬件安全密钥（`sk-ssh-ed25519`、`sk-ecdsa-sha2-nistp256`）通过 OpenSSH 的 agent
-和 `ssh-sk-helper` 认证。使用这类密钥连接时，Motty 会为本次连接启动一个临时
+和 `ssh-sk-helper` 认证。使用这类密钥连接时，OpenTerm 会为本次连接启动一个临时
 agent，用 `ssh-add` 载入密钥，并在窗口里显示 PIN 或口令提示；密钥列表会把它标为
 「安全密钥」。要求与限制见 [安全密钥](docs/security-keys.md)。
 
 主机可以分组、打标签、搜索，也可以从 OpenSSH config、PuTTY、Xshell、MobaXterm、
 WindTerm、Electerm、Netcatty、SecureCRT、FinalShell、Xterminal、XPipe 导入。TOTP/HOTP 种子可以存入保险库并自动填充。密码和私钥口令
 进入 AES-256-GCM 保险库，跟随各自的主机；密钥放在系统密钥存储，没有时（以及便携版）放在保险库旁的密钥文件里。
-Electerm 和 Netcatty 的明文 SSH 密码可在明确确认后导入；重新导入只补齐缺失密码。
-SecureCRT、FinalShell、Xterminal 和 XPipe 的保存密码是加密的，导入只包含连接。
+Electerm、Netcatty 和 **Xterminal SSH 文本**导出中的登录密码可在确认后存入保险库；重新导入只补齐缺失密码。
+直接选择 Xterminal 数据文件夹，或从 SecureCRT、FinalShell、XPipe 导入时，只导入连接。
 
 OpenSSH 配置导入和同步会保留每台主机的 `ServerAliveInterval`、
 `ServerAliveCountMax`、`IdentitiesOnly` 和指定的身份文件。显式设置间隔为 0
@@ -259,7 +266,7 @@ Hextile/ZRLE、桌面尺寸变化、指针、键盘和文本剪贴板。RDP 使�
 上下文窗口。悬停最后一条回答可查看本轮 token 用量并复制回答，保存的对话可以重命名。
 
 可选 MCP 服务器把同样的工具交给外部 agent：默认关闭、只监听 loopback、要求
-bearer token，支持 observe 和 ask 两种模式。`motty mcp-serve` 是不开窗口的同类做法：
+bearer token，支持 observe 和 ask 两种模式。`OpenTerm mcp-serve` 是不开窗口的同类做法：
 agent 通过 stdio 启动它，它只使用你对 agent 开放的主机，没有端口，也没有 token。
 两个 MCP 入口都提供后台任务：`terminal_start` 立即返回任务号，`terminal_poll` 按偏移
 读取已经打印的内容，`terminal_stop` 结束命令，长命令不会阻塞对话。
@@ -270,11 +277,11 @@ agent 通过 stdio 启动它，它只使用你对 agent 开放的主机，没有
 
 ### 客户环境
 
-- 在“**设置 → 备份与同步 → 切换客户环境**”或命令面板选择服务地址。每个地址单独保存主机、笔记、凭据和同步设置，窗口标题显示该地址。默认环境继续使用原有数据。已打开的会话和传输留在原窗口。也可用 `motty --service-url=https://ops.example.com` 直接打开某个环境。地址用于区分本地数据，云同步后端在对应环境内另行配置。“测试连接”可选，用于检查采用 OpenTerm 接口的服务。
+- 在“**设置 → 备份与同步 → 切换客户环境**”或命令面板选择服务地址。每个地址单独保存主机、笔记、凭据和同步设置，窗口标题显示该地址。默认环境继续使用原有数据。已打开的会话和传输留在原窗口。也可用 `OpenTerm --service-url=https://ops.example.com` 直接打开某个环境。地址用于区分本地数据，云同步后端在对应环境内另行配置。“测试连接”可选，用于检查采用 OpenTerm 接口的服务。
 
 ### 双远端文件传输
 
-- 从侧栏打开“**SFTP 文件传输**”，在两侧选择本机或支持 SFTP 的服务器，也可输入并保存服务器链接。选择文件或目录后拖到另一侧，或使用右键菜单传输。传输中心显示任务进度和同名冲突，底部操作日志记录文件活动。
+- 从侧栏打开“**SFTP**”，在两侧选择本机或支持 SFTP 的服务器，也可输入并保存服务器链接。选择文件或目录后拖到另一侧，或使用右键菜单传输。传输中心显示任务进度和同名冲突，底部操作日志记录文件活动。
 
 ### 离线命令手册
 
@@ -304,16 +311,15 @@ WebDAV 下载支持 AList/OpenList 的“302 重定向”策略，最多跟随 5
 
 要求：
 
-- Go 1.26 或更新。
+- Go 1.27 或更新。
 - Viva 检出在仓库旁边的 `../viva`。Viva 是独立项目，有自己的许可证，不会 vendoring
   进本仓库。
 - macOS + Metal + Xcode 命令行工具、Windows 10/11，或 Linux + X11。
 
+在当前 OpenTerm 源码仓库的根目录运行：
+
 ```sh
-git clone https://github.com/t8y2/motty
-git clone https://github.com/vivaui/viva
-cd motty
-go run ./cmd/motty
+go run ./cmd/OpenTerm
 ```
 
 测试和无头构建：
@@ -324,23 +330,22 @@ go vet ./...
 go test ./...
 go test -race ./...
 
-go build -tags vivahead -o /tmp/motty-head ./cmd/motty
-python3 tools/headless_drive.py /tmp/motty-home tools/e2e/host_menu_move_e2e.txt
+go build -tags vivahead -o /tmp/OpenTerm-head ./cmd/OpenTerm
+python3 tools/headless_drive.py /tmp/OpenTerm-home tools/e2e/host_menu_move_e2e.txt
 ```
 
 `tools/README.md` 里有 headless 驱动、fixture 和端到端脚本。打包走 Viva：
 
 ```sh
-cd ../viva
-go run ./cmd/viva package -C ../motty --format app,dmg
-go run ./cmd/viva package -C ../motty --target linux --arch amd64 --format tar.gz,deb
+go -C ../viva run ./cmd/viva package -C "$PWD" --format app,dmg
+go -C ../viva run ./cmd/viva package -C "$PWD" --target linux --arch amd64 --format tar.gz,deb
 ```
 
 ### 开发构建
 
-`make run` 构建并启动一个开发版：窗口和托盘显示 `Motty Dev`，Dock 图标带红色
-`DEV` 角标，界面本身看起来就是发布效果。`make dev` 在文件变化时重新构建并重启，
-需要 `fswatch`。开发数据放在 `motty-dev` 并使用独立的系统密钥命名空间，开发版和
+`make run` 构建并启动 `build/dev/OpenTerm`，启动日志写入 `build/dev/OpenTerm.log`。
+开发版和发布版的进程名均为 `OpenTerm`。macOS Dock 仅显示图形标志，配色随 Logo 设置变化。
+`make dev` 在文件变化时重新构建并重启，需要 `fswatch`。开发数据放在 `motty-dev` 并使用独立的系统密钥命名空间，开发版和
 正式版可以同时运行、互不影响。macOS 开发签名身份、`MOTTY_DATA_DIR`、目录导入
 以及存储代际 23 的规则见 [docs/development.md](docs/development.md)。
 
@@ -359,17 +364,17 @@ go run ./cmd/viva package -C ../motty --target linux --arch amd64 --format tar.g
 
 ## 架构
 
-Motty 用 Go 编写，绘制交给 [Viva](https://github.com/vivaui/viva)：直接走 Metal、
+OpenTerm 用 Go 编写，绘制交给 [Viva](https://github.com/vivaui/viva)：直接走 Metal、
 Direct3D 和 Vulkan，没有 Electron、没有内嵌浏览器、没有 JavaScript 层；没人
 操作的窗口不会重绘。
 
-Motty 负责 SSH、认证、SFTP、终端模拟、转发、远程桌面协议、持久化和产品流程；
+OpenTerm 负责 SSH、认证、SFTP、终端模拟、转发、远程桌面协议、持久化和产品流程；
 Viva 负责窗口、输入、文本/输入法、焦点、布局、组件和渲染。可复用的桌面能力应该
 进入 Viva，而不是复制到应用里。
 
 | 路径 | 内容 |
 | --- | --- |
-| `cmd/motty` | 应用入口、无头模式、MCP bridge 和 `mcp-serve` |
+| `cmd/OpenTerm` | 应用入口、无头模式、MCP bridge 和 `mcp-serve` |
 | `internal/sshconn` | SSH 拨号、主机密钥、认证、代理和跳板路由 |
 | `internal/term` | 终端模拟器和解析器 |
 | `internal/rfb`、`internal/desktop/vnc` | VNC 协议与桌面后端 |
@@ -382,7 +387,7 @@ Viva 负责窗口、输入、文本/输入法、焦点、布局、组件和渲�
 
 ## 故障排查
 
-Motty 会在数据目录的 `logs` 文件夹里保存 `motty.log`，异常退出后还会保存
+OpenTerm 会在数据目录的 `logs` 文件夹里保存 `motty.log`，异常退出后还会保存
 `crash-*.log`：Windows 在 `%APPDATA%\motty\logs`，macOS 在
 `~/Library/Application Support/motty/logs`，Linux 在 `~/.config/motty/logs`。
 反馈问题时请附上这两个文件。如果程序消失而 `crash.log` 仍是空的，说明进程在 Go
@@ -390,7 +395,7 @@ Motty 会在数据目录的 `logs` 文件夹里保存 `motty.log`，异常退出
 `VIVA_SOFTWARE_RENDERING=1` / `VIVA_ACCESSIBILITY=0` 排查的方法见
 [docs/troubleshooting.md](docs/troubleshooting.md)。
 
-## 社群
+## 上游 Motty 社群
 
 QQ 群、腾讯文档里的微信群和 Discord 服务器都已建好。
 
@@ -419,7 +424,7 @@ go test -race ./...
 
 SSH、协议和产品逻辑留在这个仓库；属于桌面框架的能力请在 Viva 里提出。
 
-## 贡献者
+## 上游 Motty 贡献者
 
 <a href="https://github.com/t8y2/motty/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=t8y2/motty&max=300&columns=15" alt="贡献者" />
@@ -427,12 +432,14 @@ SSH、协议和产品逻辑留在这个仓库；属于桌面框架的能力请�
 
 ## 许可证
 
+OpenTerm 是 Motty 的修改发行版。OpenTerm 图标的素材来源和授权见 [第三方声明](THIRD_PARTY_NOTICES.md)。
+
 Motty 使用 [Apache License 2.0](LICENSE)。版权和第三方声明见 [NOTICE](NOTICE)。
 Motty 名称和 logo 不包含在 Apache-2.0 授权里；第三方资源和代码保留各自的许可证。
 
 ## 致谢
 
-Motty 构建在 [Viva](https://github.com/vivaui/viva) 上。RDP 核心是
+OpenTerm 构建在 [Viva](https://github.com/vivaui/viva) 上。RDP 核心是
 [gopher-rdp](https://github.com/bouncyball-git/gopher-rdp) 的修改副本（MIT），
 许可证和改动列表在 `internal/rdpcore/`。界面图标来自 Lucide、Simple Icons、
 SVG Logos、Skill Icons、Devicon、selfh.st/icons、Material Icon Theme 和

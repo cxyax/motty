@@ -76,8 +76,8 @@ func (state *State) workspaceFilterOptions() [3]components.SegmentOption {
 	// 三个选项共用一条轨道，切换语言后取当前界面文案。
 	return [...]components.SegmentOption{
 		{ID: workspaceFilterHits.At(int(workspaceFilterAll)), Label: state.messages.HostFilterAll},
-		{ID: workspaceFilterHits.At(int(workspaceFilterSSH)), Label: state.messages.WorkspaceSSHMode},
-		{ID: workspaceFilterHits.At(int(workspaceFilterRDP)), Label: state.messages.WorkspaceRDPMode},
+		{ID: workspaceFilterHits.At(int(workspaceFilterSSH)), Label: state.hostProtocolChoiceLabel(protocolSSH)},
+		{ID: workspaceFilterHits.At(int(workspaceFilterRDP)), Label: state.hostProtocolChoiceLabel(protocolRDP)},
 	}
 }
 
@@ -303,16 +303,17 @@ func (state *State) declareWorkspaceLibrary(c ui.C) {
 	if bounds.Width < 340 {
 		padding = 12
 	}
+	filterGap := c.Theme().Metrics.GapItem
 	body := ui.Column(c).Fill().PadSides(18, padding, 0, padding)
 	body.Children(func() {
 		if bounds.Width < 520 {
 			ui.Text(c, m.WorkspaceLibraryTitle).FontSize(20).Weight(gfx.WeightSemibold).Color(pal.text).LineHeight(28).Ellipsis()
-			ui.Row(c).Gap(8).MarginSides(12, 0, 20, 0).Children(func() {
+			ui.Row(c).Gap(8).MarginSides(12, 0, filterGap, 0).Children(func() {
 				state.declareIconButton(c, hitWorkspaceHistoryLibrary, iconHistory, m.OverviewHistory, false, iconButtonQuiet).Size(toolbarHeight, toolbarHeight)
 				view.create = state.declareButtonSized(c, hitWorkspaceNew, m.WorkspaceNew, newIcon, false, false, true, toolbarFont, bounds.Width < 520).Size(newWidth, toolbarHeight)
 			})
 		} else {
-			ui.Row(c).MinHeight(74).Gap(10).MarginSides(0, 0, 14, 0).Items(ui.Start).Children(func() {
+			ui.Row(c).Gap(10).MarginSides(0, 0, filterGap, 0).Items(ui.Start).Children(func() {
 				ui.Column(c).Grow(1).Gap(6).Children(func() {
 					ui.Text(c, m.WorkspaceLibraryTitle).FontSize(20).Weight(gfx.WeightSemibold).Color(pal.text).LineHeight(28).Ellipsis()
 					ui.Paragraph(c, m.WorkspaceLibraryDescription, 2).FontSize(12).LineHeight(19).Color(pal.muted)

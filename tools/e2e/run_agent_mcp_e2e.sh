@@ -1,11 +1,11 @@
 #!/bin/sh
-# End to end for `motty mcp-serve`, the MCP server that needs no window, against
+# End to end for `OpenTerm mcp-serve`, the MCP server that needs no window, against
 # the loopback SSH fixture:
 #
 #   tools/e2e/run_agent_mcp_e2e.sh
 #
 # The window side (the headless build) saves two hosts, opens one to agents, trusts
-# the fixture's key and lets agents run commands; the real `motty mcp-serve` is then
+# the fixture's key and lets agents run commands; the real `OpenTerm mcp-serve` is then
 # driven over stdio by agent_mcp_e2e.py; the window side shows and clears what the
 # agent did. Everything stays on this machine: the server listens on 127.0.0.1
 # only, and the run has its own HOME and data directory, so neither the real saved
@@ -14,11 +14,11 @@
 set -e
 cd "$(dirname "$0")/../.."
 
-head=${MOTTY_HEAD:-/tmp/motty-head}
-bin=${MOTTY_BIN:-/tmp/motty-bin}
-server=/tmp/motty-e2esshd
-go build -tags vivahead -o "$head" ./cmd/motty
-go build -o "$bin" ./cmd/motty
+head=${MOTTY_HEAD:-/tmp/OpenTerm-head}
+bin=${MOTTY_BIN:-/tmp/OpenTerm-bin}
+server=/tmp/OpenTerm-e2esshd
+go build -tags vivahead -o "$head" ./cmd/OpenTerm
+go build -o "$bin" ./cmd/OpenTerm
 (cd tools/e2esshd && go build -o "$server" .)
 
 work=$(mktemp -d)

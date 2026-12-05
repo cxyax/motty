@@ -1,3 +1,9 @@
+OpenTerm
+This desktop application is a modified distribution of Motty. OpenTerm
+changed the application identity, artwork, toolbar and About page, and
+includes changes to workspaces, file transfers and terminal appearance.
+The upstream copyright and attribution notices follow.
+
 Motty
 Copyright 2026 Motty contributors
 
@@ -19,3 +25,7 @@ Terminal color schemes are from the iTerm2-Color-Schemes collection
 Tabby terminal (Copyright 2017 Tabby Developers, MIT License). The full license
 texts and the note that each individual theme keeps its author's copyright are
 in internal/workbench/schemes/LICENSE.
+
+OpenTerm uses the Viva desktop framework, Copyright 2026 The Viva Authors.
+The OpenTerm logo is also distributed in OpenTermServer as docs/assets/logo.png.
+See THIRD_PARTY_NOTICES.md for the artwork attribution and license.

@@ -3,8 +3,8 @@
 #
 #   realwin.sh setup               install the helper scripts on the machine (once)
 #   realwin.sh status              GPU, OS, running probe, work directory
-#   realwin.sh build               build the instrumented motty (windows/amd64) locally
-#   realwin.sh push [EXE]          stop the probe, upload a build as motty-trace.exe
+#   realwin.sh build               build the instrumented OpenTerm (windows/amd64) locally
+#   realwin.sh push [EXE]          stop the probe, upload a build as OpenTerm-trace.exe
 #   realwin.sh start [--keep]      (re)start the probe with an empty data dir and fresh logs
 #   realwin.sh stop                stop the probe only
 #   realwin.sh run SCENARIO        play scenarios/SCENARIO.steps against the probe window

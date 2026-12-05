@@ -1,6 +1,6 @@
 # End to end: the terminal's shared rail stays while a search is open.
 #
-#   go build -tags vivahead,dev -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead,dev -o /tmp/motty-head ./cmd/OpenTerm
 #   MOTTY_LANG=en python3 tools/headless_drive.py "$(mktemp -d)" tools/e2e/terminal_find_keeps_rail.txt
 #
 # Before the fix, opening find removed both side rails: the bar took the rail's

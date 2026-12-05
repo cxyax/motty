@@ -15,7 +15,7 @@ import (
 func TestTheDiagnosticsReportNamesNoHostAccountOrAddress(t *testing.T) {
 	world, options := newWorld(t)
 	log := diag.NewLog(50, 1<<16)
-	fmt.Fprintln(log, "motty: dial prod.example.com: connection refused (deploy@192.168.1.1)")
+	fmt.Fprintln(log, "OpenTerm: dial prod.example.com: connection refused (deploy@192.168.1.1)")
 	options.Log = log
 	state := newTestState(t, options)
 	state.hosts[0].Proxy = &outboundProxy{kind: sshconn.ProxySOCKS5, address: "private.proxy.internal:1080", user: "proxy-account"}

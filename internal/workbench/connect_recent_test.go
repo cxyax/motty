@@ -175,7 +175,7 @@ func TestRecentPickerLocalInstancesShareSuccessfulStartupTime(t *testing.T) {
 		t.Fatalf("second local time = %q", hit.Hint)
 	}
 	clickCommandPaletteClose(t, state)
-	state.localShell = "/does-not-exist/motty-test-shell"
+	state.localShell = "/does-not-exist/OpenTerm-test-shell"
 	now = now.Add(time.Hour)
 	state.Click(hitHostsLocalTerminal)
 	state.Click(hitNewTab)

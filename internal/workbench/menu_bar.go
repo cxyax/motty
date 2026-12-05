@@ -72,7 +72,7 @@ func (state *State) syncMenuBar() {
 	}
 	state.menuBarSig = signature
 	if err := state.setMenuBar(state.MenuBar()); err != nil && !errors.Is(err, app.ErrUnsupported) {
-		log.Print("motty: application menu bar: ", err)
+		log.Print("OpenTerm: application menu bar: ", err)
 	}
 }
 

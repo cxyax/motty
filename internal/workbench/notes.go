@@ -178,7 +178,7 @@ func (s *State) logNoteSaveFailure(err error) {
 	if s.options.Log == nil {
 		return
 	}
-	fmt.Fprintf(s.options.Log, "motty: notes: save refused: %v\n", err)
+	fmt.Fprintf(s.options.Log, "OpenTerm: notes: save refused: %v\n", err)
 }
 
 func noteID() string {

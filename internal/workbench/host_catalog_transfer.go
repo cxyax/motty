@@ -16,12 +16,12 @@ import (
 )
 
 const (
-	hostCatalogEncryptedFormat  = "motty-host-catalog-encrypted"
+	hostCatalogEncryptedFormat  = "OpenTerm-host-catalog-encrypted"
 	hostCatalogEncryptedVersion = 1
 	// The two exports are saved under different names, so the files are told
 	// apart on disk: only the encrypted one holds saved passwords.
-	plainHostCatalogName     = "motty-hosts.json"
-	encryptedHostCatalogName = "motty-hosts-encrypted.json"
+	plainHostCatalogName     = "OpenTerm-hosts.json"
+	encryptedHostCatalogName = "OpenTerm-hosts-encrypted.json"
 )
 
 type hostCatalogSecret struct {

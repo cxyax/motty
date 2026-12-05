@@ -10,8 +10,8 @@ package workbench
 // answers where a regression sits when the user's shortcuts stop reaching the
 // remote again:
 //
-//   - no capture(true) ask        -> motty never asked (desktopHoldsTheKeyboard)
-//   - capture asked, no keys      -> the window ate them but motty dropped them
+//   - no capture(true) ask        -> OpenTerm never asked (desktopHoldsTheKeyboard)
+//   - capture asked, no keys      -> the window ate them but OpenTerm dropped them
 //   - keys arrived, foreground moved -> the hook did not eat the chord (viva)
 //
 //   MOTTY_LIVE_SHORTCUTS=1 go test ./internal/workbench -run TestLiveSystemShortcuts -count=1 -v
@@ -106,7 +106,7 @@ func TestLiveSystemShortcutsReachARemoteDesktop(t *testing.T) {
 	if os.Getenv("MOTTY_LIVE_SHORTCUTS") == "" {
 		t.Skip("set MOTTY_LIVE_SHORTCUTS=1 to drive a real window with real keys")
 	}
-	const title = "motty live shortcuts 8f41"
+	const title = "OpenTerm live shortcuts 8f41"
 	invalidator := new(app.Invalidator)
 	_, options := newWorld(t)
 	options.Invalidator = invalidator

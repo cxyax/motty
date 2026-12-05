@@ -1,3 +1,5 @@
+// OpenTerm 对此文件作了修改。
+
 package workbench
 
 import (
@@ -165,7 +167,7 @@ func TestChromeHasOnlyTheControlsThatDoSomething(t *testing.T) {
 		hitHosts: true, hitWorkspaces: true, hitKeychain: true, hitProxies: true, hitPortForwarding: true,
 		hitKnownHosts: true, hitSnippets: true, hitNotes: true, hitSettings: true, hitWindowSettings: true, hitWindowLocalTerminal: true, hitTerminalOnlyToggle: true, hitSearch: true, hitConnect: true,
 		hitAddHost: true, hitHostsLocalTerminal: true, hitHostFilterAll: true, hitImportMenu: true, hitTheme: true, hitHome: true, hitNewTab: true,
-		hitGitHub: true, hitWindowReconnect: true,
+		hitWindowAbout: true, hitWindowReconnect: true,
 	}
 	// A development build also declares the component gallery.
 	for _, id := range devOnlyShellHits() {
@@ -187,25 +189,25 @@ func TestChromeHasOnlyTheControlsThatDoSomething(t *testing.T) {
 	}
 }
 
-// The window bar has a GitHub button beside the other icon buttons: it names
-// itself like the rest and opens the project's page in the browser.
-func TestWindowBarGitHubButtonOpensTheRepository(t *testing.T) {
+// TestWindowBarBrandButtonOpensAbout 验证品牌入口在设置已有搜索条件时仍直达软件信息页。
+func TestWindowBarBrandButtonOpensAbout(t *testing.T) {
 	state := newTestState(t, testOptions(t))
-	var opened []string
-	state.options.OpenURL = func(url string) error { opened = append(opened, url); return nil }
 
+	// 窗口工具栏和自定义布局共用同一个可访问名称。
 	canvas, _ := paintedTexts(state)
-	hit, ok := hitByID(canvas, hitGitHub)
+	hit, ok := hitByID(canvas, hitWindowAbout)
 	if !ok {
-		t.Fatal("the window bar does not paint a GitHub button")
+		t.Fatal("the window bar does not paint the OpenTerm button")
 	}
-	if hit.Label != state.messages.LabelGitHub || hit.Hint != state.messages.LabelGitHub {
+	if hit.Label != state.messages.LabelAboutProduct || hit.Hint != state.messages.LabelAboutProduct {
 		t.Fatalf("the button reads %q with hint %q", hit.Label, hit.Hint)
 	}
 
-	state.Click(hitGitHub)
-	if len(opened) != 1 || opened[0] != aboutRepoURL {
-		t.Fatalf("the button opened %v, want %q", opened, aboutRepoURL)
+	// 模拟上次保留的设置搜索，点击后应立即显示关于页。
+	state.settings.search.Insert("theme")
+	state.Click(hitWindowAbout)
+	if state.activeSection != sectionSettings || state.settingsCategory != settingsAbout || state.settingsSearching() {
+		t.Fatal("the OpenTerm button did not show the About settings")
 	}
 }
 

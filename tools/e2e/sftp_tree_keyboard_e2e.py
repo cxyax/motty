@@ -78,7 +78,7 @@ def verify() -> None:
         binary = Path(os.environ.get("MOTTY_HEAD", str(root / "motty-head")))
         server_binary = root / "e2esshd"
         if "MOTTY_HEAD" not in os.environ:
-            subprocess.run(["go", "build", "-tags", "vivahead", "-o", str(binary), "./cmd/motty"], cwd=ROOT, check=True)
+            subprocess.run(["go", "build", "-tags", "vivahead", "-o", str(binary), "./cmd/OpenTerm"], cwd=ROOT, check=True)
         subprocess.run(["go", "build", "-o", str(server_binary), "."], cwd=ROOT / "tools/e2esshd", check=True)
         port = free_loopback_port()
         server = subprocess.Popen([str(server_binary), str(port)], cwd=ROOT,

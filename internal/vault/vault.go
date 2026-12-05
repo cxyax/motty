@@ -33,7 +33,7 @@ import (
 
 // The service and account the data key is kept under in the system's store.
 const (
-	KeyService = "motty vault"
+	KeyService = "OpenTerm vault"
 	KeyAccount = "data key"
 )
 
@@ -97,8 +97,8 @@ const fileVersion = 1
 
 const (
 	keySize        = 32
-	wrapAssociated = "motty vault data key"
-	idContext      = "motty vault record id\x00"
+	wrapAssociated = "OpenTerm vault data key"
+	idContext      = "OpenTerm vault record id\x00"
 	// maxFileSize is the one bound on the vault: what it takes to read the whole
 	// file into memory, now and at every later Open. Record counts are not bounded
 	// separately, because a record costs what its name and value cost and a count

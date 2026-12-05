@@ -47,7 +47,7 @@ func TestApprovedRemoteHTTPUsesSignedRequests(t *testing.T) {
 
 const (
 	testAccess = "AKIAMOTTYTEST"
-	testSecret = "motty/secret+key/for-the-test"
+	testSecret = "OpenTerm/secret+key/for-the-test"
 	testBucket = "backups"
 )
 

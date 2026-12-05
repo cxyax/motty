@@ -1,3 +1,5 @@
+// OpenTerm 对此文件作了修改。
+
 package workbench
 
 import (
@@ -175,7 +177,7 @@ func (state *State) openElevatedShell(shell string) {
 // to the full interface, which an elevated window does not have.
 func elevatedHidesTool(id gfx.ID) bool {
 	switch id {
-	case hitAIToggle, hitWindowSettings, hitTerminalOnlyToggle:
+	case hitAIToggle, hitWindowAbout, hitWindowSettings, hitTerminalOnlyToggle:
 		return true
 	}
 	return false

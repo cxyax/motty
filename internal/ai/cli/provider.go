@@ -158,7 +158,7 @@ func (p *provider) RunSession(parent context.Context, req llm.Request, call func
 	if err = probe(ctx, p.kind, &c); err != nil {
 		return err
 	}
-	dir, err := os.MkdirTemp("", "motty-cli-")
+	dir, err := os.MkdirTemp("", "OpenTerm-cli-")
 	if err != nil {
 		return errors.New("cli: runtime_directory_failed")
 	}

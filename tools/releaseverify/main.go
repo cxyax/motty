@@ -1,6 +1,5 @@
-// Command releaseverify checks a published Motty release against its own
-// manifests, the update feed and the mirror, and on macOS against the signature
-// of the installed app. It only reads; the release itself is never changed.
+// OpenTerm 对此文件作了修改。
+
 package main
 
 import (
@@ -21,11 +20,12 @@ import (
 	"strings"
 	"time"
 
+	"motty/internal/buildinfo"
 	"motty/internal/update"
 )
 
 const (
-	defaultRepo  = "t8y2/motty"
+	defaultRepo  = "t8y2/OpenTerm"
 	defaultFeed  = "https://dl.motty.page/latest.json"
 	builtAgainst = "Built against vivaui/viva "
 )
@@ -66,7 +66,7 @@ func run(args []string, out io.Writer) error {
 	feed := flags.String("feed", defaultFeed, "update feed URL")
 	mirror := flags.String("mirror", "", "mirror base URL; defaults to the feed's mirror field")
 	team := flags.String("team", "", "expected macOS team identifier; defaults to the installed app's")
-	installed := flags.String("installed", "/Applications/Motty.app", "installed app whose signature the release is compared with")
+	installed := flags.String("installed", "/Applications/"+buildinfo.TerminalProgram+".app", "installed app whose signature the release is compared with")
 	sample := flags.Bool("sample", true, "download one package from the mirror and hash it (set -sample=false to skip)")
 	if err := flags.Parse(args); err != nil {
 		return err
@@ -108,7 +108,7 @@ func newDeps(repo string) deps {
 				if err != nil {
 					return nil, err
 				}
-				request.Header.Set("User-Agent", "motty-release-verify")
+				request.Header.Set("User-Agent", "OpenTerm-release-verify")
 				response, err := client.Do(request)
 				if err != nil {
 					last = err
@@ -149,7 +149,7 @@ func newDeps(repo string) deps {
 			return "", errors.New("the archive holds no .app bundle")
 		},
 		codesign: func(app string) (string, error) { return command("codesign", "-dv", "--verbose=2", app) },
-		tempDir:  func() (string, error) { return os.MkdirTemp("", "motty-release-verify-") },
+		tempDir:  func() (string, error) { return os.MkdirTemp("", "OpenTerm-release-verify-") },
 		read:     os.ReadFile,
 	}
 }
@@ -175,7 +175,7 @@ func verify(o options, d deps, out io.Writer) error {
 	}
 	releaseProblems := checkRelease(o, release)
 	failed(releaseProblems)
-	passed(releaseProblems, "public, named Motty %s, notes name one Viva commit", o.tag)
+	passed(releaseProblems, "public, named %s %s, notes name one Viva commit", buildinfo.TerminalProgram, o.tag)
 	if release.Draft {
 		return fmt.Errorf("%s is still a draft; nothing else can be checked", o.tag)
 	}
@@ -290,8 +290,8 @@ func checkRelease(o options, release githubRelease) []string {
 	if release.Draft {
 		problems = append(problems, "the release is still a draft")
 	}
-	if release.Name != "Motty "+o.tag {
-		problems = append(problems, fmt.Sprintf("the release is named %q, not \"Motty %s\"", release.Name, o.tag))
+	if want := buildinfo.TerminalProgram + " " + o.tag; release.Name != want {
+		problems = append(problems, fmt.Sprintf("the release is named %q, want %q", release.Name, want))
 	}
 	if release.TagName != o.tag {
 		problems = append(problems, fmt.Sprintf("the release names tag %q, not %q", release.TagName, o.tag))
@@ -315,22 +315,22 @@ func checkRelease(o options, release githubRelease) []string {
 // tools/release.sh.
 func expectedAssets(version string) []string {
 	assets := []string{
-		"motty-" + version + "-darwin-arm64.dmg",
-		"motty-" + version + "-darwin-amd64.dmg",
-		"motty-" + version + "-darwin-arm64.zip",
-		"motty-" + version + "-darwin-amd64.zip",
-		"motty-" + version + "-linux-arm64.tar.gz",
-		"motty-" + version + "-linux-amd64.tar.gz",
-		"motty-" + version + "-windows-arm64-setup.exe",
-		"motty-" + version + "-windows-amd64-setup.exe",
-		"motty-" + version + "-windows-arm64.zip",
-		"motty-" + version + "-windows-amd64.zip",
+		"OpenTerm-" + version + "-darwin-arm64.dmg",
+		"OpenTerm-" + version + "-darwin-amd64.dmg",
+		"OpenTerm-" + version + "-darwin-arm64.zip",
+		"OpenTerm-" + version + "-darwin-amd64.zip",
+		"OpenTerm-" + version + "-linux-arm64.tar.gz",
+		"OpenTerm-" + version + "-linux-amd64.tar.gz",
+		"OpenTerm-" + version + "-windows-arm64-setup.exe",
+		"OpenTerm-" + version + "-windows-amd64-setup.exe",
+		"OpenTerm-" + version + "-windows-arm64.zip",
+		"OpenTerm-" + version + "-windows-amd64.zip",
 		"motty_" + version + "_arm64.deb",
 		"motty_" + version + "_amd64.deb",
-		"motty-" + version + "-linux-arm64.PKGBUILD",
-		"motty-" + version + "-linux-amd64.PKGBUILD",
-		"motty-" + version + "-linux-arm64.SRCINFO",
-		"motty-" + version + "-linux-amd64.SRCINFO",
+		"OpenTerm-" + version + "-linux-arm64.PKGBUILD",
+		"OpenTerm-" + version + "-linux-amd64.PKGBUILD",
+		"OpenTerm-" + version + "-linux-arm64.SRCINFO",
+		"OpenTerm-" + version + "-linux-amd64.SRCINFO",
 	}
 	return append(assets, "SHA256SUMS", "SIGNATURES")
 }
@@ -456,9 +456,9 @@ func stableNames() []string {
 }
 
 // assetForStable maps a stable download name back to the release asset it came
-// from, for example motty-darwin-arm64.zip to motty-0.1.6-darwin-arm64.zip.
+// from, for example OpenTerm-darwin-arm64.zip to OpenTerm-0.1.6-darwin-arm64.zip.
 func assetForStable(version, stable string) string {
-	return "motty-" + version + "-" + strings.TrimPrefix(stable, "motty-")
+	return "OpenTerm-" + version + "-" + strings.TrimPrefix(stable, "OpenTerm-")
 }
 
 func checkMirror(mirror, tag string, checksums, signatures []byte, get func(string) ([]byte, error)) []string {

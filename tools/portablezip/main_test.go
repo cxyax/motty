@@ -1,3 +1,5 @@
+// OpenTerm 对此文件作了修改。
+
 package main
 
 import (
@@ -34,7 +36,7 @@ func TestTheArchiveHoldsTheProgramBesideThePortableFolder(t *testing.T) {
 	for _, entry := range reader.File {
 		names = append(names, entry.Name)
 	}
-	if want := []string{"motty.exe", datadir.PortableName + "/README.txt"}; strings.Join(names, ",") != strings.Join(want, ",") {
+	if want := []string{"OpenTerm.exe", datadir.PortableName + "/README.txt"}; strings.Join(names, ",") != strings.Join(want, ",") {
 		t.Fatalf("entries %v, want %v", names, want)
 	}
 }
@@ -71,7 +73,7 @@ func TestTheArchiveCarriesExtraFilesInDestinationOrder(t *testing.T) {
 		file.Close()
 		bodies[entry.Name] = string(data)
 	}
-	want := []string{"motty.exe", datadir.PortableName + "/README.txt", "conpty/x64/x64/OpenConsole.exe", "conpty/x64/conpty.dll"}
+	want := []string{"OpenTerm.exe", datadir.PortableName + "/README.txt", "conpty/x64/x64/OpenConsole.exe", "conpty/x64/conpty.dll"}
 	if strings.Join(names, ",") != strings.Join(want, ",") {
 		t.Fatalf("entries %v, want %v", names, want)
 	}

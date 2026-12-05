@@ -511,7 +511,7 @@ func (t *terminal) sayAbovePrompt(style, line string) {
 		t.write([]byte("\r\x1b[2K"))
 		t.say(style, line)
 		if t.folderIntegrationSeen && t.folderToken != "" {
-			t.write([]byte("\x1b]133;A;motty=" + t.folderToken + "\x07" + string(prefix) + "\x1b]133;B;motty=" + t.folderToken + "\x07"))
+			t.write([]byte("\x1b]133;A;OpenTerm=" + t.folderToken + "\x07" + string(prefix) + "\x1b]133;B;OpenTerm=" + t.folderToken + "\x07"))
 		} else {
 			t.write(prefix)
 		}

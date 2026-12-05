@@ -1,6 +1,6 @@
 # End to end: the find bar's icon buttons follow their own hover.
 #
-#   go build -tags vivahead,dev -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead,dev -o /tmp/motty-head ./cmd/OpenTerm
 #   MOTTY_LANG=en python3 tools/headless_drive.py "$(mktemp -d)" tools/e2e/terminal_find_button_hover.txt
 #
 # The close button's glyph brightens and its square fills while the pointer is on

@@ -259,7 +259,7 @@ func (state *State) openExportDiagnostics() {
 	m := state.messages.Tools
 	path, err := state.options.SaveFile(app.SaveFileOptions{
 		Title:            m.DiagnosticsSaveTitle,
-		SuggestedName:    "motty-diagnostics-" + state.options.WallNow().Format("20060102-1504") + ".txt",
+		SuggestedName:    "OpenTerm-diagnostics-" + state.options.WallNow().Format("20060102-1504") + ".txt",
 		DefaultExtension: "txt",
 		Filters:          []app.FileFilter{{Name: "Text", Pattern: "*.txt"}},
 	})

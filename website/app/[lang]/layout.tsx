@@ -1,3 +1,4 @@
+/** 管理文档站语言、基础元数据和全局样式。 */
 import '../global.css';
 import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
@@ -19,12 +20,12 @@ export async function generateMetadata({ params }: LayoutProps<'/[lang]'>): Prom
     description: text.description,
     keywords: text.keywords,
     applicationName: site.name,
-    authors: [{ name: site.name, url: site.github }],
+    authors: [{ name: site.name }],
     creator: site.name,
     publisher: site.name,
     category: 'DeveloperApplication',
     robots,
-    icons: { icon: '/icon.svg', apple: '/apple-touch-icon.png' },
+    icons: { icon: '/icon-512.png', apple: '/apple-touch-icon.png' },
     // Canonical and the hreflang set belong to each page: a doc page under /en
     // must not advertise the home page as its canonical.
   };
@@ -49,8 +50,7 @@ export default async function Layout({ params, children }: LayoutProps<'/[lang]'
   return (
     <html lang={lang === 'zh' ? 'zh-CN' : lang} className={inter.className} suppressHydrationWarning>
       <body className="flex min-h-screen flex-col">
-        {/* Organization, WebSite, SoftwareApplication and the maintainer, once
-            per document: every other node on the page references these by @id. */}
+        {/* 页面引用同一份文档站和应用元数据。 */}
         <JsonLd data={siteGraph(lang)} />
         <Provider lang={lang}>{children}</Provider>
       </body>

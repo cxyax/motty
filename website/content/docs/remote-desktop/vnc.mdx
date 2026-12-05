@@ -30,7 +30,7 @@ from traditional VNC passwords, and the session remains encrypted after login.
   challenge that crosses the network in the clear. The tab says "Not encrypted".
 </Callout>
 
-Use **Connect through SSH**. The host's address is then the SSH server. Motty uses
+Use **Connect through SSH**. The host's address is then the SSH server. OpenTerm uses
 the saved SSH host with the same address and account (its port, algorithms and jump
 route), or plain SSH on port 22, asks the SSH questions first, and opens
 `127.0.0.1:<port>` from the SSH server through a `direct-tcpip` channel.
@@ -38,7 +38,7 @@ route), or plain SSH on port 22, asks the SSH questions first, and opens
 ## In the tab
 
 - Fit-to-window or 100% scaling; at 100% a larger picture pans with the pointer.
-- While the picture has focus, Motty's shortcuts do not run and keys go to the
+- While the picture has focus, OpenTerm's shortcuts do not run and keys go to the
   remote. **Ctrl+Alt+G** releases the keyboard and takes it again.
 - The status line shows the remote size, scale, "Through SSH", encrypted VNC, or "Not encrypted",
   clipboard sharing and the escape chord.

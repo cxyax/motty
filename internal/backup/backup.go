@@ -54,7 +54,7 @@ type Shortcut struct {
 }
 
 const (
-	format  = "motty-backup"
+	format  = "OpenTerm-backup"
 	version = 2
 	// MaxSize bounds a backup file, sealed or opened.
 	MaxSize = 64 << 20

@@ -34,7 +34,7 @@ the graphics libraries needed by the executable. Use a fresh temporary home:
 
 ```sh
 HOME=$(mktemp -d) MOTTY_LANG=zh-CN dbus-run-session -- \
-  gjs -m tools/e2e/tray_registration_e2e.js /tmp/motty-linux
+  gjs -m tools/e2e/tray_registration_e2e.js /tmp/OpenTerm-linux
 ```
 
 Preserve the desktop's `DISPLAY` and `XAUTHORITY` when changing `HOME`. This is
@@ -42,7 +42,9 @@ a real protocol and application check, not a GNOME Shell rendering check.
 
 ## Development launch and signing
 
-Use `make run` for one build and `make dev` for the edit loop. Development uses
+Use `make run` for one build and `make dev` for the edit loop. Both entries build
+`build/dev/OpenTerm` and write startup output to `build/dev/OpenTerm.log`.
+`MOTTY_DEV_BIN` and `MOTTY_DEV_LOG` can override those paths. Development uses
 the platform's `motty-dev` directory and a separate system-secret namespace;
 release continues to use `motty`. Each default directory has its own
 single-instance claim. An explicit `MOTTY_DATA_DIR` still wins, but two copies
@@ -75,17 +77,21 @@ MOTTY_IMPORT_SSH_PORT=22483 go test -tags 'dev vivahead' ./internal/workbench -r
 
 On macOS, the standard entry initializes a private self-signed identity and
 private Keychain under
-`~/Library/Application Support/motty/development-signing` when needed. The first
-access may ask for system authorization. A later content-different rebuild
+`~/Library/Application Support/OpenTerm/development-signing` when needed. The
+first access may ask for system authorization. A later content-different rebuild
 signed with the same identity and an unlocked Keychain reuses that authorization;
 this is not a promise to suppress prompts after locking, ACL changes or an
 explicit identity change. A sign or verification error stops the launch.
 
+To reuse an existing OpenTerm development identity stored elsewhere, set
+`MOTTY_DEV_SIGNING_DIR` to its original directory. Do not move the files or
+point the override at a Motty identity.
+
 Set `MOTTY_DEV_SIGN_IDENTITY='Developer ID Application: …'` to use an existing
 certificate without initializing the default identity. Set it to `none` only
 for an intentional unsigned run; the helper prints the resulting authorization
-warning. `go run -tags dev ./cmd/motty` bypasses these helpers; `go run
-./cmd/motty` is release behaviour.
+warning. `go run -tags dev ./cmd/OpenTerm` bypasses these helpers; `go run
+./cmd/OpenTerm` is release behaviour.
 
 The helper preserves incomplete, expired, mismatched or interrupted signing
 material for manual repair. Do not delete the identity directory or rotate the
@@ -150,7 +156,7 @@ Focused checks:
 
 ```sh
 go test ./internal/configstore ./internal/workbench -run 'Test(JSONChange|PatchTransaction|OpenWriter|SnapshotReopens|Compatible|CompatibilityEpoch)' -count=1
-go test -tags dev ./cmd/motty ./internal/workbench -run 'Test(Development|Claim|Compatible|CompatibilityEpoch)' -count=1
+go test -tags dev ./cmd/OpenTerm ./internal/workbench -run 'Test(Development|Claim|Compatible|CompatibilityEpoch)' -count=1
 ```
 
 ## End-to-end

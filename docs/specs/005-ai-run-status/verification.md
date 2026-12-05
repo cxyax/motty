@@ -15,11 +15,11 @@ The conversation shows activity immediately before any model output, elapsed tim
 | Command | Result |
 | --- | --- |
 | `go test -tags vivahead ./... -count=1` | Passed: 92 packages with tests |
-| `go test -tags vivahead,dev ./cmd/motty ./internal/workbench -count=1` | Both packages passed |
+| `go test -tags vivahead,dev ./cmd/OpenTerm ./internal/workbench -count=1` | Both packages passed |
 | `go vet -tags vivahead ./...` | Passed |
 | `go vet -tags vivahead,dev ./internal/workbench` | Passed |
-| `go build -tags vivahead -o <evidence>/motty-head ./cmd/motty` | Passed |
-| `go build -tags vivahead,dev -o <evidence>/motty-head-dev ./cmd/motty` | Passed |
+| `go build -tags vivahead -o <evidence>/motty-head ./cmd/OpenTerm` | Passed |
+| `go build -tags vivahead,dev -o <evidence>/motty-head-dev ./cmd/OpenTerm` | Passed |
 | `go test -tags vivahead -race ./internal/ai/agent -count=1` | Passed |
 | `go test -tags vivahead -race ./internal/workbench -run 'Test(AIRun\|LastAnswerShowsCopy\|AnswerActionsFollow\|Usage)' -count=1` | Passed |
 | Formatting and `git diff --check` | Passed |

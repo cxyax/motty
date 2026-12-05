@@ -7,7 +7,7 @@
 #   cd tools/e2esshd && go build -o /tmp/e2esshd . && cd ../..
 #   E2E_SFTP_GBK=1 /tmp/e2esshd 2291 > /tmp/e2esshd-gbk.log 2>&1 &
 #   mkdir -p /tmp/gbk-up/资料/子目录 && echo up > /tmp/gbk-up/报告2.txt && echo doc > /tmp/gbk-up/资料/子目录/说明.md
-#   go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
 #   python3 tools/headless_drive.py "$(mktemp -d)" tools/e2e/sftp_legacy_names_e2e.txt
 #   grep legacy-write /tmp/e2esshd-gbk.log
 #

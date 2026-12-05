@@ -1,7 +1,7 @@
 # End to end: Test Connection in the host form dials the host as typed, saves
 # nothing, and says how far it got. Against the loopback SSH fixture:
 #
-#   go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
 #   cd tools/e2esshd && go build -o /tmp/e2esshd . && /tmp/e2esshd 2291 &
 #   MOTTY_LANG=en python3 tools/headless_drive.py "$(mktemp -d)" tools/e2e/host_test_e2e.txt
 

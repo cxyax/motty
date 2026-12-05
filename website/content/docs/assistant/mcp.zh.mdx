@@ -2,8 +2,8 @@
 title: MCP 服务器
 description: 通过本地、带令牌保护的服务器，让外部代理使用你的会话。
 ---
-HTTP MCP 服务器会把 Motty 中已打开的会话提供给 Claude Code 等外部客户端。
-另一种“无需打开 Motty”方式则由客户端启动独立服务，使用已授权的保存主机。
+HTTP MCP 服务器会把 OpenTerm 中已打开的会话提供给 Claude Code 等外部客户端。
+另一种“无需打开 OpenTerm”方式则由客户端启动独立服务，使用已授权的保存主机。
 
 它**默认关闭**，只监听回环地址，并要求 bearer 令牌。
 
@@ -12,7 +12,7 @@ HTTP MCP 服务器会把 Motty 中已打开的会话提供给 Claude Code 等外
 在 **设置 > MCP** 里打开 **允许外部代理（MCP）**。页面随后会显示地址和访问令牌，并
 提供复制客户端配置的按钮。重置令牌会断开所有客户端。
 
-地址默认是 `http://127.0.0.1:17890/mcp`。启用后 Motty 会记住实际使用的端口，重启、
+地址默认是 `http://127.0.0.1:17890/mcp`。启用后 OpenTerm 会记住实际使用的端口，重启、
 更新和新的配置目录都得到同一地址；只有这个端口被其他程序占用时才改用空闲端口，
 页面显示的始终是当前地址。
 
@@ -29,7 +29,7 @@ HTTP MCP 服务器会把 Motty 中已打开的会话提供给 Claude Code 等外
 | 级别 | 客户端能做什么 |
 | --- | --- |
 | 观察 | 只读。 |
-| 询问 | 低风险操作自动执行，其余操作需在 Motty 的 AI 助手面板批准；极高风险操作需要输入确认文字。 |
+| 询问 | 低风险操作自动执行，其余操作需在 OpenTerm 的 AI 助手面板批准；极高风险操作需要输入确认文字。 |
 | 全部允许 | 包括高危操作在内的命令执行、文件读取、修改和删除都无需逐次审批。 |
 
 切换到 **全部允许** 时会先显示风险确认框，确认后才保存并选中。取消或按 Esc 会保留原来的
@@ -68,7 +68,7 @@ HTTP MCP 服务器会把 Motty 中已打开的会话提供给 Claude Code 等外
 主机配置了跳板时，SFTP 走的是连到最终主机的那条 SSH，`sftp_upload`（独立服务）可以用。
 `rzsz_upload` 和 `rzsz_download` 用的是你正在看的那个终端：先登录跳板，再在终端里
 ssh 到内网，或者这台机器没有 SFTP 时，文件才能跟着这个 shell 走。远端要装有 `rz` 和
-`sz`，终端停在提示符上。一次传一个文件，默认不覆盖。本地路径是运行 Motty 的这台电脑上的绝对路径。
+`sz`，终端停在提示符上。一次传一个文件，默认不覆盖。本地路径是运行 OpenTerm 的这台电脑上的绝对路径。
 
 桌面 HTTP MCP 的 `terminal_exec` 仍返回约 64 KiB 的首尾预览。输出超出预览时，
 若采集到完整结果，返回文本中会给出 `output_id`；
@@ -110,28 +110,28 @@ ssh 到内网，或者这台机器没有 SFTP 时，文件才能跟着这个 she
 每个终端同一时间只运行一个任务（或一条 `terminal_exec`）。任务归属于创建它的
 MCP 会话（`Mcp-Session-Id`），其他会话读取或停止会得到“job not found”；
 已结束的任务保留 10 分钟。MCP 客户端断开不会终止命令，但新会话无法再取得原
-任务句柄，需要在终端里查看或用 Ctrl-C 结束。Motty 不会自动重放命令。
+任务句柄，需要在终端里查看或用 Ctrl-C 结束。OpenTerm 不会自动重放命令。
 
 ## 只支持 stdio 的客户端
 
-`motty mcp-bridge` 把 MCP 通过 stdio 转发给正在运行的应用：
+`OpenTerm mcp-bridge` 把 MCP 通过 stdio 转发给正在运行的应用：
 
 ```sh
-MOTTY_MCP_TOKEN=<令牌> motty mcp-bridge --url http://127.0.0.1:<端口>/mcp
+MOTTY_MCP_TOKEN=<令牌> OpenTerm mcp-bridge --url http://127.0.0.1:<端口>/mcp
 ```
 
-令牌放在环境变量里，因为命令行参数会出现在进程列表中。Motty 重启后桥接会自行
+令牌放在环境变量里，因为命令行参数会出现在进程列表中。OpenTerm 重启后桥接会自行
 建立新会话，客户端不必重启；直接使用 HTTP 的客户端在收到 404 时重新
 initialize 即可，响应体会以 `Session not found`（JSON-RPC 错误码 -32001）说明原因。
 
 ## 不开窗口
 
-`motty mcp-serve` 是不需要窗口、也不需要端口的 MCP 服务器。代理需要时把它当作子进程
-启动，代理结束它也结束；Motty 不必处于打开状态。在 **设置 > MCP** 里，**接入客户端**
+`OpenTerm mcp-serve` 是不需要窗口、也不需要端口的 MCP 服务器。代理需要时把它当作子进程
+启动，代理结束它也结束；OpenTerm 不必处于打开状态。在 **设置 > MCP** 里，**接入客户端**
 会复制所选客户端需要的配置。
 
 ```sh
-claude mcp add motty-hosts -- /path/to/motty mcp-serve
+claude mcp add motty-hosts -- /path/to/OpenTerm mcp-serve
 ```
 
 它使用你对代理开放的已保存主机，并用自己的连接。主机默认对代理关闭：在主机设置的
@@ -144,8 +144,8 @@ claude mcp add motty-hosts -- /path/to/motty mcp-serve
 | 命令 | 通过 SSH exec 通道运行：没有终端，两次调用之间不保留任何状态。 |
 | 只读 | 默认。选 **可运行命令** 后，代理可以运行评为低风险的命令。需要你批准的操作会被拒绝，因为没有人可以询问。 |
 | 全部允许 | 先完成风险确认，才会保存并选中。在已授权主机上直接执行任意风险命令、写入或删除文件，不再请求审批。权限与 HTTP 分别设置，客户端下次启动服务时生效。 |
-| 登录 | 使用 Motty 保存的内容：密钥、ssh-agent，以及已保存密码里的密码或密钥口令。设了主密码就读不出这些，请改用密钥。要求一次性验证码的服务器不能使用。 |
-| 主机密钥 | 只接受 Motty 已信任的密钥。未知或已变化的密钥会被拒绝，请先在窗口里连接一次。代理自己绝不会信任密钥。 |
+| 登录 | 使用 OpenTerm 保存的内容：密钥、ssh-agent，以及已保存密码里的密码或密钥口令。设了主密码就读不出这些，请改用密钥。要求一次性验证码的服务器不能使用。 |
+| 主机密钥 | 只接受 OpenTerm 已信任的密钥。未知或已变化的密钥会被拒绝，请先在窗口里连接一次。代理自己绝不会信任密钥。 |
 | 活动 | 设置 > MCP 列出最近 30 天的调用（主机、工具、命令或路径、结果）。不保存输出内容。 |
 
 如果无法打开审计日志，就不提供任何服务。
@@ -215,7 +215,7 @@ claude mcp add motty-hosts -- /path/to/motty mcp-serve
 再手动在 MCP 客户端启动参数中加入一个或多个 `--transfer-root`，重启服务：
 
 ```sh
-motty mcp-serve --data-dir /path/to/motty-data --transfer-root /path/to/transfers
+OpenTerm mcp-serve --data-dir /path/to/motty-data --transfer-root /path/to/transfers
 ```
 
 Windows 的参数数组示例（保留客户端原有的 `command` 和配置结构）：

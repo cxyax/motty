@@ -1,11 +1,5 @@
-// Package selfupdate replaces the running program with a newer release and starts
-// it again. It downloads the package a release names, holds it to its checksum
-// and, on the systems that sign their programs, to the signer of the running
-// copy; then a helper that outlives the program swaps the files in place.
-//
-// User-owned installations and self-managed Windows portable copies are replaced
-// directly. A dpkg-registered Linux DEB instead goes through Polkit and dpkg;
-// system installs and externally managed copies use the download page.
+// OpenTerm 对此文件作了修改。
+
 package selfupdate
 
 import (
@@ -18,6 +12,15 @@ import (
 	"motty/internal/datadir"
 	"motty/internal/update"
 )
+
+// executableName 是桌面程序在更新包及安装位置内的可执行文件名。
+const executableName = "OpenTerm"
+
+// windowsExecutableName 是安装版及便携版 Windows 程序共用的入口。
+const windowsExecutableName = executableName + ".exe"
+
+// linuxSystemExecutable 是由 Debian 包管理器维护、可交给 Polkit 更新的入口。
+const linuxSystemExecutable = "/usr/bin/" + executableName
 
 // Kind is the way this installation is replaced.
 type Kind uint8
@@ -61,7 +64,7 @@ type Reason uint8
 
 const (
 	ReasonNone Reason = iota
-	// ReasonNotUserInstall is a copy Motty does not own, such as a development
+	// ReasonNotUserInstall is a copy OpenTerm does not own, such as a development
 	// build or a portable copy managed by another installer.
 	ReasonNotUserInstall
 	// ReasonNotWritable is a standard installation the user cannot change.
@@ -162,7 +165,7 @@ func scoopOwned(dir string, env Env) bool {
 
 // writable reports whether files can be made in dir.
 func writable(dir string) bool {
-	file, err := os.CreateTemp(dir, ".motty-write-*")
+	file, err := os.CreateTemp(dir, ".OpenTerm-write-*")
 	if err != nil {
 		return false
 	}
@@ -184,7 +187,7 @@ func Detect(exe string, env Env) (Install, Reason) {
 		macOS := filepath.Dir(exe)
 		contents := filepath.Dir(macOS)
 		bundle := filepath.Dir(contents)
-		if filepath.Base(macOS) != "MacOS" || filepath.Base(contents) != "Contents" || !strings.HasSuffix(bundle, ".app") {
+		if filepath.Base(exe) != executableName || filepath.Base(macOS) != "MacOS" || filepath.Base(contents) != "Contents" || !strings.HasSuffix(bundle, ".app") {
 			return install, ReasonNotUserInstall
 		}
 		if strings.Contains(exe, "/AppTranslocation/") {
@@ -196,7 +199,7 @@ func Detect(exe string, env Env) (Install, Reason) {
 		install.Kind, install.Root = KindMacApp, bundle
 	case "windows":
 		dir := filepath.Dir(exe)
-		if !strings.EqualFold(filepath.Base(exe), "motty.exe") {
+		if !strings.EqualFold(filepath.Base(exe), windowsExecutableName) {
 			return install, ReasonNotUserInstall
 		}
 		registered := env.WindowsUserDir != "" && strings.EqualFold(filepath.Clean(dir), filepath.Clean(env.WindowsUserDir))
@@ -230,7 +233,7 @@ func Detect(exe string, env Env) (Install, Reason) {
 		}
 		install.Kind, install.Root = KindWindowsSetup, dir
 	case "linux":
-		if exe == "/usr/bin/motty" && env.DebInstalled != nil && env.DebInstalled(exe) {
+		if exe == linuxSystemExecutable && env.DebInstalled != nil && env.DebInstalled(exe) {
 			install.Kind, install.Root = KindLinuxDeb, filepath.Dir(exe)
 			if env.PolkitAvailable == nil || !env.PolkitAvailable() {
 				return install, ReasonAuthorizationUnavailable
@@ -246,7 +249,7 @@ func Detect(exe string, env Env) (Install, Reason) {
 		bin := filepath.Dir(exe)
 		prefix := filepath.Dir(bin)
 		desktop := filepath.Join(prefix, "share", "applications", filepath.Base(exe)+".desktop")
-		if filepath.Base(bin) != "bin" || !linuxPrefix.MatchString(prefix) || !env.Exists(desktop) {
+		if filepath.Base(exe) != executableName || filepath.Base(bin) != "bin" || !linuxPrefix.MatchString(prefix) || !env.Exists(desktop) {
 			return install, ReasonNotUserInstall
 		}
 		if !env.Writable(bin) {

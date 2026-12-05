@@ -1,3 +1,5 @@
+// OpenTerm 对此文件作了修改。
+
 package workbench
 
 import (
@@ -7,30 +9,24 @@ import (
 	"sync"
 	"time"
 
+	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
+	notices "motty"
 	"motty/assets"
+	"motty/internal/buildinfo"
 	"motty/internal/i18n"
-	"motty/internal/update"
 )
 
-// Where the project and its community are. A moved group or site is changed in
-// one place, so the page and its help text cannot drift apart.
+// 上游代码和桌面框架的来源，与本地可阅读的分发声明对应。
 const (
-	aboutQQURL      = "https://qm.qq.com/cgi-bin/qm/qr?k=&group_code=1131573299"
-	aboutWeChatURL  = "https://docs.qq.com/doc/DVXBGYnFFdm9UWkVP"
-	aboutDiscordURL = "https://discord.gg/6s5tn9H4p2"
-	aboutIssuesURL  = "https://github.com/t8y2/motty/issues"
-	aboutRepoURL    = "https://github.com/t8y2/motty"
-	aboutDocsURL    = "https://motty.page"
-	aboutVivaURL    = "https://vivaui.dev"
+	aboutRepoURL   = "https://github.com/t8y2/motty"
+	aboutVivaURL   = "https://vivaui.dev"
+	aboutLicense   = "Apache License 2.0"
+	aboutCopyright = "Copyright 2026 Motty contributors"
 )
 
-// linkMark is how a place to go is drawn: the glyph and its size, the chip it
-// stands on and the color it is drawn in. A glyph that carries colors of its
-// own (the QQ penguin) keeps them; the ink then only says how solid it is. A
-// mark that comes as a picture, such as the application's own icon, brings its
-// tile with it and is drawn as it is.
+// linkMark 保存上游项目卡片使用的图标及其绘制参数，支持矢量图标与品牌位图。
 type linkMark struct {
 	icon    uint8
 	chip    gfx.Color
@@ -39,49 +35,25 @@ type linkMark struct {
 	picture func() gfx.Bitmap
 }
 
-// aboutMarkInk and aboutMarkTile are the white a brand mark is drawn on and the
-// color it is drawn in, which is what most of these logos ask for.
+// 关于页保留上游源码和桌面框架的来源标识。
 var (
-	aboutMarkInk  = gfx.RGB(0xFF, 0xFF, 0xFF)
-	aboutMarkTile = gfx.RGB(0xFF, 0xFF, 0xFF)
-)
-
-// The community's own marks, on the chip each one is drawn for: the logos that
-// come in color stand on white, and the ones drawn white take their service's
-// hue. These are the only hues on the page, so a place to go is told apart by
-// the service it opens rather than by a decoration the page invented.
-var (
-	aboutQQMark      = linkMark{icon: iconQQ, chip: aboutMarkTile, ink: aboutMarkInk, size: 21}                   // Tencent's penguin
-	aboutWeChatMark  = linkMark{icon: iconWeChat, chip: gfx.RGB(0x07, 0xC1, 0x60), ink: aboutMarkInk, size: 16}   // WeChat's green
-	aboutDiscordMark = linkMark{icon: iconDiscord, chip: aboutMarkTile, ink: gfx.RGB(0x58, 0x65, 0xF2), size: 17} // Discord's blurple
-	aboutIssuesMark  = linkMark{icon: iconBug, chip: gfx.RGB(0xC0, 0x55, 0x4E), ink: aboutMarkInk, size: 16}      // a bug's red, kept quiet
-)
-
-// The project's three: GitHub's mark on the same white chip the community icons
-// use, the application's own icon for the site it opens, and Viva's logo for the
-// framework the window is built on.
-var (
-	aboutRepoMark = linkMark{icon: iconGitHub, chip: aboutMarkTile, ink: gfx.RGB(0x18, 0x17, 0x17), size: 17}
-	aboutDocsMark = linkMark{picture: aboutIconTile}
+	aboutRepoMark = linkMark{icon: iconGitHub, chip: gfx.RGB(0xFF, 0xFF, 0xFF), ink: gfx.RGB(0x18, 0x17, 0x17), size: 17}
 	aboutVivaMark = linkMark{picture: aboutVivaTile}
 )
 
-// aboutIconTile is the application icon in its rounded tile, the same mark the
-// Dock shows, ready for the About page to paint at its own size.
+// aboutIconTile 提供品牌图标的方形预览，供外观设置展示图标配色。
 var aboutIconTile = embeddedBitmap(assets.IconTile, 1<<60|3)
 
 // aboutVivaTile is Viva's logo on its own rounded tile, drawn at the same size.
 var aboutVivaTile = embeddedBitmap(assets.VivaTile, 1<<60|4)
 
 var (
-	hitAboutCopyInfo = tree.ID(settingsHits, "settings-about-copy")
-	hitAboutQQ       = tree.ID(settingsHits, "settings-about-qq")
-	hitAboutWeChat   = tree.ID(settingsHits, "settings-about-wechat")
-	hitAboutDiscord  = tree.ID(settingsHits, "settings-about-discord")
-	hitAboutIssues   = tree.ID(settingsHits, "settings-about-issues")
-	hitAboutRepo     = tree.ID(settingsHits, "settings-about-repo")
-	hitAboutDocs     = tree.ID(settingsHits, "settings-about-docs")
-	hitAboutViva     = tree.ID(settingsHits, "settings-about-viva")
+	hitAboutCopyInfo   = tree.ID(settingsHits, "settings-about-copy")
+	hitAboutLicense    = tree.ID(settingsHits, "settings-about-license")
+	hitAboutNotice     = tree.ID(settingsHits, "settings-about-notice")
+	hitAboutThirdParty = tree.ID(settingsHits, "settings-about-third-party")
+	hitAboutRepo       = tree.ID(settingsHits, "settings-about-repo")
+	hitAboutViva       = tree.ID(settingsHits, "settings-about-viva")
 )
 
 // aboutBuildInfo is what this copy of the program is: its version, the platform
@@ -104,7 +76,7 @@ var aboutFacts = sync.OnceValue(func() aboutBuildInfo {
 
 func readAboutFacts(info *debug.BuildInfo) aboutBuildInfo {
 	facts := aboutBuildInfo{
-		version:  update.Current,
+		version:  buildinfo.Version,
 		platform: aboutPlatform(runtime.GOOS, runtime.GOARCH),
 		runtime:  runtime.Version(),
 	}
@@ -129,7 +101,7 @@ func readAboutFacts(info *debug.BuildInfo) aboutBuildInfo {
 			}
 		}
 	}
-	facts.copyText = "Motty " + facts.version + "\nplatform: " + facts.platform + "\nruntime: " + facts.runtime + "\n"
+	facts.copyText = buildinfo.ProductName + " " + facts.version + "\nplatform: " + facts.platform + "\nruntime: " + facts.runtime + "\n"
 	if facts.build != "" {
 		facts.copyText += "build: " + facts.build + "\n"
 	}
@@ -255,8 +227,21 @@ func (page *settingsPage) linkMarkIcon(mark linkMark) {
 	})
 }
 
-// paintAboutSettings paints the About category: what this copy is, how to bring
-// it up to date, where to report a problem and where the project lives.
+// noticeRow 在设置页内展开所选版权文件，以便用户离线阅读随程序分发的原文。
+func (page *settingsPage) noticeRow(id gfx.ID, title, description, body string) {
+	// 按当前展开状态提供操作，让键盘和鼠标均可读完并收起正文。
+	open := page.state.settings.aboutDocument == id
+	action := page.state.messages.About.Read
+	if open {
+		action = page.state.messages.About.Collapse
+	}
+	page.actionRow(title, description, false, components.ButtonAction{ID: id, Label: action, Variant: components.ButtonOutline})
+	if open {
+		page.hintRow(body)
+	}
+}
+
+// paintAboutSettings 展示当前构建信息、随程序分发的版权文件和上游项目来源。
 func (state *State) paintAboutSettings(page *settingsPage) {
 	m, pal := state.messages, state.pal
 	facts := aboutFacts()
@@ -304,35 +289,22 @@ func (state *State) paintAboutSettings(page *settingsPage) {
 				})
 			})
 		})
-		// The update controls change the copy the facts above describe, so they
-		// sit with it rather than among the application's other preferences.
-		page.group(m.About.UpdateTitle, func() {
-			state.paintUpdateRows(page)
-		})
-		page.group(m.About.CommunityTitle, func() {
-			page.tileBox(func() {
-				page.pair(func() {
-					page.linkCard(hitAboutQQ, aboutQQMark, m.About.QQ, m.About.QQDescription)
-				}, func() {
-					page.linkCard(hitAboutWeChat, aboutWeChatMark, m.About.WeChat, m.About.WeChatDescription)
-				})
-				page.pair(func() {
-					page.linkCard(hitAboutDiscord, aboutDiscordMark, m.About.Discord, "")
-				}, func() {
-					page.linkCard(hitAboutIssues, aboutIssuesMark, m.About.Issues, "")
-				})
-			})
+		// 仅为明确接入当前产品更新渠道的构建展示更新操作。
+		if state.options.CheckUpdate != nil {
+			page.group(m.Tools.GeneralUpdate, func() { state.paintUpdateRows(page) })
+		}
+		page.group(m.About.Notices, func() {
+			page.noticeRow(hitAboutLicense, aboutLicense, "", notices.License)
+			page.noticeRow(hitAboutNotice, m.About.Attribution, aboutCopyright, notices.Attribution)
+			page.noticeRow(hitAboutThirdParty, m.About.ThirdParty, "", notices.ThirdParty)
 		})
 		page.group(m.About.ProjectTitle, func() {
 			page.tileBox(func() {
 				page.pair(func() {
-					page.linkCard(hitAboutRepo, aboutRepoMark, m.About.Repo, "")
+					page.linkCard(hitAboutRepo, aboutRepoMark, m.About.Repo, aboutRepoURL)
 				}, func() {
-					page.linkCard(hitAboutDocs, aboutDocsMark, m.About.Docs, "")
+					page.linkCard(hitAboutViva, aboutVivaMark, m.About.Viva, aboutVivaURL)
 				})
-				page.pair(func() {
-					page.linkCard(hitAboutViva, aboutVivaMark, m.About.Viva, "")
-				}, func() {})
 			})
 		})
 	})
@@ -344,18 +316,15 @@ func (state *State) clickAboutSettings(id gfx.ID) bool {
 	switch id {
 	case hitAboutCopyInfo:
 		state.copyAboutInfo()
-	case hitAboutQQ:
-		state.openExternal(aboutQQURL)
-	case hitAboutWeChat:
-		state.openExternal(aboutWeChatURL)
-	case hitAboutDiscord:
-		state.openExternal(aboutDiscordURL)
-	case hitAboutIssues:
-		state.openExternal(aboutIssuesURL)
+	case hitAboutLicense, hitAboutNotice, hitAboutThirdParty:
+		// 一次展示一份完整的本地文件，再次点击即可收起。
+		if state.settings.aboutDocument == id {
+			state.settings.aboutDocument = gfx.ID{}
+		} else {
+			state.settings.aboutDocument = id
+		}
 	case hitAboutRepo:
 		state.openExternal(aboutRepoURL)
-	case hitAboutDocs:
-		state.openExternal(aboutDocsURL)
 	case hitAboutViva:
 		state.openExternal(aboutVivaURL)
 	default:

@@ -11,7 +11,7 @@ import (
 )
 
 // xshellLaunchPath reports whether args name one existing .xsh file to open.
-// File association and "motty path/to/session.xsh" both arrive that way. A bare
+// File association and "OpenTerm path/to/session.xsh" both arrive that way. A bare
 // name that is not a file is left for the usual target parser.
 func xshellLaunchPath(args []string) (string, bool) {
 	var path string

@@ -1,8 +1,8 @@
 ---
 title: Security
-description: What Motty protects, what it does not, and how to report a problem.
+description: What OpenTerm protects, what it does not, and how to report a problem.
 ---
-## What Motty does
+## What OpenTerm does
 
 - Host-key verification happens before any credential is sent.
 - Saved passwords and passphrases use an AES-256-GCM vault. The system secret
@@ -15,16 +15,15 @@ description: What Motty protects, what it does not, and how to report a problem.
   **Allow all** also lets them edit notes and write Markdown files already linked
   as notes.
 - RDP certificates are pinned only after an explicit trust decision.
-- Motty has no analytics. The optional update check contacts GitHub Releases and is
-  off by default.
+- OpenTerm has no analytics. This checkout has no OpenTerm update feed configured.
 
 ## Application lock
 
-Set a master password of at least six characters in **Settings → Security → Application lock**. Click the lock button above the local terminal or press `Ctrl+Shift+L` (`Command+Shift+L` on macOS) to hide all Motty windows using the same profile. After a restart, unlock before resuming the workspace.
+Set a master password of at least six characters in **Settings → Security → Application lock**. Click the lock button above the local terminal or press `Ctrl+Shift+L` (`Command+Shift+L` on macOS) to hide all OpenTerm windows using the same profile. After a restart, unlock before resuming the workspace.
 
 Use the same settings group to change the password or enable Windows Hello, Touch ID, or the system password on a supported device. The master password remains available if system verification is canceled or fails. You can turn off system unlock directly in Settings.
 
-Application lock controls access to Motty's interface. Motty stores a local password verifier. Connection settings and credentials use their existing storage, and other software can read the profile with its existing file permissions.
+Application lock controls access to OpenTerm's interface. OpenTerm stores a local password verifier. Connection settings and credentials use their existing storage, and other software can read the profile with its existing file permissions.
 
 ## What it does not do
 

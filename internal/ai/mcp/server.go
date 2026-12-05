@@ -143,7 +143,7 @@ func New(cfg Config) (*Server, error) {
 		s.guidance = instructions
 	}
 	if s.name == "" {
-		s.name = "motty"
+		s.name = "OpenTerm"
 	}
 	if s.ver == "" {
 		s.ver = "0"
@@ -256,7 +256,7 @@ func (s *Server) serveHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.authorized(r.Header.Get("Authorization")) {
-		w.Header().Set("WWW-Authenticate", `Bearer realm="motty-mcp"`)
+		w.Header().Set("WWW-Authenticate", `Bearer realm="OpenTerm-mcp"`)
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}

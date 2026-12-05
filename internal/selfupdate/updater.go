@@ -1,3 +1,5 @@
+// OpenTerm 对此文件作了修改。
+
 package selfupdate
 
 import (
@@ -146,7 +148,7 @@ func (updater *Updater) Prepare(ctx context.Context, client *http.Client, releas
 	// A delta is tried first when the signed feed lists one for the running
 	// version. A patch that does not fit, or cannot be applied, is not a failed
 	// update: the full archive is downloaded instead.
-	if release.Asset.FeedVerified {
+	if release.Asset.FeedVerified && install.Kind != KindLinuxDeb {
 		if patch, ok := release.Asset.PatchFrom(update.Current); ok {
 			if staged, err := updater.preparePatch(ctx, client, release, patch, progress, phase); err == nil {
 				return staged, nil
@@ -181,9 +183,10 @@ func (updater *Updater) Prepare(ctx context.Context, client *http.Client, releas
 		if err := ExtractZip(archive, unpacked); err != nil {
 			return Staged{}, err
 		}
-		app := filepath.Join(unpacked, filepath.Base(install.Root))
-		if info, err := os.Stat(app); err != nil || !info.IsDir() {
-			return Staged{}, fmt.Errorf("selfupdate: the package does not hold %s", filepath.Base(install.Root))
+		// 发布包中的名称固定，用户可以自行重命名本机的 .app。
+		app := filepath.Join(unpacked, executableName+".app")
+		if err := install.Kind.checkPayloadProgram(app); err != nil {
+			return Staged{}, err
 		}
 		if err := verifyMac(ctx, app, want); err != nil {
 			return Staged{}, err
@@ -201,7 +204,7 @@ func (updater *Updater) Prepare(ctx context.Context, client *http.Client, releas
 		if err := extractPortable(archive, unpacked); err != nil {
 			return Staged{}, err
 		}
-		candidate := filepath.Join(unpacked, "motty.exe")
+		candidate := filepath.Join(unpacked, windowsExecutableName)
 		if err := verifyPortableArchitecture(candidate); err != nil {
 			return Staged{}, err
 		}
@@ -220,14 +223,34 @@ func (updater *Updater) Prepare(ctx context.Context, client *http.Client, releas
 		if err != nil {
 			return Staged{}, err
 		}
-		if _, err := os.Stat(filepath.Join(script, filepath.Base(install.Exe))); err != nil {
-			return Staged{}, fmt.Errorf("selfupdate: the package does not hold %s", filepath.Base(install.Exe))
+		if err := install.Kind.checkPayloadProgram(script); err != nil {
+			return Staged{}, err
 		}
 		staged.Path = script
 	case KindLinuxDeb:
 		staged.Path = archive
 	}
 	return staged, nil
+}
+
+// checkPayloadProgram 检查展开后的程序包是否含有当前平台会重启的 OpenTerm 主程序。
+func (kind Kind) checkPayloadProgram(root string) error {
+	// macOS 的签名包保留 Contents 层级，Windows 和 Linux 的载荷直接放置可执行文件。
+	relative := executableName
+	switch kind {
+	case KindMacApp:
+		relative = filepath.Join("Contents", "MacOS", executableName)
+	case KindWindowsSetup, KindWindowsPortable:
+		relative = windowsExecutableName
+	}
+	info, err := os.Lstat(filepath.Join(root, relative))
+	if err != nil || !info.Mode().IsRegular() || info.Size() == 0 {
+		return fmt.Errorf("selfupdate: the package does not hold %s", relative)
+	}
+	if (kind == KindMacApp || kind == KindLinuxPrefix) && info.Mode().Perm()&0o111 == 0 {
+		return fmt.Errorf("selfupdate: %s in the package is not executable", relative)
+	}
+	return nil
 }
 
 // preparePatch downloads a delta and applies it to the running installation in
@@ -258,6 +281,12 @@ func (updater *Updater) preparePatch(ctx context.Context, client *http.Client, r
 	}
 	payload, err := update.ApplyPatch(path, patch.FromVersion, release.Version)
 	if err != nil {
+		os.RemoveAll(dir)
+		return Staged{}, err
+	}
+	// 补丁与完整包使用同一程序名，无法重启的补丁回退至完整下载。
+	if err := updater.install.Kind.checkPayloadProgram(payload); err != nil {
+		os.RemoveAll(payload)
 		os.RemoveAll(dir)
 		return Staged{}, err
 	}

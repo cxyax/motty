@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
+# OpenTerm 对此文件作了修改。
 # Clear the caches a development run can keep serving from, test the file
 # panel, then build and launch one development copy.
 #
 # Usage:
-#   tools/dev_check.sh                 test, then launch motty-dev once
+#   tools/dev_check.sh                 test, then launch OpenTerm once
 #   tools/dev_check.sh --watch         test, then launch it in watch mode
 #   tools/dev_check.sh -- -run Star    add arguments to the scoped test run
 #
@@ -33,8 +34,8 @@ while [ "$#" -gt 0 ]; do
 	esac
 done
 
-bin=${MOTTY_DEV_BIN:-/tmp/motty-dev}
-launch_log=${MOTTY_DEV_LOG:-/tmp/motty-dev.log}
+bin=${MOTTY_DEV_BIN:-$PWD/build/dev/OpenTerm}
+launch_log=${MOTTY_DEV_LOG:-$PWD/build/dev/OpenTerm.log}
 
 printf '==> clearing test results and any stale development build\n'
 go clean -testcache
@@ -51,7 +52,7 @@ if ! go test ./internal/workbench/ -count=1 -run "$pattern" "$@"; then
 	exit 1
 fi
 
-printf '==> launching motty-dev\n'
+printf '==> launching OpenTerm\n'
 if [ "$watch" -eq 1 ]; then
 	exec tools/dev.sh
 fi

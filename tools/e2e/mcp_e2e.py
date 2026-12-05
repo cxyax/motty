@@ -3,8 +3,8 @@
 bridge, against the loopback SSH fixture on port 2222:
 
     cd tools/e2esshd && go build -o /tmp/e2esshd . && /tmp/e2esshd 2222 &
-    go build -tags vivahead -o /tmp/motty-head ./cmd/motty
-    go build -o /tmp/motty-bin ./cmd/motty
+    go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
+    go build -o /tmp/motty-bin ./cmd/OpenTerm
     python3 tools/e2e/mcp_e2e.py
 
 Chinese labels; coordinates are logical pixels of the 1400x900 window. It turns

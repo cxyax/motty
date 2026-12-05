@@ -2,7 +2,7 @@
 # password embedded in the link answers the first password question itself.
 # Against the loopback SSH fixture:
 #
-#   go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
 #   go build -o /tmp/motty-e2esshd ./tools/e2esshd
 #   MOTTY_LANG=en /tmp/motty-e2esshd 2248 &
 #   MOTTY_LANG=en python3 tools/headless_drive.py "$(mktemp -d)" tools/e2e/bastion_link_e2e.txt

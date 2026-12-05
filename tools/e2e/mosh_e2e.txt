@@ -2,7 +2,7 @@
 # loopback SSH connection. Needs a headless Viva build, the mosh package on this
 # machine (mosh-server on PATH), and the e2esshd fixture with exec allowed:
 #
-#   go build -tags vivahead,dev -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead,dev -o /tmp/motty-head ./cmd/OpenTerm
 #   (cd tools/e2esshd && go build -o /tmp/e2esshd .) && E2E_ALLOW_EXEC=1 /tmp/e2esshd 2259 &
 #   MOTTY_LANG=en python3 tools/headless_drive.py "$(mktemp -d)" tools/e2e/mosh_e2e.txt
 #

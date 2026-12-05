@@ -15,10 +15,10 @@ import (
 // fence is the user's and is only ever edited where the user already put a
 // Host block of exactly one name.
 const (
-	managedBegin       = "# --- motty: begin synced hosts (edits here sync back into Motty) ---"
-	managedEnd         = "# --- motty: end synced hosts ---"
-	managedBeginPrefix = "# --- motty: begin"
-	managedEndPrefix   = "# --- motty: end"
+	managedBegin       = "# --- OpenTerm: begin synced hosts (edits here sync back into Motty) ---"
+	managedEnd         = "# --- OpenTerm: end synced hosts ---"
+	managedBeginPrefix = "# --- OpenTerm: begin"
+	managedEndPrefix   = "# --- OpenTerm: end"
 )
 
 var (

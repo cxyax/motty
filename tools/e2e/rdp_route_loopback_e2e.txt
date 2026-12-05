@@ -3,7 +3,7 @@
 # the SSH fixture and dials the RDP port from there; the RDP host has no SSH
 # server of its own, so the picture can only appear if the route carried it.
 #
-#   go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
 #   docker build --platform linux/amd64 -t motty-e2e-rdp:latest tools/live/rdp
 #   docker run -d --name motty-e2e-rdp -p 127.0.0.1:3389:3389 motty-e2e-rdp:latest
 #   (cd tools/e2esshd && go build -o /tmp/e2esshd .) && /tmp/e2esshd 2222 127.0.0.1:3389 &

@@ -230,10 +230,10 @@ func TestDevelopmentProfileDoesNotImportProductionSyncOrCredentials(t *testing.T
 		t.Skip("development profile")
 	}
 	options := Options{}.withDefaults()
-	if filepath.Base(filepath.Dir(options.KnownHostsPath)) != "motty-dev" {
+	if filepath.Base(filepath.Dir(options.KnownHostsPath)) != "OpenTerm-dev" {
 		t.Fatalf("development uses production data: %s", options.KnownHostsPath)
 	}
-	if keyService("motty vault") == "motty vault" {
+	if keyService("OpenTerm vault") == "OpenTerm vault" {
 		t.Fatal("development uses production credential namespace")
 	}
 	source := futureConfigState(t, configFormat)

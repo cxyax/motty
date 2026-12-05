@@ -175,14 +175,14 @@ func TestBundledConPTYDeliversColorQueriesAndKeepsSyncBlocksAtomic(t *testing.T)
 
 	begin := strings.Index(stream, "\x1b[?2026h")
 	finish := strings.Index(stream, "\x1b[?2026l")
-	block := strings.Index(stream, "motty-conpty-sync-marker")
+	block := strings.Index(stream, "OpenTerm-conpty-sync-marker")
 	if begin < 0 || finish < 0 || block < 0 {
 		t.Fatalf("the synchronized block is incomplete: begin=%d finish=%d marker=%d", begin, finish, block)
 	}
 	if block < begin || block > finish {
 		t.Errorf("the block's content reached the terminal outside DECSET 2026: begin=%d marker=%d finish=%d", begin, block, finish)
 	}
-	if again := strings.Index(stream[finish:], "motty-conpty-sync-marker"); again >= 0 {
+	if again := strings.Index(stream[finish:], "OpenTerm-conpty-sync-marker"); again >= 0 {
 		t.Errorf("the content was painted again after the synchronized update ended")
 	}
 }

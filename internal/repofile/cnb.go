@@ -17,7 +17,7 @@ const cnbUser = "cnb"
 // it only has to be well formed.
 const (
 	commitName  = "Motty"
-	commitEmail = "motty@localhost"
+	commitEmail = "OpenTerm@localhost"
 )
 
 // cnbAttempts bounds how often an upload starts over when the branch moved

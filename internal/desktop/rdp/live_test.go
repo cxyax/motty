@@ -257,7 +257,7 @@ func TestLiveSessionPaintsAndTakesInput(t *testing.T) {
 	if err := session.SendText("héllo 世界"); err != nil {
 		t.Errorf("send text: %v", err)
 	}
-	if err := session.SetClipboard("motty clipboard"); err != nil {
+	if err := session.SetClipboard("OpenTerm clipboard"); err != nil {
 		t.Errorf("set clipboard: %v", err)
 	}
 	session.SetActive(false)

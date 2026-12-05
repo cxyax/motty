@@ -319,7 +319,7 @@ func TestARightHandPromptAndGreySuggestionsAreNotPartOfTheCommand(t *testing.T) 
 
 func TestAPromptOfSeveralLinesIsRead(t *testing.T) {
 	s := newShell(t, 60)
-	s.out("\r\n~/projects/motty on main")
+	s.out("\r\n~/projects/OpenTerm on main")
 	s.prompt("\r\n❯ ")
 	s.typeEchoed("go test ./...")
 	s.wantRecorded("go test ./...")

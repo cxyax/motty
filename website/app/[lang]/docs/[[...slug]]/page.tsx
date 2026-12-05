@@ -1,3 +1,4 @@
+/** 按语言渲染文档内容和对应的导航、搜索引擎元数据。 */
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -27,7 +28,7 @@ export default async function Page(props: PageProps<'/[lang]/docs/[[...slug]]'>)
   const description = page.data.description ?? copy[lang].description;
   const MDX = page.data.body;
 
-  const trail = [{ name: 'Motty', path: '' }, { name: lang === 'zh' ? '文档' : 'Documentation', path: '/docs' }];
+  const trail = [{ name: site.name, path: '/docs' }];
   if (page.slugs.length > 0) trail.push({ name: page.data.title, path });
 
   const dates = docsDates(page.slugs, lang);
@@ -69,8 +70,7 @@ export async function generateMetadata(props: PageProps<'/[lang]/docs/[[...slug]
   const lang = resolveLang(params.lang);
   const text = copy[lang];
   const isIndex = page.slugs.length === 0;
-  // The docs index is titled "Motty" in its frontmatter; as a page title that
-  // would read "Motty | Motty", so it gets an absolute title instead.
+  // 文档首页使用完整标题，避免品牌重复。
   const title = isIndex ? `${site.name} — ${lang === 'zh' ? '文档' : 'Documentation'}` : page.data.title;
   const description = page.data.description ?? text.description;
   const path = docsPath(page.slugs);
@@ -79,7 +79,7 @@ export async function generateMetadata(props: PageProps<'/[lang]/docs/[[...slug]
   const available = locales.filter((candidate) => source.getPage(page.slugs, candidate) !== undefined);
 
   // The <title> template does not reach the card tags, so build the same shape
-  // here: "Install | Motty" reads better on a share card than "Install".
+  // 社交卡片也保留文档所属的产品名称。
   const socialTitle = isIndex ? title : `${title} | ${site.name}`;
 
   return {

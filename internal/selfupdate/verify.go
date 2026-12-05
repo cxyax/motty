@@ -1,3 +1,5 @@
+// OpenTerm 对此文件作了修改。
+
 package selfupdate
 
 import (
@@ -12,7 +14,7 @@ import (
 
 // ErrUnsigned means the running program is not signed in a way a download can be
 // compared with, so there is nothing to hold an update to.
-var ErrUnsigned = errors.New("selfupdate: this copy of Motty is not signed by a developer certificate, so an update cannot be checked against it")
+var ErrUnsigned = errors.New("selfupdate: this copy of OpenTerm is not signed by a developer certificate, so an update cannot be checked against it")
 
 // ErrNotAccepted means the system refused to run the new version. A ticket that
 // is not stapled to the download, and a machine that cannot reach the notarization

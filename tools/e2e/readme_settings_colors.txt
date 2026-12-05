@@ -1,7 +1,7 @@
 # The README's terminal-colour shot (assets/readme-settings-colors.png): the
 # Settings page open at Terminal > Terminal colors, in the light appearance.
 #
-#   go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
 #   MOTTY_LANG=en python3 tools/headless_drive.py "$(mktemp -d)" tools/e2e/readme_settings_colors.txt
 #
 # Light is chosen in Settings rather than with the appearance line: Motty opens

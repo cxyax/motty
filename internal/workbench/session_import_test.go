@@ -12,6 +12,8 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/app"
+	"github.com/vivaui/viva/gfx"
+	"github.com/vivaui/viva/text"
 	"github.com/vivaui/viva/ui"
 	"golang.org/x/text/encoding/simplifiedchinese"
 	_ "modernc.org/sqlite"
@@ -138,7 +140,7 @@ func TestImportingMobaXtermSessionsAddsGroupedHostsOnceAndSaysWhatItLeftOut(t *t
 		t.Fatalf("summary = %q", result.summary)
 	}
 	warnings := strings.Join(result.warnings[:result.visible], "\n")
-	if !strings.Contains(warnings, "not imported") || !strings.Contains(warnings, "No readable SSH passwords") {
+	if !strings.Contains(warnings, "not imported") || !strings.Contains(warnings, state.messages.Tools.ImportWarningPasswords) {
 		t.Fatalf("warnings = %q", warnings)
 	}
 	if !strings.Contains(warnings, "Production (prod.example.com) was not imported") {
@@ -265,17 +267,20 @@ func TestImportingSessionsToleratesCancelAndBadFiles(t *testing.T) {
 	var answer error
 	var paths []string
 	options.OpenFiles = func(app.OpenFileOptions) ([]string, error) { return paths, answer }
+	options.OpenDirectory = func(app.OpenDirectoryOptions) (string, error) { return "", answer }
 	state := newTestState(t, options)
-
-	answer = app.ErrCanceled
 	state.Click(hitImportSessions)
-	state.Click(hitImportXshell)
-	if state.modal != modalNone || state.status != state.messages.Tools.ImportCanceled {
-		t.Fatalf("modal %d status %q", state.modal, state.status)
+	for _, cancel := range []error{app.ErrCanceled, nil} {
+		answer = cancel
+		for _, id := range []gfx.ID{hitImportXshell, hitImportXterminal, hitImportTabby} {
+			state.Click(id)
+			if state.modal != modalImportSessions || len(state.fileNotices.items) != 0 || len(state.hosts) != 0 {
+				t.Fatalf("canceling %s did not leave the chooser ready to retry", tree.Text(id))
+			}
+		}
 	}
 
 	answer = errors.New("no picker")
-	state.Click(hitImportSessions)
 	state.Click(hitImportPuTTY)
 	if state.status != state.messages.ActionFeedback.FilePickerFailed {
 		t.Fatalf("status = %q", state.status)
@@ -283,13 +288,11 @@ func TestImportingSessionsToleratesCancelAndBadFiles(t *testing.T) {
 
 	answer = nil
 	paths = []string{filepath.Join(t.TempDir(), "nothing.xsh")}
-	state.Click(hitImportSessions)
 	state.Click(hitImportXshell)
-	if want := fmt.Sprintf(state.messages.ActionFeedback.ImportSessionsFailedFmt, "Xshell"); state.modal != modalNone || len(state.hosts) != 0 || state.status != want {
+	if want := fmt.Sprintf(state.messages.ActionFeedback.ImportSessionsFailedFmt, "Xshell"); state.modal != modalImportSessions || len(state.hosts) != 0 || state.status != want {
 		t.Fatalf("modal %d, hosts %d, status %q", state.modal, len(state.hosts), state.status)
 	}
 
-	state.Click(hitImportSessions)
 	state.Click(hitImportSessionsCancel)
 	if state.modal != modalNone {
 		t.Fatalf("modal = %d", state.modal)
@@ -836,7 +839,7 @@ func TestImportingSecureCRTSessionsAsksForItsSessionsFolder(t *testing.T) {
 		t.Fatalf("summary = %q", result.summary)
 	}
 	warnings := strings.Join(result.warnings[:result.visible], "\n")
-	if !strings.Contains(warnings, "No readable SSH passwords") {
+	if !strings.Contains(warnings, state.messages.Tools.ImportWarningPasswords) {
 		t.Fatalf("warnings = %q", warnings)
 	}
 }
@@ -923,12 +926,13 @@ func TestImportingFinalShellSessionsAsksForItsDataFolder(t *testing.T) {
 		t.Fatalf("summary = %q", result.summary)
 	}
 	warnings := strings.Join(result.warnings[:result.visible], "\n")
-	if !strings.Contains(warnings, "No readable SSH passwords") {
+	if !strings.Contains(warnings, state.messages.Tools.ImportWarningPasswords) {
 		t.Fatalf("warnings = %q", warnings)
 	}
 }
 
-func TestImportingXterminalConnectionsAddsTheirGroups(t *testing.T) {
+func xterminalTestFolder(t *testing.T) string {
+	t.Helper()
 	root := filepath.Join(t.TempDir(), "XTerminal")
 	path := filepath.Join(root, "sqlite", "local-store.db")
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
@@ -946,7 +950,8 @@ func TestImportingXterminalConnectionsAddsTheirGroups(t *testing.T) {
 		t.Fatal(err)
 	}
 	rows := []struct{ key, payload string }{
-		{"u-GeneralDatabaseLocalImp-SERVER", `{"_id":"prod","type":"SERVER","name":"Production","parentId":null}`},
+		{"u-GeneralDatabaseLocalImp-SERVER", `{"_id":"clients","type":"SERVER","name":"Clients"}`},
+		{"u-GeneralDatabaseLocalImp-SERVER", `{"_id":"prod","type":"SERVER","name":"Production","parentId":"clients"}`},
 		{"u-GeneralDatabaseLocalImp-ServerDatabaseLocalImp", `{"_id":"h1","title":"Web","host":"web.example.test","port":2222,"username":"deploy","groupId":"prod","authType":"password","password":"secret","connectionConfig":{"init":{"bash":"cd /srv"}}}`},
 		{"u-GeneralDatabaseLocalImp-ServerDatabaseLocalImp", `{"_id":"h2","title":"DB","host":"db.example.test","port":22,"username":"admin"}`},
 	}
@@ -961,7 +966,11 @@ func TestImportingXterminalConnectionsAddsTheirGroups(t *testing.T) {
 	if err := store.Close(); err != nil {
 		t.Fatal(err)
 	}
+	return root
+}
 
+func TestImportingXterminalConnectionsAddsTheirGroups(t *testing.T) {
+	root := xterminalTestFolder(t)
 	options := freshOptions(t)
 	options.Keystore = &memKeys{}
 	var request app.OpenDirectoryOptions
@@ -972,8 +981,8 @@ func TestImportingXterminalConnectionsAddsTheirGroups(t *testing.T) {
 	state := newTestState(t, options)
 	state.Click(hitImportMenu)
 	clickPageMenuRow(t, state, state.messages.Tools.ImportSessions)
-	if _, texts := paintedTexts(state); !contains(texts, "Xterminal") {
-		t.Fatal("the import chooser has no Xterminal button")
+	if _, texts := paintedTexts(state); !contains(texts, state.messages.Tools.ImportXterminalFolder) || !contains(texts, state.messages.Tools.ImportXterminalExport) {
+		t.Fatal("the import chooser must distinguish the Xterminal folder and SSH text")
 	}
 	state.Click(hitImportXterminal)
 	if !strings.Contains(request.Title, "Xterminal") || !strings.Contains(request.Title, "data folder") {
@@ -983,15 +992,171 @@ func TestImportingXterminalConnectionsAddsTheirGroups(t *testing.T) {
 		t.Fatalf("modal %d, hosts %d", state.modal, len(state.hosts))
 	}
 	web := state.hosts[0]
-	if web.Label != "Web" || web.Group != "Production" || web.Address != "web.example.test" || web.User != "deploy" || web.Port != 2222 || web.LoginCommand != "cd /srv" {
+	if web.Label != "Web" || web.Group != "Clients/Production" || web.Address != "web.example.test" || web.User != "deploy" || web.Port != 2222 || web.LoginCommand != "cd /srv" {
 		t.Fatalf("web = %+v", web)
 	}
 	if db := state.hosts[1]; db.Label != "DB" || db.Group != "" || db.Address != "db.example.test" {
 		t.Fatalf("db = %+v", db)
 	}
 	result := state.hostImportResult
-	if strings.Contains(strings.Join(result.warnings[:result.visible], "\n"), "secret") {
-		t.Fatal("an imported password appeared in the result warnings")
+	warnings := strings.Join(result.warnings[:result.visible], "\n")
+	if strings.Contains(warnings, "secret") || !strings.Contains(warnings, state.messages.Tools.ImportXterminalExport) {
+		t.Fatal("the result should explain the SSH text option without displaying a password")
+	}
+}
+
+func TestXterminalReimportOnlyFillsMissingGroups(t *testing.T) {
+	root := xterminalTestFolder(t)
+	options := freshOptions(t)
+	options.OpenDirectory = func(app.OpenDirectoryOptions) (string, error) { return root, nil }
+	state := newTestState(t, options)
+	const export = "host=web.example.test port=2222 title=Web user=deploy authType=password password=fixture groupId=prod"
+	openText := func() {
+		state.Click(hitImportSessions)
+		state.Click(hitImportXterminalExport)
+		state.form.set(0, export)
+		state.Click(hitFormSubmit)
+	}
+	openText()
+	state.Click(hitImportSavePasswords) // skip the optional group lookup
+	if len(state.hosts) != 1 || state.hosts[0].Group != "" {
+		t.Fatal("an opaque ID became a visible group")
+	}
+	id := state.hosts[0].CatalogID
+	state.Click(hitHostImportDone)
+	openText()
+	state.chooseXterminalGroupFolder()
+	if len(state.sessionImport.plan.groupFills) != 1 || state.hosts[0].Group != "" {
+		t.Fatal("group fill was missing or applied before confirmation")
+	}
+	state.Click(hitImportConnectionsOnly) // no new hosts, no vault writes
+	restarted := newTestState(t, options)
+	if len(restarted.hosts) != 1 || restarted.hosts[0].CatalogID != id || restarted.hosts[0].Group != "Clients/Production" || restarted.hostGroupIndex("Clients") < 0 {
+		t.Fatal("the group-only repair did not preserve the host and persist its hierarchy")
+	}
+	if value, found := vaultValue(t, restarted, hostSecretName(id, hostPasswordPart)); !found || value != "fixture" {
+		t.Fatal("restoring a group changed a password")
+	}
+	// The full folder import can repair an older ungrouped text import too,
+	// but it must not move a host the user has already filed elsewhere.
+	for _, previous := range []string{"", "My group"} {
+		restarted.hosts[0].Group = previous
+		restarted.Click(hitImportSessions)
+		restarted.Click(hitImportXterminal)
+		want := previous
+		if want == "" {
+			want = "Clients/Production"
+		}
+		if len(restarted.hosts) != 2 || restarted.hosts[0].Group != want {
+			t.Fatal("folder import duplicated the host, missed the group or overwrote a saved group")
+		}
+		restarted.Click(hitHostImportDone)
+	}
+}
+
+func TestXterminalSSHTextRequiresConsentAndFillsOnlyMissingPasswords(t *testing.T) {
+	const exported = "host=web.example.test user=dev authType=password password=fixture-one\n" +
+		"host=db.example.test user=dev authType=password password=fixture-two"
+	options := freshOptions(t)
+	options.Keystore = &memKeys{}
+	options.OpenFiles = func(app.OpenFileOptions) ([]string, error) {
+		t.Fatal("pasting must not open a file picker")
+		return nil, nil
+	}
+	state := newTestState(t, options)
+	openExport := func() {
+		t.Helper()
+		state.Click(hitImportSessions)
+		state.Click(hitImportXterminalExport)
+		editor := state.EditorFor(hitFormFieldList.At(0))
+		if state.modal != modalForm || editor == nil || editor.RuneCount() != 0 {
+			t.Fatal("expected an empty paste editor")
+		}
+		editor.Insert(exported)
+		if _, texts := paintedTexts(state); strings.Contains(strings.Join(texts, " "), "fixture-") {
+			t.Fatal("the pasted export was not masked")
+		}
+		state.Click(hitFormSubmit)
+		if state.modal != modalSessionImportPreview || state.form.count != 0 {
+			t.Fatal("expected password consent preview")
+		}
+	}
+	openExport()
+	if _, texts := paintedTexts(state); len(state.hosts) != 0 || state.sessionImport.eligible != 2 || strings.Contains(strings.Join(texts, " "), "fixture-") {
+		t.Fatal("preview applied changes early, showed a password or gave the wrong count")
+	}
+	state.Click(hitImportConnectionsOnly)
+	if len(state.hosts) != 2 {
+		t.Fatal("connections-only import did not create the two hosts")
+	}
+	web := hostSecretName(state.hosts[0].CatalogID, hostPasswordPart)
+	db := hostSecretName(state.hosts[1].CatalogID, hostPasswordPart)
+	if _, found := vaultValue(t, state, web); found {
+		t.Fatal("connections-only import saved a password")
+	}
+	if err := state.secrets.vault.Set(db, "already-saved"); err != nil {
+		t.Fatal(err)
+	}
+	state.Click(hitHostImportDone)
+	openExport()
+	if state.sessionImport.eligible != 1 {
+		t.Fatal("expected only the existing host without a password to be eligible")
+	}
+	state.Click(hitImportSavePasswords)
+	if state.modal != modalHostImportResult || len(state.hosts) != 2 {
+		t.Fatal("re-import failed or duplicated a host")
+	}
+	if v, _ := vaultValue(t, state, web); v != "fixture-one" {
+		t.Fatal("confirmed password did not reach the vault")
+	}
+	if v, _ := vaultValue(t, state, db); v != "already-saved" {
+		t.Fatal("re-import replaced an existing password")
+	}
+}
+
+func TestXterminalPasteSurvivesInvalidInputAndCanceledFilePicker(t *testing.T) {
+	options := freshOptions(t)
+	var paths []string
+	var answer error
+	options.OpenFiles = func(app.OpenFileOptions) ([]string, error) { return paths, answer }
+	state := newTestState(t, options)
+	state.Click(hitImportSessions)
+	state.Click(hitImportXterminalExport)
+	editor := state.EditorFor(hitFormFieldList.At(0))
+	if editor == nil {
+		t.Fatal("missing paste field")
+	}
+	const bad = "host=a.test authType=password password=\"fixture-sensitive"
+	editor.Insert(bad)
+	state.Click(hitFormSubmit)
+	if state.modal != modalForm || state.form.dialogError != state.messages.Tools.ImportXterminalPasteInvalid || len(state.hosts) != 0 {
+		t.Fatal("invalid pasted text did not leave a retryable error")
+	}
+	if _, texts := paintedTexts(state); strings.Contains(strings.Join(texts, " "), "fixture-sensitive") {
+		t.Fatal("invalid pasted text leaked into the error or field")
+	}
+	selection := text.Range{Start: 2, End: 4}
+	editor.SetSelection(selection)
+	for _, cancel := range []error{app.ErrCanceled, nil} {
+		answer = cancel
+		state.Click(hitFormBrowse)
+		if state.modal != modalForm || state.form.value(0) != bad || editor.Selection() != selection || len(state.fileNotices.items) != 0 {
+			t.Fatal("canceling the picker discarded or changed the draft")
+		}
+	}
+	// Picking a file uses that source rather than appending it to the draft.
+	path := filepath.Join(t.TempDir(), "ssh.txt")
+	if err := os.WriteFile(path, []byte("host=file.example.test authType=askEveryTime"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	paths = []string{path}
+	state.Click(hitFormBrowse)
+	if state.modal != modalSessionImportPreview || !state.sessionImport.connectionsOnly || state.form.count != 0 || len(state.hosts) != 0 {
+		t.Fatal("choosing a file did not replace the paste form with a preview")
+	}
+	state.Click(hitImportConnectionsOnly)
+	if len(state.hosts) != 1 || state.hosts[0].Address != "file.example.test" {
+		t.Fatal("the selected file did not import")
 	}
 }
 

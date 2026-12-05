@@ -21,7 +21,7 @@ func workspaceCommandSession(t *testing.T, login string, command WorkspaceComman
 
 func workspaceCommandPrompt(state *State, session *Session, shell *fakeShell) {
 	token := session.term.folderToken
-	shell.say("\x1b]133;C;motty=" + token + "\x07\x1b]133;A;motty=" + token + "\x07$ \x1b]133;B;motty=" + token + "\x07")
+	shell.say("\x1b]133;C;OpenTerm=" + token + "\x07\x1b]133;A;OpenTerm=" + token + "\x07$ \x1b]133;B;OpenTerm=" + token + "\x07")
 	state.Wake()
 }
 

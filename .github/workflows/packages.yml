@@ -9,7 +9,7 @@
 #
 # The cask installs the notarized and stapled .dmg: the bundle inside the .zip
 # was notarized as part of the image and has no ticket of its own. The Scoop
-# manifest installs the portable .zip with motty-data persisted, because a
+# manifest installs the portable .zip with OpenTerm-data persisted, because a
 # portable copy keeps everything next to the program and leaves updating to
 # scoop.
 name: Packages
@@ -34,7 +34,7 @@ jobs:
     name: Publish Homebrew and Scoop
     # The tap and the bucket are fixed to the upstream repositories; a fork must
     # never publish there, even with the secret mirrored.
-    if: github.repository == 't8y2/motty'
+    if: github.repository == 't8y2/OpenTerm'
     runs-on: ubuntu-latest
     env:
       TAG: ${{ inputs.tag }}

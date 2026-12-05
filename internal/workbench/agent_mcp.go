@@ -29,7 +29,7 @@ import (
 	"motty/internal/vault"
 )
 
-// This file is the MCP server that runs without a window: `motty mcp-serve`.
+// This file is the MCP server that runs without a window: `OpenTerm mcp-serve`.
 // An MCP client starts it as a child process and talks to it over stdio. It
 // reads what the application saved (the hosts, the vault, the trusted host keys,
 // the note library) and works on the hosts the user opened to agents, over
@@ -137,7 +137,7 @@ func ServeAgentMCP(ctx context.Context, in io.Reader, out io.Writer, options Age
 	backend.allowWrites = mode == gate.ModeAllowAll
 	backend.auditLog = log
 	if len(backend.currentHosts()) == 0 {
-		fmt.Fprintln(options.Log, "motty mcp-serve: no host is open to agents; turn it on in the host's settings in Motty")
+		fmt.Fprintln(options.Log, "OpenTerm mcp-serve: no host is open to agents; turn it on in the host's settings in OpenTerm")
 	}
 	// Only the separately confirmed full-access mode skips approvals. In other
 	// modes nothing can approve a call, so policy requests remain refusals.
@@ -165,7 +165,7 @@ func ServeAgentMCP(ctx context.Context, in io.Reader, out io.Writer, options Age
 			NoteWrites: mode == gate.ModeAllowAll,
 		}),
 		Dispatch:     backend.audited(agentGate, log),
-		ServerName:   "motty",
+		ServerName:   "OpenTerm",
 		Version:      "1",
 		CallTimeout:  mcpCallTimeout,
 		Instructions: instructions,
@@ -188,7 +188,7 @@ func savedTransferRoots(value string, log io.Writer) []string {
 	var usable []string
 	for _, root := range parseTransferRoots(value) {
 		if _, err := validateTransferRoots([]string{root}); err != nil {
-			fmt.Fprintln(log, "motty mcp-serve: ignoring the allowed transfer directory:", err)
+			fmt.Fprintln(log, "OpenTerm mcp-serve: ignoring the allowed transfer directory:", err)
 			continue
 		}
 		usable = append(usable, root)
@@ -358,7 +358,7 @@ func (b *agentBackend) RefreshPermissions(ctx context.Context) error {
 			// last good set; closing on it would flap every open host. Say so:
 			// a state that stays unreadable must not fail open in silence.
 			if b.options.Log != nil {
-				fmt.Fprintf(b.options.Log, "motty mcp-serve: keeping the hosts open to agents: %v\n", err)
+				fmt.Fprintf(b.options.Log, "OpenTerm mcp-serve: keeping the hosts open to agents: %v\n", err)
 			}
 			b.refreshMu.Unlock()
 			// The caller must be able to refuse the call: a permission set that
@@ -392,7 +392,7 @@ func (b *agentBackend) refreshCatalog() {
 	catalog, err := readAgentCatalogKeeping(b.options.StatePath, b.snapshot().hosts)
 	if err != nil {
 		if b.options.Log != nil {
-			fmt.Fprintf(b.options.Log, "motty mcp-serve: keeping the hosts read earlier: %v\n", err)
+			fmt.Fprintf(b.options.Log, "OpenTerm mcp-serve: keeping the hosts read earlier: %v\n", err)
 		}
 		return
 	}

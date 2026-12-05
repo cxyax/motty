@@ -62,7 +62,7 @@ func TestTransferCenterSSHUploadDownload(t *testing.T) {
 			}
 			view.worker.List("")
 			view.path = await().Path
-			name := fmt.Sprintf("motty-transfer-check-%d.bin", time.Now().UnixNano())
+			name := fmt.Sprintf("OpenTerm-transfer-check-%d.bin", time.Now().UnixNano())
 			remotePath := path.Join(view.path, name)
 			defer func() { view.worker.RemoveFile(remotePath); await(); state.archiveTransfers(view) }()
 			local := filepath.Join(t.TempDir(), name)

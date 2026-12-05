@@ -10,6 +10,30 @@ import (
 	"motty/internal/i18n"
 )
 
+func TestSidebarAndFilePageUseTheShortSFTPName(t *testing.T) {
+	for _, language := range []i18n.Language{i18n.English, i18n.Chinese, i18n.TraditionalChinese} {
+		t.Run(language.String(), func(t *testing.T) {
+			state := newTestState(t, testOptions(t))
+			state.setLanguage(language)
+			canvas, _ := paintAt(state, gfx.Size{Width: 1400, Height: 900})
+			if hit := panelHit(t, canvas, hitSFTPPage); hit.Label != "SFTP" {
+				t.Fatalf("sidebar label = %q, want SFTP", hit.Label)
+			}
+			state.Click(hitSFTPPage)
+			canvas, _ = paintAt(state, gfx.Size{Width: 1400, Height: 900})
+			count := 0
+			for _, line := range canvas.Texts() {
+				if line.Value == "SFTP" {
+					count++
+				}
+			}
+			if count < 2 {
+				t.Fatal("both the sidebar and file page should read SFTP")
+			}
+		})
+	}
+}
+
 // TestSidebarSFTPChoosesLocationsWithoutTerminal 验证侧栏可直接组合本机和服务器或两台服务器。
 func TestSidebarSFTPChoosesLocationsWithoutTerminal(t *testing.T) {
 	world, options := newWorld(t)

@@ -10,7 +10,7 @@ import (
 
 func TestMCPTransportClientsCopyIndependentlyAndSurviveRestart(t *testing.T) {
 	world := newSettingsWorldWith(t, newLister(), func(options *Options) {
-		options.Executable = func() (string, error) { return "/opt/motty/motty", nil }
+		options.Executable = func() (string, error) { return "/opt/OpenTerm/OpenTerm", nil }
 	})
 	state := world.state
 	state.selectSettingsCategory(settingsMCP)
@@ -23,11 +23,11 @@ func TestMCPTransportClientsCopyIndependentlyAndSurviveRestart(t *testing.T) {
 		t.Fatal("an export preference reconfigured MCP permissions")
 	}
 	state.Click(hitAISetMCPCopy)
-	if got := world.clip[len(world.clip)-1]; !strings.HasPrefix(got, "[mcp_servers.motty]") || !strings.Contains(got, "transport-test-token") || strings.Contains(got, "mcp-serve") {
+	if got := world.clip[len(world.clip)-1]; !strings.HasPrefix(got, "[mcp_servers.OpenTerm]") || !strings.Contains(got, "transport-test-token") || strings.Contains(got, "mcp-serve") {
 		t.Fatalf("HTTP copy used the other transport: %s", got)
 	}
 	state.Click(hitAISetAgentCopy)
-	if got := world.clip[len(world.clip)-1]; !strings.HasPrefix(got, "{") || !strings.Contains(got, "motty-hosts") || !strings.Contains(got, "mcp-serve") || strings.Contains(got, "transport-test-token") || strings.Contains(got, "http://") {
+	if got := world.clip[len(world.clip)-1]; !strings.HasPrefix(got, "{") || !strings.Contains(got, "OpenTerm-hosts") || !strings.Contains(got, "mcp-serve") || strings.Contains(got, "transport-test-token") || strings.Contains(got, "http://") {
 		t.Fatalf("stdio copy used the other transport: %s", got)
 	}
 	if state.ai.cfg.agentPreviewConfig != world.clip[len(world.clip)-1] {

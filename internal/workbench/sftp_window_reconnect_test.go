@@ -190,7 +190,7 @@ func TestSFTPWindowBorrowedSudoDisconnectRecoversOnReconnect(t *testing.T) {
 func TestSFTPWindowBorrowedReconnectResumesInterruptedUpload(t *testing.T) {
 	state, source, w, remote, localDir := openSFTPTabFixture(t)
 	state.hideFilesPanel(source)
-	payload := bytes.Repeat([]byte("motty window resume "), 1<<15)
+	payload := bytes.Repeat([]byte("OpenTerm window resume "), 1<<15)
 	local := filepath.Join(localDir, "payload.bin")
 	if err := os.WriteFile(local, payload, 0o600); err != nil {
 		t.Fatal(err)

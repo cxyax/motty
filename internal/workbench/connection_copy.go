@@ -323,7 +323,7 @@ func (state *State) clearSecretClipboard(serial uint64, retry bool) {
 	}
 	cleared, err := clearFn()
 	if err != nil {
-		log.Printf("motty: clear copied credential: %v", err)
+		log.Printf("OpenTerm: clear copied credential: %v", err)
 		if retry && state.options.PostAfter != nil && state.secretClipboard.retries < secretClipboardClearRetries {
 			state.secretClipboard.retries++
 			state.secretClipboard.stop = state.options.PostAfter(secretClipboardClearRetryDelay, func() {

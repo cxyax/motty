@@ -491,6 +491,9 @@ func (state *State) Shortcut(event gfx.KeyEvent) (outcome gfx.EventResult) {
 		return gfx.EventResult{Handled: true}
 	}
 	defer state.afterEvent(&outcome)
+	if state.modal == modalSFTPQuick {
+		return gfx.EventResult{} // text input and dialog controls own shortcuts
+	}
 	// 普通按钮上的数字键由窗口快捷键回调派发，选协议后仍交由搜索框输入数字。
 	if result := state.workspaceDraftKindShortcut(event); result.Handled {
 		return result

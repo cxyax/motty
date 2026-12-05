@@ -1,10 +1,11 @@
 //go:build dev
 
+// OpenTerm 对此文件作了修改。
+
 package buildinfo
 
 const (
-	productName = "Motty Dev"
-	dataName    = "motty-dev"
+	productName = TerminalProgram + " Dev"
+	dataName    = "OpenTerm-dev"
 	development = true
-	dockBadge   = "DEV"
 )

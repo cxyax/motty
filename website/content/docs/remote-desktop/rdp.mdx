@@ -11,8 +11,15 @@ Bitmap updates (RLE, Planar, NSCodec, drawing orders), the RDPGFX pipeline
 (ClearCodec, progressive RemoteFX), fast-path updates and 32-bit colour. H.264 is
 not offered.
 
-The desktop is **1600x900 and fixed**. Motty does not resize the remote desktop to
-the pane; the picture is scaled instead.
+Choose a resolution in the desktop toolbar. Changing a fixed resolution
+reconnects the session; the displayed picture scales to the pane.
+
+## RDP workspaces
+
+Create an RDP workspace to connect several saved desktops and view their live
+previews. Select machines individually or with a selection rectangle. Double-click
+a preview to open its desktop tab. The workspace provides broadcast input,
+application launch and file distribution for selected targets.
 
 ## Certificates
 
@@ -32,7 +39,7 @@ The password is asked on the same connection after the certificate, so a server 
 did not trust never sees it. It can be filled from, and saved to, the vault.
 
 A wrong password is tried **once**. Windows counts every failed NLA logon towards
-account lockout, so Motty reports the refusal and asks again instead of retrying.
+account lockout, so OpenTerm reports the refusal and asks again instead of retrying.
 
 ## Connect through SSH
 
@@ -63,9 +70,8 @@ where the window cannot span monitors (a Wayland desktop, or macOS with
 ## Not supported
 
 Drive, printer, smartcard and USB redirection, multiple monitors outside
-fullscreen, dynamic
-resolution change from the client, RD Gateway, Kerberos or certificate logon (NTLM
-only), file transfer, and clipboard formats other than text.
+fullscreen, dynamic resolution change from the client, RD Gateway, and Kerberos
+or certificate logon (NTLM only).
 
 Windows policy can disconnect a console session when the same user signs in
 remotely.

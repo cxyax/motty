@@ -1,5 +1,5 @@
+/** 为文档站生成品牌、语言和页面元数据，站点域名由部署环境提供。 */
 import type { Metadata } from 'next';
-import { latestRelease } from '@/lib/releases';
 import { i18n } from '@/lib/i18n';
 
 /**
@@ -8,16 +8,15 @@ import { i18n } from '@/lib/i18n';
  * pages embed. Pages only decide *which* path they are; this file decides how
  * that path is described, so a locale or host rename is a one-line change.
  *
- * The site is hosted on the apex domain; www redirects to it, and so does /.
- * Canonical URLs therefore always use the apex and the /<locale> prefix.
+ * 部署时通过 NEXT_PUBLIC_SITE_URL 指定公开域名，本地预览使用 localhost。
  */
 export type Locale = 'en' | 'zh';
 
 export const locales = i18n.languages as readonly Locale[];
 
 export const site = {
-  url: 'https://motty.page',
-  name: 'Motty',
+  url: process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000',
+  name: 'OpenTerm',
   github: 'https://github.com/t8y2/motty',
   releases: 'https://github.com/t8y2/motty/releases',
   /** The R2 mirror of the release packages, see tools/mirror-release.sh. */
@@ -29,7 +28,7 @@ export const hreflang: Record<Locale, string> = { en: 'en', zh: 'zh-CN' };
 
 export const copy: Record<Locale, { title: string; description: string; keywords: string[] }> = {
   en: {
-    title: 'Motty — free native SSH client with SFTP, VNC and RDP',
+    title: 'OpenTerm — SSH, SFTP and remote desktop documentation',
     description:
       'Native desktop SSH workspace: terminal, SFTP/SCP, port forwarding, VNC and RDP desktops, and an AI assistant in one window. Go, no Electron. Free for macOS, Windows and Linux.',
     keywords: [
@@ -49,7 +48,7 @@ export const copy: Record<Locale, { title: string; description: string; keywords
     ],
   },
   zh: {
-    title: 'Motty — 原生 SSH 客户端：SFTP、VNC 与 RDP',
+    title: 'OpenTerm — SSH、SFTP 与远程桌面文档',
     description:
       '原生桌面 SSH 工作台：终端、SFTP/SCP、端口转发、VNC 与 RDP 远程桌面、AI 助手都在一个窗口里。Go 编写，没有 Electron，空闲时保持安静。免费开源，支持 macOS、Windows 和 Linux。',
     keywords: [
@@ -96,7 +95,7 @@ export function alternates(
 }
 
 
-/** Image alt text: the brand once, not "Motty — Motty — ...". */
+/** 社交图片的说明包含一次品牌名称。 */
 function ogAlt(title: string): string {
   return title.startsWith(site.name) ? title : `${site.name} — ${title}`;
 }
@@ -117,9 +116,9 @@ export function openGraph(
     description,
     images: [
       {
-        url: '/og.png',
-        width: 1200,
-        height: 630,
+        url: '/icon-512.png',
+        width: 512,
+        height: 512,
         alt: ogAlt(title),
       },
     ],
@@ -133,7 +132,7 @@ export function twitter(title: string, description: string): NonNullable<Metadat
     card: 'summary_large_image',
     title,
     description,
-    images: [{ url: '/og.png', width: 1200, height: 630, alt: ogAlt(title) }],
+    images: [{ url: '/icon-512.png', width: 512, height: 512, alt: ogAlt(title) }],
   };
 }
 
@@ -150,19 +149,6 @@ export const robots: NonNullable<Metadata['robots']> = {
   },
 };
 
-/**
- * The person behind the project, as the public GitHub account. A `Person` node
- * is what E-E-A-T means in structured data: an article `author` that resolves to
- * something, instead of the publisher pointing at itself.
- */
-export const maintainer = {
-  '@type': 'Person',
-  '@id': `${site.url}/#maintainer`,
-  name: 't8y2',
-  url: 'https://github.com/t8y2',
-  sameAs: ['https://github.com/t8y2'],
-} as const;
-
 export function organizationJsonLd(): Record<string, unknown> {
   return {
     '@context': 'https://schema.org',
@@ -171,8 +157,6 @@ export function organizationJsonLd(): Record<string, unknown> {
     name: site.name,
     url: site.url,
     logo: { '@type': 'ImageObject', url: absolute('/icon-512.png'), width: 512, height: 512 },
-    sameAs: [site.github],
-    founder: { '@id': `${site.url}/#maintainer` },
     description: copy.en.description,
   };
 }
@@ -201,18 +185,11 @@ export function softwareApplicationJsonLd(lang: Locale): Record<string, unknown>
     applicationCategory: 'DeveloperApplication',
     applicationSubCategory: 'SSH client',
     operatingSystem: 'macOS, Windows, Linux',
-    downloadUrl: site.releases,
     installUrl: absolute(localePath(lang, '/docs/guides/install')),
     softwareHelp: absolute(localePath(lang, '/docs')),
     license: 'https://www.apache.org/licenses/LICENSE-2.0',
     isAccessibleForFree: true,
-    softwareVersion: latestRelease().version,
-    releaseNotes: absolute(localePath(lang, '/changelog')),
-    codeRepository: site.github,
-    dateModified: latestRelease().date,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-    screenshot: absolute('/hero-dark.webp'),
-    sameAs: [site.github],
     inLanguage: hreflang[lang],
   };
 }
@@ -250,14 +227,13 @@ export function techArticleJsonLd(
     description,
     url,
     mainEntityOfPage: url,
-    image: absolute('/og.png'),
+    image: absolute('/icon-512.png'),
     datePublished: dates.published,
     dateModified: dates.modified,
     inLanguage: hreflang[lang],
     isPartOf: { '@id': `${site.url}/#website` },
     about: { '@id': `${site.url}/#software` },
     publisher: { '@id': `${site.url}/#organization` },
-    author: { '@id': `${site.url}/#maintainer` },
     ...(translation
       ? { workTranslation: absolute(localePath(translation.lang, translation.path)) }
       : {}),
@@ -278,13 +254,10 @@ export function faqJsonLd(items: { q: string; a: string }[]): Record<string, unk
 }
 
 /**
- * The three nodes every page needs, emitted once per document by the locale
- * layout. Article and WebPage nodes elsewhere point at these by `@id`, and a
- * reference only resolves if the node it names is in the same document — which
- * is why the graph lives in the layout rather than on the home page alone.
+ * 生成页面引用的文档站和应用信息。
  */
 export function siteGraph(lang: Locale): Record<string, unknown>[] {
-  return [organizationJsonLd(), websiteJsonLd(lang), softwareApplicationJsonLd(lang), maintainer];
+  return [organizationJsonLd(), websiteJsonLd(lang), softwareApplicationJsonLd(lang)];
 }
 
 /**

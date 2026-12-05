@@ -338,7 +338,7 @@ func (system appLockSystem) perform(ctx context.Context, record lockVerifier, pa
 		}
 		if record.SystemID != "" {
 			if err = system.remove(service, record.SystemID); err != nil && !errors.Is(err, app.ErrSecretNotFound) {
-				log.Printf("motty: remove retired app-lock setting: %v", err)
+				log.Printf("OpenTerm: remove retired app-lock setting: %v", err)
 			}
 		}
 		return updated, nil

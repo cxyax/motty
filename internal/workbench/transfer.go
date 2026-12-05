@@ -289,7 +289,7 @@ func (state *State) feedTransfer(session *Session, rx []byte) []byte {
 		return nil
 	case transferRunning, transferClosing:
 		if zmodemDetailEnabled() && len(rx) > 0 {
-			log.Printf("motty: zmodem: session %d %s read %d bytes %s", session.ID, time.Now().Format("15:04:05.000"), len(rx), zmodemHexPrefix(rx))
+			log.Printf("OpenTerm: zmodem: session %d %s read %d bytes %s", session.ID, time.Now().Format("15:04:05.000"), len(rx), zmodemHexPrefix(rx))
 		}
 		transfer.lastActive = state.now()
 		transfer.engine.Feed(rx)
@@ -311,13 +311,13 @@ func (state *State) afterTransferFeed(session *Session) {
 	engine := transfer.engine
 	if out := engine.TakeOutput(nil); len(out) > 0 {
 		if zmodemDetailEnabled() {
-			log.Printf("motty: zmodem: session %d %s write %d bytes %s", session.ID, time.Now().Format("15:04:05.000"), len(out), zmodemHexPrefix(out))
+			log.Printf("OpenTerm: zmodem: session %d %s write %d bytes %s", session.ID, time.Now().Format("15:04:05.000"), len(out), zmodemHexPrefix(out))
 		}
 		if session.term.shell == nil || !session.term.shell.Write(out) {
 			// The engine has already counted these bytes as sent. Going on would
 			// only drift away from a peer that never receives them, until it
 			// gives up: the transfer fails here instead.
-			log.Printf("motty: zmodem: session %d: the shell refused %d bytes", session.ID, len(out))
+			log.Printf("OpenTerm: zmodem: session %d: the shell refused %d bytes", session.ID, len(out))
 			engine.Abort(errTransferOutputRefused)
 		}
 	}
@@ -384,7 +384,7 @@ func (state *State) reportTransfer(session *Session) {
 	}
 	session.term.say(sgrMuted, "\r\n"+line)
 	state.status = line
-	log.Printf("motty: zmodem: session %d: %s", session.ID, line)
+	log.Printf("OpenTerm: zmodem: session %d: %s", session.ID, line)
 	// The engine keeps the last frames in memory for the connection log. A
 	// failed transfer writes them here too, because that log is the record
 	// left after the window is gone.
@@ -401,13 +401,13 @@ func (state *State) logTransferTrace(session *Session) {
 		return
 	}
 	progress := engine.Progress()
-	log.Printf("motty: zmodem: session %d file %q size=%d done=%d", session.ID, progress.Name, progress.Size, progress.Done)
+	log.Printf("OpenTerm: zmodem: session %d file %q size=%d done=%d", session.ID, progress.Name, progress.Size, progress.Done)
 	tracer, ok := engine.(zmodem.Tracer)
 	if !ok {
 		return
 	}
 	for _, line := range tracer.Trace() {
-		log.Printf("motty: zmodem: session %d: %s", session.ID, line)
+		log.Printf("OpenTerm: zmodem: session %d: %s", session.ID, line)
 	}
 }
 
@@ -550,7 +550,7 @@ func (state *State) startTransfer(session *Session, engine zmodem.Engine) {
 	transfer.engine, transfer.phase = engine, transferRunning
 	transfer.sessionID = session.ID
 	transfer.lastActive = state.now()
-	log.Printf("motty: zmodem: session %d started, sending=%v", session.ID, transfer.sending)
+	log.Printf("OpenTerm: zmodem: session %d started, sending=%v", session.ID, transfer.sending)
 	state.attachZmodemDetail(session, engine)
 	if session.term != nil {
 		session.term.transferHoldsInput = true
@@ -568,7 +568,7 @@ func (state *State) startTransfer(session *Session, engine zmodem.Engine) {
 	// followed the announcement, and the engine starts with its own answer to it.
 	if session.term == nil || session.term.shell == nil {
 		if zmodemDetailEnabled() && len(fed) > 0 {
-			log.Printf("motty: zmodem: session %d %s read %d held bytes %s", session.ID, time.Now().Format("15:04:05.000"), len(fed), zmodemHexPrefix(fed))
+			log.Printf("OpenTerm: zmodem: session %d %s read %d held bytes %s", session.ID, time.Now().Format("15:04:05.000"), len(fed), zmodemHexPrefix(fed))
 		}
 		engine.Feed(fed)
 		state.afterTransferFeed(session)
@@ -601,7 +601,7 @@ func (state *State) zmodemDetail(session *Session) func(string) {
 	}
 	id := session.ID
 	return func(msg string) {
-		log.Printf("motty: zmodem: session %d %s %s", id, time.Now().Format("15:04:05.000"), msg)
+		log.Printf("OpenTerm: zmodem: session %d %s %s", id, time.Now().Format("15:04:05.000"), msg)
 	}
 }
 

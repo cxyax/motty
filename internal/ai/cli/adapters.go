@@ -574,7 +574,7 @@ func buildCommand(kind string, c command, req llm.Request, dir, url, token strin
 			// The private server keeps a running shared daemon from supplying
 			// its own config and database; --title skips the title agent's
 			// extra model call.
-			c.args = append(c.args, "--standalone", "run", "--format", "json", "--agent", server, "--title", "motty", "--thinking")
+			c.args = append(c.args, "--standalone", "run", "--format", "json", "--agent", server, "--title", "OpenTerm", "--thinking")
 			if req.Model != "" && req.Model != "default" {
 				c.args = append(c.args, "--model", req.Model)
 			}

@@ -154,6 +154,14 @@ func (state *State) FileDrop(event gfx.FileDropEvent) gfx.EventResult {
 	if state.modal == modalFileProperties {
 		return gfx.EventResult{Handled: true}
 	}
+	if state.modal == modalSFTPQuick {
+		state.clearDrop()
+		state.aiDropHover(false)
+		if w := state.activeSFTPWindow(); w != nil {
+			w.cancelDrag()
+		}
+		return gfx.EventResult{Handled: true, Repaint: true}
+	}
 	if event.Phase == gfx.FileDropLeave {
 		repaint := state.clearDrop() || state.aiDropHover(false)
 		if w := state.activeSFTPWindow(); w != nil && w.drag.active {

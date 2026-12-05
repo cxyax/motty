@@ -1,4 +1,21 @@
-# The website
+# OpenTerm 文档站
+
+应用文档源码位于 `website/content/docs`，简体中文版使用 `.zh.mdx`，英文版使用
+`.mdx`。文档站由 `website/` 中的 Next.js 和 Fumadocs 渲染。
+
+在仓库根目录执行以下命令，可以在本机查看文档：
+
+```sh
+cd website
+pnpm install
+pnpm dev
+```
+
+浏览器打开开发服务器显示的地址，并访问 `/zh/docs`。部署时需要配置属于
+OpenTerm 的站点与发布地址；当前仓库仍包含 Motty 上游的 Cloudflare 配置，
+使用前应按目标环境调整。
+
+# Motty 上游网站部署记录
 
 `website/` is a Next.js app (Fumadocs documentation plus a landing page) that
 exports a **static** site to `website/out`. There is no server side: the search
@@ -20,7 +37,7 @@ itself.
 
    ```sh
    cd website
-   pnpm dlx wrangler@4 pages project create motty-page --production-branch main
+   pnpm dlx wrangler@4 pages project create OpenTerm-page --production-branch main
    ```
 
    or *Workers & Pages → Create → Pages → Upload assets*, named `motty-page`.

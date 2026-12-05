@@ -111,17 +111,17 @@ func TestPowerShellDirectoryIntegrationPreservesCustomPromptAndExitStatus(t *tes
 				t.Skip("shell not installed")
 			}
 			script := `function global:prompt {
-    if ($?) { 'motty-success' } else { 'motty-failure' }
+    if ($?) { 'OpenTerm-success' } else { 'OpenTerm-failure' }
     if ($global:LASTEXITCODE -ne 37) { throw 'LASTEXITCODE changed' }
 }
 ` + strings.ReplaceAll(powerShellDirectoryIntegration, "__MOTTY_TOKEN__", "test-token") + `
 $global:LASTEXITCODE = 37
 Write-Error 'original failure' -ErrorAction Ignore
 $rendered = prompt
-if ($rendered -notmatch 'motty-failure') { throw "failure status lost: $rendered" }
+if ($rendered -notmatch 'OpenTerm-failure') { throw "failure status lost: $rendered" }
 Write-Output 'success' | Out-Null
 $rendered = prompt
-if ($rendered -notmatch 'motty-success') { throw "success status lost: $rendered" }
+if ($rendered -notmatch 'OpenTerm-success') { throw "success status lost: $rendered" }
 `
 			output, err := exec.Command(program, "-NoLogo", "-NoProfile", "-NonInteractive", "-EncodedCommand", encodePowerShellCommand(script)).CombinedOutput()
 			if err != nil {

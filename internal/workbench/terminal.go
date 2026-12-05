@@ -1429,7 +1429,7 @@ func (state *State) goLive(session *Session) {
 // and so slows the sender down. sshconn and localshell block their reader at
 // one megabyte; the mosh client bounds its output the same way. Draining
 // everything regardless lets a program that prints faster than the budget
-// parses grow rx without bound until the process is OOM-killed (t8y2/motty#976).
+// parses grow rx without bound until the process is OOM-killed (t8y2/OpenTerm#976).
 const (
 	pumpBudget     = time.Second / 240
 	pumpSlice      = 32 << 10
@@ -2143,7 +2143,7 @@ func (state *State) noteTerminalInputGap(session *Session) {
 		return
 	}
 	state.inputGapNote = key
-	log.Printf("motty: terminal input has no surface: %s", note)
+	log.Printf("OpenTerm: terminal input has no surface: %s", note)
 }
 
 // Early text belongs to the focused local terminal alone. Do not replay it
@@ -2563,6 +2563,14 @@ func (state *State) Scroll(event gfx.ScrollEvent) gfx.EventResult {
 	}
 	if state.modal == modalPasteReview {
 		return state.scrollPasteReview(event)
+	}
+	if state.modal == modalSFTPQuick {
+		result := gfx.EventResult{}
+		if form := state.pairQuick; form != nil && form.scroll != nil {
+			result = form.scroll.Wheel(event)
+		}
+		result.Handled = true
+		return result
 	}
 	if result := state.notesScroll(event); result.Handled {
 		return result

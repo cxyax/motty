@@ -82,7 +82,7 @@ func isASCIILetter(c byte) bool { return c >= 'a' && c <= 'z' || c >= 'A' && c <
 // powerShellIntegration is the activation script. The comment first on the line
 // is the echo tag the terminal matches (see IntegrationEchoTag); the ready
 // marker is built at run time, so the echoed line never contains it.
-const powerShellIntegration = `<# : motty-__MOTTY_TOKEN__ #> ` +
+const powerShellIntegration = `<# : OpenTerm-__MOTTY_TOKEN__ #> ` +
 	`if ($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage') { ` +
 	`__MOTTY_START__` +
 	`$global:__MottyUri = { param($p) $u = $null; ` +
@@ -91,15 +91,15 @@ const powerShellIntegration = `<# : motty-__MOTTY_TOKEN__ #> ` +
 	`$global:__MottyOriginalPrompt = $function:prompt; ` +
 	`function global:prompt { ` +
 	`$failed = -not $global:?; ` +
-	`if ($failed) { Write-Error 'motty-prompt-status' -ErrorAction Ignore }; ` +
+	`if ($failed) { Write-Error 'OpenTerm-prompt-status' -ErrorAction Ignore }; ` +
 	`$original = $global:__MottyOriginalPrompt.Invoke(); ` +
 	`$esc = [char]27; $bel = [char]7; ` +
-	`$report = "$esc]133;A;motty=__MOTTY_TOKEN__$bel"; ` +
+	`$report = "$esc]133;A;OpenTerm=__MOTTY_TOKEN__$bel"; ` +
 	`$home_ = & $global:__MottyUri $HOME; ` +
-	`if ($home_) { $report += "$esc]777;motty-home;__MOTTY_TOKEN__;$home_$bel" }; ` +
+	`if ($home_) { $report += "$esc]777;OpenTerm-home;__MOTTY_TOKEN__;$home_$bel" }; ` +
 	`if ($pwd.Provider.Name -eq 'FileSystem') { ` +
 	`$folder = & $global:__MottyUri $pwd.ProviderPath; ` +
 	`if ($folder) { $report += "$esc]7;file://${env:COMPUTERNAME}$folder$bel" } }; ` +
-	`return "$report$original$esc]133;B;motty=__MOTTY_TOKEN__$bel" } ` +
+	`return "$report$original$esc]133;B;OpenTerm=__MOTTY_TOKEN__$bel" } ` +
 	`}; ` +
-	`[Console]::Out.Write([string]::Concat([char]27, ']7777;motty-ready;__MOTTY_TOKEN__', [char]7__MOTTY_REWIND__))`
+	`[Console]::Out.Write([string]::Concat([char]27, ']7777;OpenTerm-ready;__MOTTY_TOKEN__', [char]7__MOTTY_REWIND__))`

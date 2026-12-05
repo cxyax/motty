@@ -6,14 +6,14 @@
 #   tools/e2e/run_auth_e2e.sh
 #
 # Everything stays on this machine: the servers listen on 127.0.0.1 only, the
-# agent is a throwaway process, and every motty run gets empty temporary
+# agent is a throwaway process, and every OpenTerm run gets empty temporary
 # directories. A failed step fails the script.
 set -e
 cd "$(dirname "$0")/../.."
 
-head=${MOTTY_HEAD:-/tmp/motty-head}
-[ -x "$head" ] || go build -tags vivahead -o "$head" ./cmd/motty
-server=/tmp/motty-e2esshd
+head=${MOTTY_HEAD:-/tmp/OpenTerm-head}
+[ -x "$head" ] || go build -tags vivahead -o "$head" ./cmd/OpenTerm
+server=/tmp/OpenTerm-e2esshd
 [ -x "$server" ] || (cd tools/e2esshd && go build -o "$server" .)
 
 work=$(mktemp -d)
@@ -62,8 +62,8 @@ unset agent_pid
 echo "== user certificate =="
 start_fixture 2245 E2E_USER_CERT=1
 wait_listening 2245
-cp "$(fixture_line 2245 identity)" /tmp/motty-e2e-identity
-cp "$(fixture_line 2245 user-cert)" /tmp/motty-e2e-identity-cert.pub
+cp "$(fixture_line 2245 identity)" /tmp/OpenTerm-e2e-identity
+cp "$(fixture_line 2245 user-cert)" /tmp/OpenTerm-e2e-identity-cert.pub
 run_script tools/e2e/user_cert_e2e.txt
 kill "$fixture_pid" 2>/dev/null || true
 
@@ -139,7 +139,7 @@ func main() {
 }
 GO
 go run "$work/ppkwrite.go"
-start_fixture 2247 E2E_EXTRA_PUBKEY=/tmp/motty-e2e.pub
+start_fixture 2247 E2E_EXTRA_PUBKEY=/tmp/OpenTerm-e2e.pub
 wait_listening 2247
 run_script tools/e2e/ppk_e2e.txt
 kill "$fixture_pid" 2>/dev/null || true

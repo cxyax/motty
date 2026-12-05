@@ -34,6 +34,6 @@ const inputEnvironmentFunction = `__motty_input_report() {
             fi
         fi
     fi
-    printf '\033]777;motty-input;__MOTTY_INPUT_TOKEN__;%s;%s\007' "$_motty_input_charset" "$_motty_input_locale"
+    printf '\033]777;OpenTerm-input;__MOTTY_INPUT_TOKEN__;%s;%s\007' "$_motty_input_charset" "$_motty_input_locale"
 }
 `

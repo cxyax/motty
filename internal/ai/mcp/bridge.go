@@ -200,7 +200,7 @@ func startSession(ctx context.Context, client *http.Client, endpoint, token stri
 		ID      string          `json:"id"`
 		Method  string          `json:"method"`
 		Params  json.RawMessage `json:"params"`
-	}{"2.0", "motty-bridge", "initialize", params})
+	}{"2.0", "OpenTerm-bridge", "initialize", params})
 	if err != nil {
 		return "", err
 	}

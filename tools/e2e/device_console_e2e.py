@@ -6,7 +6,7 @@ device's prompt, not wrap it in a POSIX completion marker the device rejects.
     cd tools/e2esshd && go build -o /tmp/e2esshd . && cd ../..
     E2E_DEVICE_CLI=1 E2ESSHD_BANNER=SSH-2.0-HUAWEI-1.5 /tmp/e2esshd 2311 > /tmp/dc-vendor.log 2>&1 &
     E2E_DEVICE_CLI=1 /tmp/e2esshd 2312 > /tmp/dc-plain.log 2>&1 &
-    go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+    go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
     python3 tools/e2e/device_console_e2e.py /tmp/dc-vendor.log /tmp/dc-plain.log
 
 Both fixtures serve the same device CLI. The first names its vendor in the

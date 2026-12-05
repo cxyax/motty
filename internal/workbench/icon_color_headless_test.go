@@ -1,5 +1,7 @@
 //go:build windows || darwin || linux
 
+// OpenTerm 对此文件作了修改。
+
 package workbench
 
 import (
@@ -54,13 +56,12 @@ func TestLogoColorSelectionThroughDriver(t *testing.T) {
 							}
 							checked := 0
 							for _, label := range view.Snapshot().Labels {
-								for color := iconMint; color < iconColorCount; color++ {
+								for color := range iconColorCount {
 									if label.BitmapID != color.previewBitmap().ID {
 										continue
 									}
 									checked++
-									// Both stems of the M must remain visible when the
-									// dialog covers settings or the sidebar beneath it.
+									// 弹窗覆盖设置或侧栏时，图标预览区域仍应可见。
 									for _, stem := range []float32{0.25, 0.75} {
 										x := int((label.Bounds.X + label.Bounds.Width*stem) * 1.5)
 										y := int((label.Bounds.Y + label.Bounds.Height*0.55) * 1.5)
@@ -98,7 +99,7 @@ func TestLogoColorSelectionThroughDriver(t *testing.T) {
 				if width == 1400 {
 					shot("settings-logo-color")
 				}
-				for color := iconMint; color < iconColorCount; color++ {
+				for color := range iconColorCount {
 					previous := state.iconColor
 					click(hitSettingsIconColorChoose)
 					if state.modal != modalIconColorPicker || state.iconColorChoice != previous {
@@ -134,7 +135,7 @@ func TestLogoColorSelectionThroughDriver(t *testing.T) {
 				if err := view.Keys("Right"); err != nil {
 					t.Fatal(err)
 				}
-				if state.iconColorChoice != iconMint || state.iconColor != iconGraphite {
+				if state.iconColorChoice != iconBlue || state.iconColor != iconGraphite {
 					t.Fatal("Right did not move the preview without applying it")
 				}
 				if err := view.Keys("Left"); err != nil {

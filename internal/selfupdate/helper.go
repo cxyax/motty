@@ -1,3 +1,5 @@
+// OpenTerm 对此文件作了修改。
+
 package selfupdate
 
 import (
@@ -19,7 +21,7 @@ func stageHelper(install Install, dir string) (string, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
 	}
-	helper := filepath.Join(dir, "motty-update")
+	helper := filepath.Join(dir, executableName+"-update")
 	if runtime.GOOS == "windows" {
 		helper += ".exe"
 	}

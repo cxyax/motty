@@ -5,7 +5,7 @@
 #
 #   cd tools/e2esshd && go build -o /tmp/e2esshd .
 #   E2ESSHD_LARGE_TEXT_MIB=24 /tmp/e2esshd 2246
-#   go build -tags vivahead,dev -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead,dev -o /tmp/motty-head ./cmd/OpenTerm
 #   MOTTY_HEAD=/tmp/motty-head python3 tools/headless_drive.py "$(mktemp -d)" \
 #     tools/e2e/file_preview_limit_e2e.txt
 #

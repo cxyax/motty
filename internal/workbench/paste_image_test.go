@@ -113,7 +113,7 @@ func TestLocalTerminalImagePasteProvidesAReadableImagePath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	directory := filepath.Join(cache, "motty", "paste")
+	directory := filepath.Join(cache, "OpenTerm", "paste")
 	entries, err := os.ReadDir(directory)
 	if err != nil || len(entries) != 1 {
 		t.Fatalf("saved pictures = %v, err = %v", entries, err)
@@ -273,7 +273,7 @@ func TestPastingAnImageRemovesOnlyOldPastedImages(t *testing.T) {
 	for _, name := range []string{"paste-old.png", "paste-new.png", "notes.txt"} {
 		remote.files[path.Join(directory, name)] = []byte("x")
 	}
-	for _, parent := range []string{path.Join(pastedImageHome, ".cache"), path.Join(pastedImageHome, ".cache/motty")} {
+	for _, parent := range []string{path.Join(pastedImageHome, ".cache"), path.Join(pastedImageHome, ".cache/OpenTerm")} {
 		remote.entries[parent] = []os.FileInfo{}
 	}
 	fake.mu.Lock()

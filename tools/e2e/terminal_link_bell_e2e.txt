@@ -3,7 +3,7 @@
 # without an error. Needs a headless Viva build and the e2esshd fixture on
 # port 2261:
 #
-#   go build -tags vivahead,dev -o /tmp/motty-head-link ./cmd/motty
+#   go build -tags vivahead,dev -o /tmp/motty-head-link ./cmd/OpenTerm
 #   (cd tools/e2esshd && go build -o /tmp/e2esshd-link .) && /tmp/e2esshd-link 2261 &
 #   MOTTY_LANG=en MOTTY_HEAD=/tmp/motty-head-link \
 #     python3 tools/headless_drive.py "$(mktemp -d)" tools/e2e/terminal_link_bell_e2e.txt

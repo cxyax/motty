@@ -182,7 +182,7 @@ func (w *DetailsWorker) Close() {
 // volumes on research clusters and NAS hosts. The disk listing is bounded with
 // timeout(1) when available so one stale network mount cannot stall the whole
 // sample; a filesystem already listed keeps its lines even if df is stopped.
-const detailsCommand = `# motty-monitor-details-v1
+const detailsCommand = `# OpenTerm-monitor-details-v1
 LC_ALL=C
 export LC_ALL
 [ -r /proc/stat ] && [ -r /proc/loadavg ] && [ -r /proc/uptime ] || exit 1
@@ -190,7 +190,7 @@ cores=$(awk '/^cpu[0-9]+ / { n++ } END { print n+0 }' /proc/stat)
 read -r load1 load5 load15 _ </proc/loadavg
 read -r uptime _ </proc/uptime
 printf 'info\t%s\t%s\t%s\t%s\t%s\t%s\n' "$cores" "$load1" "$load5" "$load15" "$uptime" "$(uname -r)"
-# motty-disks
+# OpenTerm-disks
 dfcmd="df -Pk"
 if command -v timeout >/dev/null 2>&1; then dfcmd="timeout 2 df -Pk"; fi
 $dfcmd 2>/dev/null | awk 'NR>1 && $2 ~ /^[0-9]+$/ && $3 ~ /^[0-9]+$/ {
@@ -269,7 +269,7 @@ fi
 // processesCommand reads what the host is running and how its kernel breaks its
 // memory down. ps orders by CPU, and a name is the rest of the row after the RSS:
 // `comm` may contain spaces, and the last column runs to the end of the line.
-const processesCommand = `# motty-monitor-processes-v1
+const processesCommand = `# OpenTerm-monitor-processes-v1
 ps -eo pid,pcpu,pmem,rss,comm --sort=-pcpu 2>/dev/null | awk 'NR>1 && NR<=1025 {
 	name = $5
 	for (i = 6; i <= NF; i++) name = name " " $i

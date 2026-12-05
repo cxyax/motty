@@ -1,5 +1,6 @@
 #!/bin/bash
-# Build the release packages of Motty from a clean checkout, checksum them, and
+# OpenTerm adapts the packaged executable and application names in this script.
+# Build the release packages of OpenTerm from a clean checkout, checksum them, and
 # optionally upload them to a GitHub release.
 #
 #   tools/release.sh [--ref REF] [--out DIR] [--platforms mac,linux,windows]
@@ -13,7 +14,7 @@
 # it signs the whole matrix, writes SHA256SUMS, and then refuses the release
 # unless it carries exactly the eighteen assets of the matrix, SHA256SUMS matches
 # the files, every signature verifies against the key compiled into the app, the
-# title is "Motty <tag>", the release is still a draft, and its notes name the
+# title is "OpenTerm <tag>", the release is still a draft, and its notes name the
 # expected Viva commit. --verify runs the same checks on a release without
 # touching it, which is what the workflow runs before it publishes. --check-dir
 # runs the file checks on a directory, for tests and for looking at a build
@@ -87,7 +88,7 @@ while [ $# -gt 0 ]; do
 done
 
 sums() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
-sums_packages() { if [ -f SIGNATURES ]; then sums motty* SIGNATURES; else sums motty*; fi; }
+sums_packages() { if [ -f SIGNATURES ]; then sums OpenTerm* SIGNATURES; else sums OpenTerm*; fi; }
 
 manifest_version() { sed -n 's/^version *= *"\([^"]*\)".*/\1/p' "$here/viva.toml" | head -1; }
 
@@ -168,8 +169,8 @@ check_release_body() {
 		return 1
 	fi
 	body=$(gh release view "$tag" --json body --jq .body)
-	if [ "$(gh release view "$tag" --json name --jq .name)" != "Motty $tag" ]; then
-		echo "the release title is not \"Motty $tag\"" >&2
+	if [ "$(gh release view "$tag" --json name --jq .name)" != "OpenTerm $tag" ]; then
+		echo "the release title is not \"OpenTerm $tag\"" >&2
 		return 1
 	fi
 	built=$(printf '%s\n' "$body" | sed -n 's/^Built against vivaui\/viva `\([0-9a-f]*\)`\.$/\1/p' | wc -l | tr -d ' ')
@@ -226,7 +227,7 @@ if [ -n "$sums_tag" ]; then
 	scratch=$(mktemp -d)
 	workdir=$(mktemp -d)
 	trap 'rm -rf "$scratch" "$workdir"' EXIT
-	gh release download "$sums_tag" --dir "$scratch" --pattern 'motty*'
+	gh release download "$sums_tag" --dir "$scratch" --pattern 'OpenTerm*'
 	# Sign here, once, with the whole matrix in hand: a build job only sees the
 	# packages of its own platform, so a manifest written there is overwritten by
 	# the next job's upload and leaves that platform out of the release.
@@ -269,6 +270,11 @@ short=$(git -C "$here" rev-parse --short "$commit")
 # name another commit while viva.toml is dirty or ahead.
 version=$(git -C "$here" show "$commit:viva.toml" 2>/dev/null | sed -n 's/^version *= *"\([^"]*\)".*/\1/p' | head -1)
 [ -n "$version" ] || { echo "no version in viva.toml at $short" >&2; exit 1; }
+# The installed process follows the selected revision's manifest. Public asset
+# names keep their existing prefix for mirrors, signatures and older clients.
+executable=$(git -C "$here" show "$commit:viva.toml" | sed -n 's/^executable *= *"\([^"]*\)".*/\1/p' | head -1)
+[ -n "$executable" ] || { echo "no executable in viva.toml at $short" >&2; exit 1; }
+debian_package=$(printf '%s' "$executable" | tr '[:upper:]_' '[:lower:]-')
 if [ -n "$tag" ] && [ "$tag" != "v$version" ]; then
 	echo "the release tag is $tag but viva.toml says version $version: the tag must be v$version" >&2
 	exit 1
@@ -289,7 +295,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "== Motty $version from $short ($platforms)"
+echo "== OpenTerm $version from $short ($platforms)"
 git -C "$viva_repo" worktree add -q --detach "$work/viva" "$viva_ref"
 # Go 1.26 does not discover a linked worktree's .git file when stamping VCS
 # information. A local shared clone has a real .git directory and the same
@@ -323,7 +329,7 @@ windows_conpty_files() {
 build_package() {
 	local target=$1 arch=$2 program
 	shift 2
-	program="$work/program-$target-$arch/motty"
+	program="$work/program-$target-$arch/$executable"
 	[ "$target" != windows ] || program="$program.exe"
 	# Build once, check the executable itself (including foreign targets), then
 	# package those same bytes. Explicit returns also work inside the Windows
@@ -360,8 +366,11 @@ package() { build_package "$@" 2>&1 | sed 's/^/   /'; }
 if want mac; then
 	echo "== macOS"
 	for arch in arm64 amd64; do
-		package darwin "$arch" -o "$work/mac-$arch/Motty.app" --format zip,dmg
-		cp "$work/mac-$arch/"motty-*.zip "$work/mac-$arch/"motty-*.dmg "$out/"
+		# 收集按可执行文件命名的原始归档，以稳定下载地址发布。
+		package darwin "$arch" --format zip,dmg
+		for format in zip dmg; do
+			cp "build/dist/$executable-$version-darwin-$arch.$format" "$out/motty-$version-darwin-$arch.$format"
+		done
 	done
 fi
 if want linux; then
@@ -375,7 +384,10 @@ if want linux; then
 			| sed -E 's#(git@|https://)github.com[:/]([^/]+/[^/]+?)(\.git)?$#\2#')
 	fi
 	for arch in amd64 arm64; do
-		package linux "$arch" --format tar.gz,deb -o "$out"
+		linux_dir="$work/linux-$arch"
+		package linux "$arch" --format tar.gz,deb -o "$linux_dir"
+		cp "$linux_dir/$executable-$version-linux-$arch.tar.gz" "$out/motty-$version-linux-$arch.tar.gz"
+		cp "$linux_dir/${debian_package}_${version}_$arch.deb" "$out/motty_${version}_$arch.deb"
 		pkgbuild_dir=$work/pkgbuild-$arch
 		mkdir -p "$pkgbuild_dir"
 		if [ -n "$release_repo" ]; then
@@ -384,7 +396,7 @@ if want linux; then
 			release_url="https://dl.motty.page/releases/latest/motty-linux-$arch.tar.gz"
 		fi
 		"$work/viva-cli" package --target linux --arch "$arch" \
-			--program "$work/program-linux-$arch/motty" \
+			--program "$work/program-linux-$arch/$executable" \
 			--format pkgbuild --pkgbuild-url "$release_url" -o "$pkgbuild_dir" \
 			|| return 1
 		cp "$pkgbuild_dir/PKGBUILD" "$out/motty-$version-linux-$arch.PKGBUILD"
@@ -395,11 +407,12 @@ if want windows; then
 	echo "== Windows"
 	for arch in amd64 arm64; do
 		if [ -n "$installer" ] && [ "$arch" = amd64 ]; then
-			cp "$installer" "$out/"
+			cp "$installer" "$out/motty-$version-windows-$arch-setup.exe"
 			echo "   Windows amd64 installer copied from $installer"
 			# The zip is made from a program built here, whatever made the installer.
 			package windows "$arch" --format zip -o "$work/unused-zip-$arch"
-		elif package windows "$arch" --format nsis -o "$out" 2>&1 | tee "$work/nsis-$arch.log"; then
+		elif package windows "$arch" --format nsis -o "$work/windows-$arch" 2>&1 | tee "$work/nsis-$arch.log"; then
+			cp "$work/windows-$arch/$executable-$version-windows-$arch-setup.exe" "$out/motty-$version-windows-$arch-setup.exe"
 			echo "   Windows $arch installer built"
 		else
 			echo "   no Windows $arch installer: $(tail -1 "$work/nsis-$arch.log" | cut -c1-110)"
@@ -409,33 +422,31 @@ if want windows; then
 	done
 fi
 
-rm -rf "$out/Motty.app"
-
 if [ "$strict" = 1 ]; then
 	missing=0
 	have() { compgen -G "$out/$1" >/dev/null || { echo "   missing package: $1" >&2; missing=1; }; }
 	if want mac; then
-		have 'motty-*-darwin-arm64.dmg'
-		have 'motty-*-darwin-amd64.dmg'
+		have 'OpenTerm-*-darwin-arm64.dmg'
+		have 'OpenTerm-*-darwin-amd64.dmg'
 		# The zip is what the in-app updater downloads (update.StableName).
-		have 'motty-*-darwin-arm64.zip'
-		have 'motty-*-darwin-amd64.zip'
+		have 'OpenTerm-*-darwin-arm64.zip'
+		have 'OpenTerm-*-darwin-amd64.zip'
 	fi
 	if want linux; then
-		have 'motty-*-linux-arm64.tar.gz'
-		have 'motty-*-linux-amd64.tar.gz'
+		have 'OpenTerm-*-linux-arm64.tar.gz'
+		have 'OpenTerm-*-linux-amd64.tar.gz'
 		have 'motty_*_arm64.deb'
 		have 'motty_*_amd64.deb'
-		have 'motty-*-linux-arm64.PKGBUILD'
-		have 'motty-*-linux-amd64.PKGBUILD'
-		have 'motty-*-linux-arm64.SRCINFO'
-		have 'motty-*-linux-amd64.SRCINFO'
+		have 'OpenTerm-*-linux-arm64.PKGBUILD'
+		have 'OpenTerm-*-linux-amd64.PKGBUILD'
+		have 'OpenTerm-*-linux-arm64.SRCINFO'
+		have 'OpenTerm-*-linux-amd64.SRCINFO'
 	fi
 	if want windows; then
-		have 'motty-*-windows-amd64-setup.exe'
-		have 'motty-*-windows-arm64-setup.exe'
-		have 'motty-*-windows-amd64.zip'
-		have 'motty-*-windows-arm64.zip'
+		have 'OpenTerm-*-windows-amd64-setup.exe'
+		have 'OpenTerm-*-windows-arm64-setup.exe'
+		have 'OpenTerm-*-windows-amd64.zip'
+		have 'OpenTerm-*-windows-arm64.zip'
 	fi
 	[ "$missing" = 0 ] || { echo "refusing to upload an incomplete release" >&2; exit 1; }
 fi
@@ -474,7 +485,7 @@ ls -l "$out" | awk 'NR>1 {printf "   %10d  %s\n", $5, $9}'
 cd "$here"
 
 echo "== release $tag"
-assets=("$out"/motty*)
+assets=("$out"/OpenTerm*)
 # Only a run that built every platform in one place uploads a manifest. The
 # finalize step signs the whole matrix into one SIGNATURES; a per-platform one
 # would be overwritten by the other build job and leave its packages unsigned.
@@ -490,6 +501,6 @@ else
 		exit 1
 	fi
 	[ -n "$notes" ] || { echo "a release needs notes: pass --notes FILE (docs/releases/<version>.md)" >&2; exit 1; }
-	gh release create "$tag" --draft --title "Motty $tag" --target "$commit" --notes-file "$notes" "${assets[@]}"
+	gh release create "$tag" --draft --title "OpenTerm $tag" --target "$commit" --notes-file "$notes" "${assets[@]}"
 fi
 echo "   still a draft: the workflow publishes it after --sums verified the release"

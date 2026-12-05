@@ -581,7 +581,7 @@ func (state *State) openRepositoryConfigure(provider repofile.Provider) {
 	},
 		formField{label: m.GistToken, secure: true},
 		formField{label: m.RepofileServer, placeholder: repofile.DefaultServerFor(provider)},
-		formField{label: m.RepofileRepository, placeholder: "alice/motty-backup"},
+		formField{label: m.RepofileRepository, placeholder: "alice/OpenTerm-backup"},
 		formField{label: m.RepofileFile, placeholder: repofile.DefaultPath},
 		formField{label: m.BackupPassword, placeholder: m.BackupPasswordPlaceholder, secure: true},
 	)

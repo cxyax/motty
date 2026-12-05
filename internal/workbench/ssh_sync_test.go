@@ -143,7 +143,7 @@ Host *
 	if !strings.HasPrefix(file, "Host mine\n    HostName mine.example\n    User me\n    Port 2200\n") {
 		t.Fatalf("the user's own block changed:\n%s", file)
 	}
-	if _, err := os.Stat(path + ".motty-backup"); err != nil {
+	if _, err := os.Stat(path + ".OpenTerm-backup"); err != nil {
 		t.Fatalf("no copy of the file was kept: %v", err)
 	}
 
@@ -245,7 +245,7 @@ func TestSSHSyncDeletionsFollowOwnership(t *testing.T) {
 	state.hostActionIDs = []uint32{syncedHost(t, state, "mine").ID}
 	state.confirmDeleteHosts()
 	file := readSyncFile(t, path)
-	if strings.Contains(file, "Host web") || strings.Contains(file, "motty") || !strings.Contains(file, "Host mine\n    HostName mine.example\n") {
+	if strings.Contains(file, "Host web") || strings.Contains(file, "OpenTerm") || !strings.Contains(file, "Host mine\n    HostName mine.example\n") {
 		t.Fatalf("file after deleting both:\n%s", file)
 	}
 	state.syncSSHConfig(true)

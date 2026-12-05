@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Manage Motty's private, persistent macOS development signing identity.
+# Manage OpenTerm's private, persistent macOS development signing identity.
 #
 # The identity is deliberately separate from release certificates and from the
 # application vault. It proves only that successive local development builds
 # came from the same developer certificate.
 
 MDS_FORMAT=1
-MDS_IDENTIFIER=dev.motty.app.development
+MDS_IDENTIFIER=dev.OpenTerm.app.development
 MDS_CONFIG_NAME=identity.conf
 MDS_KEYCHAIN_NAME=development-signing.keychain-db
 MDS_PASSWORD_NAME=keychain-password
 MDS_LOCK_NAME=init.lock
 
 mds_error() {
-	printf 'motty development signing: %s\n' "$*" >&2
+	printf 'OpenTerm development signing: %s\n' "$*" >&2
 }
 
 mds_security() {
@@ -73,7 +73,7 @@ mds_prepare_directory() {
 			mds_error "HOME is unset; set MOTTY_DEV_SIGNING_DIR or restore the user configuration path"
 			return 1
 		fi
-		requested="$HOME/Library/Application Support/motty/development-signing"
+		requested="$HOME/Library/Application Support/OpenTerm/development-signing"
 	}; fi
 	case "$requested" in
 	/*) ;;
@@ -315,8 +315,11 @@ mds_read_config() {
 		mds_error "the development signing configuration is incomplete; manual repair is required"
 		return 1
 	}; fi
-	if [ "$format" != "$MDS_FORMAT" ] || [ "$identifier" != "$MDS_IDENTIFIER" ] ||
-		[ "$keychain" != "$MDS_KEYCHAIN" ]; then {
+	if [ "$identifier" != "$MDS_IDENTIFIER" ]; then {
+		mds_error "signing identifier mismatch in $MDS_CONFIG (expected $MDS_IDENTIFIER); preserve this identity and use a separate MOTTY_DEV_SIGNING_DIR"
+		return 1
+	}; fi
+	if [ "$format" != "$MDS_FORMAT" ] || [ "$keychain" != "$MDS_KEYCHAIN" ]; then {
 		mds_error "the development signing configuration does not match this identity location; manual repair is required"
 		return 1
 	}; fi
@@ -494,8 +497,8 @@ distinguished_name = subject
 x509_extensions = signing
 
 [subject]
-CN = Motty Development Signing
-O = Motty Development
+CN = OpenTerm Development Signing
+O = OpenTerm Development
 
 [signing]
 basicConstraints = critical,CA:FALSE
@@ -517,7 +520,7 @@ EOF
 	}; fi
 	if ! mds_run_sensitive "packaging the development identity" \
 		mds_openssl pkcs12 -export -inkey "$key" -in "$certificate" \
-		-out "$p12" -name "Motty Development Signing" -passout "pass:$p12_password"; then {
+		-out "$p12" -name "OpenTerm Development Signing" -passout "pass:$p12_password"; then {
 		return 1
 	}; fi
 	if ! mds_run_sensitive "creating the private development keychain" \

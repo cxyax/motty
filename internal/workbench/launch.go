@@ -1,12 +1,12 @@
+// OpenTerm 对此文件作了修改。
+
 package workbench
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"net"
 	"net/http"
-	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -488,6 +488,10 @@ func (state *State) openUpdateOffer() {
 // user; every path stops the timer before arming another.
 func (state *State) scheduleUpdateCheck(delay time.Duration) {
 	state.stopUpdateCheck()
+	// 沿用旧配置的用户也必须有当前发行版的更新渠道才启动定时器。
+	if state.options.CheckUpdate == nil {
+		return
+	}
 	state.update.timer = time.AfterFunc(delay, func() {
 		state.aiPost(func(state *State) {
 			if state.closed || !state.updateAtStart {
@@ -516,7 +520,9 @@ func (state *State) checkForUpdatesDirect(asked bool) {
 }
 
 func (state *State) checkForUpdatesWithClient(asked bool, direct bool) {
-	if state.update.checking {
+	// 更新只能发往发行方显式接入的渠道，避免安装上游 Motty 发行包。
+	check := state.options.CheckUpdate
+	if check == nil || state.update.checking {
 		return
 	}
 	state.update.checking = true
@@ -528,18 +534,6 @@ func (state *State) checkForUpdatesWithClient(asked bool, direct bool) {
 	var client *http.Client
 	if direct {
 		client = netclient.DirectClient(30 * time.Second)
-	}
-	check := state.options.CheckUpdate
-	if check == nil {
-		pkg := update.PackageArchive
-		if state.options.Updater != nil {
-			pkg = state.options.Updater.Package()
-		}
-		check = func(client *http.Client) (update.Release, error) {
-			ctx, cancel := context.WithTimeout(context.Background(), update.CheckBudget)
-			defer cancel()
-			return update.CheckPackageFrom(ctx, client, runtime.GOOS, updateArch(), pkg, state.update.source)
-		}
 	}
 	go func() {
 		release, err := check(client)

@@ -6,7 +6,7 @@
 # shell's input and output. The relay command insists on SWITCHED=1, so it only
 # works when the command after login was typed first.
 #
-#   go build -tags vivahead,dev -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead,dev -o /tmp/motty-head ./cmd/OpenTerm
 #   cd tools/e2esshd && go build -o /tmp/e2esshd . && cd ../..
 #   E2E_NO_DIRECT=1 E2E_ALLOW_EXEC=1 /tmp/e2esshd 2291 &
 #   E2E_ALLOW_EXEC=1 /tmp/e2esshd 2292 &

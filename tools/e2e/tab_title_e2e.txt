@@ -2,7 +2,7 @@
 # sets with `set-titles on`) once Settings > Terminal > Tab name is set
 # to Terminal title. Needs a headless Viva build and e2esshd on port 2249:
 #
-#   go build -tags vivahead,dev -o /tmp/motty-head-title ./cmd/motty
+#   go build -tags vivahead,dev -o /tmp/motty-head-title ./cmd/OpenTerm
 #   (cd tools/e2esshd && go build -o /tmp/e2esshd-title .) && /tmp/e2esshd-title 2249 &
 #   MOTTY_LANG=en MOTTY_HEAD=/tmp/motty-head-title \
 #     python3 tools/headless_drive.py "$(mktemp -d)" tools/e2e/tab_title_e2e.txt

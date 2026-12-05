@@ -30,7 +30,7 @@ func sftpTypeIconPath(ext string) string {
 	if runtime.GOOS == "windows" {
 		return `C:\motty-file-type\file` + ext
 	}
-	return "/tmp/motty-file-type/file" + ext
+	return "/tmp/OpenTerm-file-type/file" + ext
 }
 
 // validTypeIconExtension accepts the short, lower-case tails that name a file

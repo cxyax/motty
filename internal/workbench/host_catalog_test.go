@@ -57,6 +57,35 @@ func TestHostProtocolFilterScopesTransportAndSelection(t *testing.T) {
 	}
 }
 
+func TestHostSelectionColumnCentersUnderAllProtocols(t *testing.T) {
+	for _, count := range []int{0, 2} {
+		state := manyHostsState(t, count)
+		state.setLanguage(i18n.Chinese)
+		for _, width := range []float32{1400, 960, 600} {
+			var canvas gfx.Canvas
+			state.Paint(&canvas, gfx.Size{Width: width, Height: 900})
+			center := func(id gfx.ID) float32 {
+				t.Helper()
+				hit, ok := hitByID(&canvas, id)
+				if !ok {
+					t.Fatalf("missing %s at width %g", tree.Text(id), width)
+				}
+				return hit.Bounds.X + hit.Bounds.Width/2
+			}
+			want := center(hostProtocolSegments.At(0))
+			ids := []gfx.ID{hitHostSelectAll}
+			for _, host := range state.hosts {
+				ids = append(ids, hitHostCheckList.At(int(host.ID)))
+			}
+			for _, id := range ids {
+				if dx := center(id) - want; dx < -0.5 || dx > 0.5 {
+					t.Fatalf("%s is off the selection column by %g at width %g", tree.Text(id), dx, width)
+				}
+			}
+		}
+	}
+}
+
 func TestHostCatalogTreeFilterSelectionAndBatchMoveCompose(t *testing.T) {
 	state := newTestState(t, testOptions(t))
 	servers := state.hostGroupIndex("Servers")
@@ -141,7 +170,7 @@ func TestHostCatalogExportImportRoundTripContainsNoSecrets(t *testing.T) {
 		t.Fatalf("export dialog did not open: %v", state.modal)
 	}
 	state.Click(hitFormBack)
-	if saveOptions.DefaultExtension != "json" || saveOptions.SuggestedName != "motty-hosts.json" {
+	if saveOptions.DefaultExtension != "json" || saveOptions.SuggestedName != "OpenTerm-hosts.json" {
 		t.Fatalf("save options = %+v", saveOptions)
 	}
 	data, err := os.ReadFile(exportPath)
@@ -192,8 +221,8 @@ func TestHostCatalogExportImportRoundTripContainsNoSecrets(t *testing.T) {
 }
 
 func TestHostCatalogStillImportsVersionOneDocuments(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "motty-hosts-v1.json")
-	document := `{"format":"motty-host-catalog","version":1,"hosts":[{"id":"host_old","label":"Old","address":"old.example.com","port":22}]}`
+	path := filepath.Join(t.TempDir(), "OpenTerm-hosts-v1.json")
+	document := `{"format":"OpenTerm-host-catalog","version":1,"hosts":[{"id":"host_old","label":"Old","address":"old.example.com","port":22}]}`
 	if err := os.WriteFile(path, []byte(document), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -229,7 +258,7 @@ func TestHostCatalogExportsCheckedSubsetAndHandlesPickerErrors(t *testing.T) {
 }
 
 func TestHostCatalogEncryptedExportImportRoundTripWithPasswords(t *testing.T) {
-	exportPath := filepath.Join(t.TempDir(), "motty-hosts-encrypted.json")
+	exportPath := filepath.Join(t.TempDir(), "OpenTerm-hosts-encrypted.json")
 	options := testOptions(t)
 	options.SaveFile = func(app.SaveFileOptions) (string, error) { return exportPath, nil }
 	state := newTestState(t, options)
@@ -508,7 +537,7 @@ func TestHostCatalogPlainAndEncryptedExportsAreOfferedUnderDifferentNames(t *tes
 
 func TestHostCatalogPlainImportIgnoresInjectedSecrets(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "plain-with-secrets.json")
-	payload := `{"format":"motty-host-catalog","version":4,"hosts":[{"id":"host_injected","label":"Injected","address":"inj.example.com","port":22}],"secrets":[{"name":"host:host_injected:password","value":"injected-pw"}]}`
+	payload := `{"format":"OpenTerm-host-catalog","version":4,"hosts":[{"id":"host_injected","label":"Injected","address":"inj.example.com","port":22}],"secrets":[{"name":"host:host_injected:password","value":"injected-pw"}]}`
 	if err := os.WriteFile(path, []byte(payload), 0o600); err != nil {
 		t.Fatal(err)
 	}

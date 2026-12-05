@@ -4,7 +4,7 @@
 # the Chinese ones. The certificate question is asked once, and the password after
 # it; the picture is the server's xterm, and what is typed shows up in it.
 #
-#   go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
 #   python3 tools/headless_drive.py "$(mktemp -d)" tools/e2e/rdp_e2e.txt
 
 click "新建主机"

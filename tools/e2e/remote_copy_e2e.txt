@@ -5,7 +5,7 @@
 #   /tmp/e2esshd 2233 &
 # Write a file named server-copy-demo.txt into the first server's sftp root
 # (printed at startup), then:
-#   go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
 #   MOTTY_LANG=en python3 tools/headless_drive.py "$(mktemp -d)" \
 #     tools/e2e/remote_copy_e2e.txt
 click "Search"

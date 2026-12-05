@@ -37,9 +37,7 @@ var (
 )
 
 // paintLockup draws the logo with the name beside it into the slot the sidebar
-// header kept for it. Every build paints the same picture: a development build
-// says which copy it is on the Dock icon (see buildinfo.DockBadge), not by
-// renaming the product inside its own interface.
+// header kept for it. Every build uses this wordmark inside the interface.
 func (state *State) paintLockup(canvas *gfx.Canvas, bounds gfx.Rect) {
 	art := state.iconColor.artwork()
 	bitmap := art.light

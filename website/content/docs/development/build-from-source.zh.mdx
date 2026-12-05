@@ -4,7 +4,7 @@ description: 环境要求、无头构建和打包。
 ---
 ## 环境要求
 
-- Go 1.26 或更新版本。
+- Go 1.27 或更新版本。
 - Viva 框架需要检出在本仓库旁边，目录名为 `../viva`。Viva 是独立项目，有自己的许可证，
   不随本仓库提供。
 - 带 Metal 和 Xcode 命令行工具的 macOS、Windows 10/11，或带 X11 的 Linux。
@@ -12,11 +12,12 @@ description: 环境要求、无头构建和打包。
 ## 运行
 
 ```sh
-git clone https://github.com/t8y2/motty
-git clone https://github.com/vivaui/viva
-cd motty
-go run ./cmd/motty
+# 在当前 OpenTerm 源码目录中
+make run
 ```
+
+`make run` 构建并运行开发版，程序和日志位于 `build/dev/OpenTerm` 与
+`build/dev/OpenTerm.log`。发行模式也可使用 `go run ./cmd/OpenTerm`。
 
 ## 测试
 
@@ -30,7 +31,7 @@ go test -race ./...
 ## 无头构建与端到端脚本
 
 ```sh
-go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
 python3 tools/headless_drive.py /tmp/motty-home tools/e2e/host_menu_move_e2e.txt
 ```
 
@@ -41,7 +42,6 @@ python3 tools/headless_drive.py /tmp/motty-home tools/e2e/host_menu_move_e2e.txt
 打包通过 Viva 完成：
 
 ```sh
-cd ../viva
-go run ./cmd/viva package -C ../motty --format app,dmg
-go run ./cmd/viva package -C ../motty --target linux --arch amd64 --format tar.gz,deb
+go -C ../viva run ./cmd/viva package -C "$PWD" --format app,dmg
+go -C ../viva run ./cmd/viva package -C "$PWD" --target linux --arch amd64 --format tar.gz,deb
 ```

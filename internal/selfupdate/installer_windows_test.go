@@ -1,3 +1,5 @@
+// OpenTerm 对此文件作了修改。
+
 package selfupdate
 
 import (
@@ -16,7 +18,7 @@ import (
 )
 
 // The installer fixture records the actual CreateProcess command line. It
-// never installs anything or opens Motty, including for a real-looking /D= path.
+// never installs anything or opens OpenTerm, including for a real-looking /D= path.
 func TestMain(m *testing.M) {
 	if os.Getenv("MOTTY_TEST_HOLD_IMAGE") == "1" {
 		fmt.Fprintln(os.Stdout, "ready")
@@ -59,11 +61,11 @@ func testWindowsUpdateWithRunningMCPImage(t *testing.T, fail bool) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	root := filepath.Join(t.TempDir(), "Motty 自定义目录")
+	root := filepath.Join(t.TempDir(), "OpenTerm 自定义目录")
 	if err := os.Mkdir(root, 0700); err != nil {
 		t.Fatal(err)
 	}
-	exe := filepath.Join(root, "motty.exe")
+	exe := filepath.Join(root, "OpenTerm.exe")
 	if err := copyExecutable(self, exe); err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +125,7 @@ func testWindowsUpdateWithRunningMCPImage(t *testing.T, fail bool) {
 	if err := child.Wait(); err != nil {
 		t.Fatal(err)
 	}
-	cleanRetiredExecutables(root, ".motty.exe-update-")
+	cleanRetiredExecutables(root, ".OpenTerm.exe-update-")
 	entries, _ := os.ReadDir(root)
 	if len(entries) != 1 {
 		t.Fatalf("retired image not cleaned after process exit: %v", entries)
@@ -135,12 +137,12 @@ func TestWindowsPortableUpdateKeepsMappedProcessesAndData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	root := filepath.Join(t.TempDir(), "Portable Motty")
-	dataDir := filepath.Join(root, "motty-data")
+	root := filepath.Join(t.TempDir(), "Portable OpenTerm")
+	dataDir := filepath.Join(root, "OpenTerm-data")
 	if err := os.MkdirAll(dataDir, 0700); err != nil {
 		t.Fatal(err)
 	}
-	exe := filepath.Join(root, "motty.exe")
+	exe := filepath.Join(root, "OpenTerm.exe")
 	if err := copyExecutable(self, exe); err != nil {
 		t.Fatal(err)
 	}
@@ -161,7 +163,7 @@ func TestWindowsPortableUpdateKeepsMappedProcessesAndData(t *testing.T) {
 	if line, err := bufio.NewReader(output).ReadString('\n'); err != nil || strings.TrimSpace(line) != "ready" {
 		t.Fatalf("mapped process not ready: %q %v", line, err)
 	}
-	staged := filepath.Join(t.TempDir(), "motty.exe")
+	staged := filepath.Join(t.TempDir(), "OpenTerm.exe")
 	if err := copyExecutable(self, staged); err != nil {
 		t.Fatal(err)
 	}
@@ -198,14 +200,14 @@ func TestWindowsInstallerKeepsTheExactCustomDirectory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	installer := filepath.Join(t.TempDir(), "Motty 更新 setup.exe")
+	installer := filepath.Join(t.TempDir(), "OpenTerm 更新 setup.exe")
 	if err := copyExecutable(exe, installer); err != nil {
 		t.Fatal(err)
 	}
 	for _, root := range []string{
 		`D:\Program Files\motty`,
 		`D:\开发 工具\Motty & SSH`,
-		`C:\Users\me\AppData\Local\Programs\Motty`,
+		`C:\Users\me\AppData\Local\Programs\OpenTerm`,
 		`D:\`,
 	} {
 		t.Run(root, func(t *testing.T) {

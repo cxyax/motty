@@ -935,7 +935,7 @@ func TestServeAgentMCPFullAccessRunsCommandsAndChangesFilesOnlyOnAuthorizedHosts
 	write := `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"sftp_write","arguments":{"session":"host_web","path":"allow-all-test.txt","content":"test content"}}}`
 	remove := `{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"sftp_remove","arguments":{"session":"host_web","path":"allow-all-test.txt"}}}`
 	// The fixture SSH server records this command; it never executes a shell.
-	run := `{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"terminal_exec","arguments":{"session":"host_web","command":"rm -rf /tmp/motty-test-only"}}}`
+	run := `{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"terminal_exec","arguments":{"session":"host_web","command":"rm -rf /tmp/OpenTerm-test-only"}}}`
 	replies := serveAgent(t, world.options, list, write, run)
 	if !strings.Contains(replies[1], `"name":"sftp_write"`) || !strings.Contains(replies[1], `"name":"sftp_remove"`) || strings.Contains(replies[1], `"name":"terminal_read"`) {
 		t.Fatalf("wrong full-access tool catalog: %s", replies[1])
@@ -947,7 +947,7 @@ func TestServeAgentMCPFullAccessRunsCommandsAndChangesFilesOnlyOnAuthorizedHosts
 	if content, err := os.ReadFile(path); err != nil || string(content) != "test content" {
 		t.Fatalf("SFTP did not write the file: %q %v", content, err)
 	}
-	if commands := world.server.ran(); len(commands) != 1 || commands[0] != "rm -rf /tmp/motty-test-only" {
+	if commands := world.server.ran(); len(commands) != 1 || commands[0] != "rm -rf /tmp/OpenTerm-test-only" {
 		t.Fatalf("the command did not reach SSH: %v", commands)
 	}
 	replies = serveAgent(t, world.options, remove)

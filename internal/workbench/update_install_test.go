@@ -1,3 +1,5 @@
+// OpenTerm 对此文件作了修改。
+
 package workbench
 
 import (
@@ -78,7 +80,7 @@ func (updater *fakeUpdater) launches() int {
 
 var offeredRelease = update.Release{
 	Version: "99.0.0", URL: "https://example.com/release", Notes: "- better",
-	Asset: update.Asset{Name: "motty-99.0.0-x.zip", URL: "https://example.com/a", SHA256: strings.Repeat("a", 64), Size: 10, Signature: "c2ln"},
+	Asset: update.Asset{Name: "OpenTerm-99.0.0-x.zip", URL: "https://example.com/a", SHA256: strings.Repeat("a", 64), Size: 10, Signature: "c2ln"},
 }
 
 // updateWindow is a window that has been offered offeredRelease.
@@ -253,7 +255,7 @@ func firstSentence(text string) string {
 
 func TestARegisteredCustomWindowsInstallUsesTheInAppUpdater(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "Program Files", "Motty 自定义")
-	install, reason := selfupdate.Detect(filepath.Join(dir, "motty.exe"), selfupdate.Env{
+	install, reason := selfupdate.Detect(filepath.Join(dir, "OpenTerm.exe"), selfupdate.Env{
 		GOOS: "windows", WindowsUserDir: dir,
 		Exists:   func(path string) bool { return path == filepath.Join(dir, "Uninstall.exe") },
 		Writable: func(path string) bool { return path == dir },
@@ -344,7 +346,7 @@ func TestAnInstallThatFailsStaysOnTheDialogWithItsReasonAndTheReleasePage(t *tes
 func TestAUpdateTheSystemRefusesIsExplainedInsteadOfQuoted(t *testing.T) {
 	updater, quits, opened := &fakeUpdater{}, 0, []string(nil)
 	updater.prepare = func(context.Context, *http.Client, func(selfupdate.Progress), func(selfupdate.Phase)) (selfupdate.Staged, error) {
-		return selfupdate.Staged{}, fmt.Errorf("%w: Motty.app: rejected", selfupdate.ErrNotAccepted)
+		return selfupdate.Staged{}, fmt.Errorf("%w: OpenTerm.app: rejected", selfupdate.ErrNotAccepted)
 	}
 	state := updateWindow(t, updater, &quits, &opened)
 	state.Click(hitUpdateInstall)

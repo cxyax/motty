@@ -75,7 +75,7 @@ type Config struct {
 }
 
 // DefaultPath is the file in the repository used when the user gives none.
-const DefaultPath = "motty/backup.mottybak"
+const DefaultPath = "OpenTerm/backup.mottybak"
 
 // CommitMessage is the message of the commit every upload makes.
 const CommitMessage = "Motty encrypted backup"
@@ -152,7 +152,7 @@ func New(config Config, client *http.Client) (*Client, error) {
 	if config.Provider == CNB {
 		address := *base
 		address.Path = strings.TrimRight(address.Path, "/") + "/" + config.Repository
-		repo.smart = &gitsmart.Repo{URL: &address, User: cnbUser, Token: config.Token, HTTP: repo.http, Agent: "motty"}
+		repo.smart = &gitsmart.Repo{URL: &address, User: cnbUser, Token: config.Token, HTTP: repo.http, Agent: "OpenTerm"}
 	}
 	return repo, nil
 }
@@ -230,7 +230,7 @@ func (client *Client) do(ctx context.Context, method, route string, body any) (*
 		request.Header.Set("Authorization", "token "+client.config.Token)
 	}
 	request.Header.Set("Accept", "application/json")
-	request.Header.Set("User-Agent", "motty")
+	request.Header.Set("User-Agent", "OpenTerm")
 	if body != nil {
 		request.Header.Set("Content-Type", "application/json")
 	}

@@ -30,6 +30,7 @@ type hostImportResult struct {
 type hostImportPlan struct {
 	hosts          []Host
 	hostUpdates    map[uint32]*sshconfig.ConnectionOptions
+	groupFills     map[uint32]string // only applied to hosts with no group
 	identities     []identityRecord
 	proxies        []proxyRecord
 	warnings       []string

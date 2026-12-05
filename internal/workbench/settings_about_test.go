@@ -1,3 +1,5 @@
+// OpenTerm 对此文件作了修改。
+
 package workbench
 
 import (
@@ -6,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
+	"motty/internal/buildinfo"
 	"motty/internal/i18n"
 )
 
@@ -47,7 +50,8 @@ func TestAboutBuildMetadataAndMissingInformation(t *testing.T) {
 	}
 }
 
-func TestAboutShowsTheBuildAndOpensTheCommunityLinks(t *testing.T) {
+// TestAboutShowsTheBuildAndNotices 验证软件信息、离线版权文件和上游链接各自的入口。
+func TestAboutShowsTheBuildAndNotices(t *testing.T) {
 	state := newTestState(t, testOptions(t))
 	var copied string
 	state.options.SetClipboardText = func(value string) error { copied = value; return nil }
@@ -68,20 +72,19 @@ func TestAboutShowsTheBuildAndOpensTheCommunityLinks(t *testing.T) {
 		t.Fatalf("the category is named %q", state.settingsCategoryName(settingsAbout))
 	}
 	facts := aboutFacts()
-	tools := state.messages.Tools
-	for _, want := range []string{about.Tagline, about.InfoTitle, about.UpdateTitle, tools.GeneralUpdateStartup, tools.GeneralUpdate, about.CommunityTitle, about.ProjectTitle, about.QQ, about.WeChat, about.Discord, about.Viva, facts.platform, facts.runtime} {
+	for _, want := range []string{about.Tagline, about.InfoTitle, about.Notices, about.ProjectTitle, aboutLicense, about.Attribution, about.ThirdParty, aboutCopyright, about.Repo, about.Viva, facts.platform, facts.runtime} {
 		if !contains(texts, want) {
 			t.Errorf("the About page does not paint %q", want)
 		}
 	}
-	for _, id := range []gfx.ID{hitAboutCopyInfo, hitSettingsUpdateStartToggle, hitSettingsUpdateCheck, hitAboutQQ, hitAboutWeChat, hitAboutDiscord, hitAboutIssues, hitAboutRepo, hitAboutDocs, hitAboutViva} {
+	for _, id := range []gfx.ID{hitAboutCopyInfo, hitAboutLicense, hitAboutNotice, hitAboutThirdParty, hitAboutRepo, hitAboutViva} {
 		if _, ok := hitByID(&canvas, id); !ok {
 			t.Errorf("the About page does not paint %d", id)
 		}
 	}
 
 	state.Click(hitAboutCopyInfo)
-	for _, want := range []string{"Motty " + facts.version, "platform: " + facts.platform, "runtime: " + facts.runtime} {
+	for _, want := range []string{buildinfo.ProductName + " " + facts.version, "platform: " + facts.platform, "runtime: " + facts.runtime} {
 		if !strings.Contains(copied, want) {
 			t.Errorf("the copied version info %q does not name %q", copied, want)
 		}
@@ -103,16 +106,22 @@ func TestAboutShowsTheBuildAndOpensTheCommunityLinks(t *testing.T) {
 		t.Errorf("the copy button says %q on a new visit, want %q", hit.Label, about.CopyAction)
 	}
 
+	// 版权文件应直接在设置页展开，只有上游项目链接会启动外部浏览器。
+	for _, id := range []gfx.ID{hitAboutLicense, hitAboutNotice, hitAboutThirdParty} {
+		state.Click(id)
+		if state.settings.aboutDocument != id || len(opened) != 0 {
+			t.Fatalf("document %v was not opened locally", id)
+		}
+	}
+	state.Click(hitAboutThirdParty)
+	if !state.settings.aboutDocument.IsZero() {
+		t.Fatal("the notice did not collapse")
+	}
 	for _, link := range []struct {
 		id  gfx.ID
 		url string
 	}{
-		{hitAboutQQ, aboutQQURL},
-		{hitAboutWeChat, aboutWeChatURL},
-		{hitAboutDiscord, aboutDiscordURL},
-		{hitAboutIssues, aboutIssuesURL},
 		{hitAboutRepo, aboutRepoURL},
-		{hitAboutDocs, aboutDocsURL},
 		{hitAboutViva, aboutVivaURL},
 	} {
 		opened = nil

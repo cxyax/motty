@@ -45,6 +45,7 @@ var (
 	hitImportSecureCRT       = tree.ID(sessionImportHits, "import-secure-crt")
 	hitImportFinalShell      = tree.ID(sessionImportHits, "import-final-shell")
 	hitImportXterminal       = tree.ID(sessionImportHits, "import-xterminal")
+	hitImportXterminalExport = tree.ID(sessionImportHits, "import-xterminal-export")
 	hitImportXPipe           = tree.ID(sessionImportHits, "import-xpipe")
 	hitImportTabby           = tree.ID(sessionImportHits, "import-tabby")
 	hitImportWinSCP          = tree.ID(sessionImportHits, "import-winscp")
@@ -71,6 +72,7 @@ type sessionImportPreview struct {
 	tabby           []sessionimport.Entry
 	tabbyVault      bool
 	connectionsOnly bool
+	xterminalGroups xterminalGroupLookup
 }
 
 type mobaEncodingPrompt struct {
@@ -95,7 +97,7 @@ func importClientName(client sessionimport.Client) string {
 		return "SecureCRT"
 	case sessionimport.FinalShell:
 		return "FinalShell"
-	case sessionimport.Xterminal:
+	case sessionimport.Xterminal, sessionimport.XterminalExport:
 		return "Xterminal"
 	case sessionimport.XPipe:
 		return "XPipe"
@@ -129,6 +131,8 @@ func (state *State) clickImportSessions(id gfx.ID) {
 		state.importSessions(sessionimport.FinalShell)
 	case hitImportXterminal:
 		state.importSessions(sessionimport.Xterminal)
+	case hitImportXterminalExport:
+		state.openXterminalPaste()
 	case hitImportXPipe:
 		state.importSessions(sessionimport.XPipe)
 	case hitImportTabby:
@@ -144,6 +148,32 @@ func (state *State) clickImportSessions(id gfx.ID) {
 	}
 }
 
+// openXterminalPaste leaves the clipboard under the user's control. The same
+// bounded parser and vault consent step are used for pasted text and files.
+func (state *State) openXterminalPaste() {
+	m := state.messages.Tools
+	state.openForm(formDialog{
+		title: m.ImportXterminalExport, description: m.ImportXterminalPasteHint, submit: m.ImportXterminalPreview,
+		browseLabel: m.ImportXterminalFromFile,
+		browse:      func(s *State) { s.importSessions(sessionimport.XterminalExport) },
+		cancel:      func(s *State) { s.modal = modalImportSessions },
+		run: func(s *State, form *formDialog) string {
+			result, err := sessionimport.ParseXterminalText(form.value(0))
+			if errors.Is(err, sessionimport.ErrXterminalTextTooLarge) {
+				return fmt.Sprintf(m.ImportXterminalLimitFmt, sessionimport.MaxFileSize>>20)
+			}
+			if err != nil {
+				return m.ImportXterminalPasteInvalid
+			}
+			s.prepareSessionImport(sessionimport.XterminalExport, result, false)
+			return ""
+		},
+	}, formField{
+		label: m.ImportXterminalTextLabel, multiline: true,
+		reveal: secretWords{show: state.messages.ShowSecret, hide: state.messages.HideSecret},
+	})
+}
+
 // importSessions asks for the client's files and adds the hosts they hold.
 func (state *State) importSessions(client sessionimport.Client) {
 	state.importSessionsWithOptions(client, sessionimport.ParseOptions{})
@@ -151,7 +181,6 @@ func (state *State) importSessions(client sessionimport.Client) {
 
 func (state *State) importSessionsWithOptions(client sessionimport.Client, options sessionimport.ParseOptions) {
 	m := state.messages.Tools
-	state.modal = modalNone
 	if importClientUsesFolder(client) {
 		state.importSessionFolder(client, options)
 		return
@@ -161,7 +190,6 @@ func (state *State) importSessionsWithOptions(client sessionimport.Client, optio
 		ShowHiddenFiles: true,
 	})
 	if errors.Is(err, app.ErrCanceled) || err == nil && len(paths) == 0 {
-		state.status = m.ImportCanceled
 		return
 	}
 	if err != nil {
@@ -189,7 +217,6 @@ func (state *State) importSessionFolder(client sessionimport.Client, options ses
 	}
 	folder, err := state.options.OpenDirectory(app.OpenDirectoryOptions{Title: title, ShowHiddenFiles: true})
 	if errors.Is(err, app.ErrCanceled) || err == nil && folder == "" {
-		state.status = m.ImportCanceled
 		return
 	}
 	if err != nil {
@@ -238,8 +265,18 @@ func (state *State) readSessionImport(client sessionimport.Client, paths []strin
 }
 
 func (state *State) prepareSessionImport(client sessionimport.Client, result sessionimport.Result, tabbyVault bool) {
+	if state.modal == modalForm {
+		state.closeModal() // release the paste editor and undo history before showing the result
+	}
 	m := state.messages.Tools
 	plan := state.sessionImportPlan(result)
+	var groupLookup xterminalGroupLookup
+	switch client {
+	case sessionimport.Xterminal:
+		plan.groupFills = state.xterminalUnfiledGroups(result.Entries, plan.hosts, client)
+	case sessionimport.XterminalExport:
+		groupLookup.refs = state.xterminalUnfiledGroups(result.Entries, plan.hosts, client)
+	}
 	if result.Keys > 0 {
 		plan.warnings = append(plan.warnings, fmt.Sprintf(m.ImportWarningKeysFmt, result.Keys))
 	}
@@ -252,6 +289,8 @@ func (state *State) prepareSessionImport(client sessionimport.Client, result ses
 	plan.warnings = append(plan.warnings, result.Warnings...)
 	if result.PlainSecrets > 0 {
 		plan.warnings = append(plan.warnings, fmt.Sprintf(m.ImportWarningCleartextFmt, result.PlainSecrets))
+	} else if client == sessionimport.Xterminal {
+		plan.warnings = append(plan.warnings, fmt.Sprintf(m.ImportXterminalFolderHintFmt, m.ImportXterminalExport))
 	} else if client != sessionimport.Tabby {
 		plan.warnings = append(plan.warnings, m.ImportWarningPasswords)
 	}
@@ -260,11 +299,11 @@ func (state *State) prepareSessionImport(client sessionimport.Client, result ses
 	if conflicts > 0 {
 		plan.warnings = append(plan.warnings, fmt.Sprintf(m.ImportPasswordConflictFmt, conflicts))
 	}
-	connectionsOnly := client == sessionimport.WinSCP
+	connectionsOnly := client == sessionimport.WinSCP || (client == sessionimport.XterminalExport && len(passwords) == 0)
 	if connectionsOnly || tabbyVault || len(passwords) > 0 || client == sessionimport.Tabby && tabbyImportHasKeys(result.Entries) {
 		state.sessionImport = sessionImportPreview{
 			base: state.configBase, plan: plan, summary: summary, passwords: passwords, conflicts: conflicts,
-			connectionsOnly: connectionsOnly,
+			connectionsOnly: connectionsOnly, xterminalGroups: groupLookup,
 		}
 		if client == sessionimport.Tabby {
 			state.sessionImport.tabby = result.Entries
@@ -299,20 +338,27 @@ func (state *State) stageSessionImport(plan hostImportPlan, notify bool) error {
 	oldHosts := state.hosts
 	oldHostCount, oldIdentityCount, oldProxyCount := len(state.hosts), len(state.identities), len(state.proxies)
 	oldHostID, oldIdentityID, oldProxyID := state.nextHostID, state.nextIdentityID, state.nextProxyID
-	if len(plan.hostUpdates) > 0 {
+	patchHosts := len(plan.hostUpdates)+len(plan.groupFills) > 0
+	if patchHosts {
 		state.hosts = slices.Clone(state.hosts)
+	}
+	state.hosts = append(state.hosts, plan.hosts...)
+	if patchHosts {
 		for index := range state.hosts {
-			if options, ok := plan.hostUpdates[state.hosts[index].ID]; ok {
-				state.hosts[index].SSHOptions = options
+			host := &state.hosts[index]
+			if options, ok := plan.hostUpdates[host.ID]; ok {
+				host.SSHOptions = options
+			}
+			if group := plan.groupFills[host.ID]; group != "" && host.Group == "" {
+				host.Group = group
 			}
 		}
 	}
-	state.hosts = append(state.hosts, plan.hosts...)
 	state.identities = append(state.identities, plan.identities...)
 	state.proxies = append(state.proxies, plan.proxies...)
 	state.nextHostID, state.nextIdentityID, state.nextProxyID = plan.nextHostID, plan.nextIdentityID, plan.nextProxyID
 	state.refreshHostGroups()
-	if len(plan.hosts)+len(plan.hostUpdates)+len(plan.identities)+len(plan.proxies) > 0 {
+	if len(plan.hosts)+len(plan.hostUpdates)+len(plan.groupFills)+len(plan.identities)+len(plan.proxies) > 0 {
 		// The caller may hold the vault lock. A config conflict must return
 		// without re-entering the vault. Other windows reload after commit.
 		if err := state.saveWithResultModeRecovery(false, false, notify); err != nil {
@@ -335,11 +381,14 @@ func (state *State) completeSessionImport(plan hostImportPlan, summary string, p
 	state.hostDataChanged()
 	state.refreshIdentityCount()
 	state.refreshProxies()
+	if n := len(plan.groupFills); n > 0 {
+		summary += " " + fmt.Sprintf(state.messages.Tools.ImportXterminalGroupsFilledFmt, n)
+	}
 	state.hostImportResult.set(state.messages, summary, plan.warnings)
 	state.status = summary
 	state.modal = modalHostImportResult
 	state.sshSyncFlush()
-	if len(plan.hosts)+len(plan.hostUpdates)+passwordCount > 0 {
+	if len(plan.hosts)+len(plan.hostUpdates)+len(plan.groupFills)+passwordCount > 0 {
 		state.scheduleSync()
 	}
 }
@@ -382,7 +431,8 @@ func (state *State) declareImportSessions(c ui.C) {
 		{hitImportNetcatty, "Netcatty"},
 		{hitImportSecureCRT, "SecureCRT"},
 		{hitImportFinalShell, "FinalShell"},
-		{hitImportXterminal, "Xterminal"},
+		{hitImportXterminal, m.ImportXterminalFolder},
+		{hitImportXterminalExport, m.ImportXterminalExport},
 		{hitImportXPipe, "XPipe"},
 		{hitImportTabby, "Tabby"},
 		{hitImportWinSCP, "WinSCP"},
@@ -505,6 +555,7 @@ func (state *State) declareSessionImportPreview(c ui.C) {
 		Scope: dialogScope, DismissID: hitImportPreviewCancel, CloseID: hitImportPreviewClose,
 	})
 	dialog.Body(func() {
+		state.declareXterminalGroupChoice(c)
 		ui.Column(c).Height(bodyHeight).Children(func() {
 			if state.dialogError != "" {
 				ui.TextSelectionArea(c, &state.dialogErrorSelection).Children(func() {

@@ -23,7 +23,7 @@ IFS=" " read -r algorithm blob
 umask 077
 dir="$HOME/.ssh"
 file="$dir/authorized_keys"
-lock="$dir/.motty-authorized-keys.lock"
+lock="$dir/.OpenTerm-authorized-keys.lock"
 [ ! -L "$dir" ] || exit 24
 mkdir -p "$dir"
 [ ! -L "$lock" ] || exit 24
@@ -50,7 +50,7 @@ if [ -e "$file" ]; then
         { for (i=1;i<NF;i++) if ($i==a && ($(i+1)==b || $(i+1)==b "\r")) found=1 }
         END { exit !found }
     ' "$file"; then
-        printf '%s\n' motty-key-already-present
+        printf '%s\n' OpenTerm-key-already-present
         exit 0
     else
         status=$?
@@ -58,7 +58,7 @@ if [ -e "$file" ]; then
         [ "$status" -eq 1 ] && [ -r "$file" ] || exit 25
     fi
 fi
-tmp="$dir/.motty-authorized-keys.$$"
+tmp="$dir/.OpenTerm-authorized-keys.$$"
 trap 'rm -f "$tmp"' EXIT
 trap 'exit 129' HUP
 trap 'exit 130' INT
@@ -82,7 +82,7 @@ mv "$tmp" "$file" || exit 25
 if command -v restorecon >/dev/null 2>&1; then
     restorecon -F "$dir" "$file" >/dev/null 2>&1 || :
 fi
-printf '%s\n' motty-key-installed
+printf '%s\n' OpenTerm-key-installed
 `
 
 var hostKeyInstallCommand = "sh -c '" + strings.ReplaceAll(hostKeyInstallScript, "'", "'\"'\"'") + "'"
@@ -286,7 +286,7 @@ func (task hostKeyDeployTask) deploy(ctx context.Context, public []byte, keyRef,
 		return out
 	}
 	marker := strings.TrimSpace(string(result))
-	if marker != "motty-key-installed" && marker != "motty-key-already-present" {
+	if marker != "OpenTerm-key-installed" && marker != "OpenTerm-key-already-present" {
 		out.Error = hostKeyDeployErrorNotConfirmed
 		out.Detail = "The server did not confirm installation in ~/.ssh/authorized_keys."
 		return out

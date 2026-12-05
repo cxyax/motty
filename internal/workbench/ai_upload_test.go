@@ -341,7 +341,7 @@ func TestSelectedUploadRealSSH(t *testing.T) {
 				t.Fatal(err)
 			}
 			backend.uploads = map[string]aiUploadFile{"1": {path: local, name: info.Name(), size: info.Size(), modified: info.ModTime(), info: info}}
-			destination := path.Join(cwd, fmt.Sprintf("motty-selected-upload-%d.bin", time.Now().UnixNano()))
+			destination := path.Join(cwd, fmt.Sprintf("OpenTerm-selected-upload-%d.bin", time.Now().UnixNano()))
 			defer func() { _ = remote.(interface{ Remove(string) error }).Remove(destination) }()
 			args := tools.SelectedUploadArgs{FileID: "1", Session: aiSessionInfo(session).ID, RemotePath: destination, Existing: "fail"}
 			result := make(chan error, 1)

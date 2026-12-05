@@ -338,7 +338,7 @@ func TestLiveTextCopiedOnTheServerArrivesHere(t *testing.T) {
 	}
 	pump(t, session, view, 3*time.Second, func() bool { return false })
 
-	want := "motty-clipboard-text"
+	want := "OpenTerm-clipboard-text"
 	liveChord(t, session, desktop.KeyMeta, desktop.KeyEvent{Rune: 'r'})
 	pump(t, session, view, 2*time.Second, func() bool { return false })
 	liveType(t, session, want)

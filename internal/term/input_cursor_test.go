@@ -2,7 +2,7 @@ package term
 
 import "testing"
 
-const inputMarkA, inputMarkB, inputMarkC = "\x1b]133;A;motty=t\a", "\x1b]133;B;motty=t\a", "\x1b]133;C;motty=t\a"
+const inputMarkA, inputMarkB, inputMarkC = "\x1b]133;A;OpenTerm=t\a", "\x1b]133;B;OpenTerm=t\a", "\x1b]133;C;OpenTerm=t\a"
 
 func promptTerminal(cols int, typed string) *Terminal {
 	t := New(cols, 6, 100)

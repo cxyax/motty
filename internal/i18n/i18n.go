@@ -1,3 +1,5 @@
+// OpenTerm 对此文件作了修改。
+
 package i18n
 
 import "strings"
@@ -64,6 +66,12 @@ type Messages struct {
 	WorkspaceRDPMode string
 	// PairConnectionFields 供用户切换至分项填写的 SFTP 表单。
 	PairConnectionFields string
+	// PairBadParameters 说明分项填写的地址、端口或目录无效。
+	PairBadParameters string
+	// PairQuickMainDialog 提示先处理主窗口中的对话框。
+	PairQuickMainDialog string
+	// PairQuickUnavailable 提示文件视图暂时无法切换设备。
+	PairQuickUnavailable string
 	// PairDisconnectBusy 说明暂时占用文件连接的任务或文档。
 	PairDisconnectBusy string
 	// OverviewClicks 启用在所选实时桌面间同步单击。
@@ -136,8 +144,10 @@ type Messages struct {
 	EnvironmentProbeMismatch string
 	// RemotePair 标识侧栏及传输中心中的双栏 SFTP 文件传输页。
 	RemotePair string
-	// PairQuickConnect 打开文件传输的快速连接栏。
+	// PairQuickConnect 打开文件传输的快速连接弹窗。
 	PairQuickConnect string
+	// PairTargetSide 标记本次连接的目标栏位。
+	PairTargetSide string
 	// PairRefreshBoth 刷新两侧目录或主机列表。
 	PairRefreshBoth string
 	// PairTargetLeft 标记左侧连接目标。
@@ -168,8 +178,6 @@ type Messages struct {
 	PairRejected string
 	// PairHostTransfer 标记主机页双选传输操作。
 	PairHostTransfer string
-	// PairManualLink 标记手动输入服务器地址的入口。
-	PairManualLink string
 	// PairSaveLink 说明地址收藏选项。
 	PairSaveLink string
 	// PairSavedLinks 标记已收藏的服务器。
@@ -399,14 +407,14 @@ type Messages struct {
 	TrayHintBody  string
 
 	// Settings workspace.
-	SettingsTitle                          string
-	SettingsDescription                    string
-	SettingsLanguage                       string
-	SettingsLanguageEnglish                string
-	SettingsLanguageChinese                string
-	SettingsLanguageTraditionalChinese     string
+	SettingsTitle                      string
+	SettingsDescription                string
+	SettingsLanguage                   string
+	SettingsLanguageEnglish            string
+	SettingsLanguageChinese            string
+	SettingsLanguageTraditionalChinese string
 	// InterfaceThemes 收纳窗口配色面板及其预设和颜色槽的可读名称。
-	InterfaceThemes InterfaceThemeLabels
+	InterfaceThemes                        InterfaceThemeLabels
 	SettingsAppearance                     string
 	SettingsAppearanceSystem               string
 	SettingsAppearanceDark                 string
@@ -879,7 +887,8 @@ type Messages struct {
 
 	// Accessible names of the window-bar buttons and tabs. LabelTerminalFmt
 	// names a terminal and takes its address.
-	LabelGitHub          string
+	// LabelAboutProduct 是工具栏品牌入口的提示与无障碍名称。
+	LabelAboutProduct    string
 	LabelThemeToLight    string
 	LabelThemeToDark     string
 	LabelNewTab          string

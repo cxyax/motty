@@ -1,7 +1,7 @@
 # The README's light-appearance shot (assets/readme-hosts-light.png): the same
 # host catalog as readme_hosts.txt, drawn with the light palette.
 #
-#   go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
 #   MOTTY_LANG=en python3 tools/headless_drive.py "$(mktemp -d)" tools/e2e/readme_hosts_light.txt
 #
 # The appearance is chosen in Settings, not by the `appearance` line alone: Motty

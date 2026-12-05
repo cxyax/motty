@@ -1,3 +1,5 @@
+// OpenTerm 对此文件作了修改。
+
 package selfupdate
 
 import (
@@ -55,11 +57,11 @@ func portableImage(architecture string) []byte {
 
 func TestSignedPortableUpgradePreservesTheDataAndReplacesTheProgramAndConpty(t *testing.T) {
 	root := t.TempDir()
-	dataDir := filepath.Join(root, "motty-data")
+	dataDir := filepath.Join(root, "OpenTerm-data")
 	if err := os.Mkdir(dataDir, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	exe := filepath.Join(root, "motty.exe")
+	exe := filepath.Join(root, "OpenTerm.exe")
 	if err := os.WriteFile(exe, []byte("old image"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +81,7 @@ func TestSignedPortableUpgradePreservesTheDataAndReplacesTheProgramAndConpty(t *
 	}
 	image := portableImage(runtime.GOARCH)
 	archive := portableArchive(t, map[string][]byte{
-		"motty.exe": image, "motty-data/README.txt": []byte("marker only"),
+		"OpenTerm.exe": image, "OpenTerm-data/README.txt": []byte("marker only"),
 		"conpty/x64/conpty.dll": []byte("new conpty"),
 	})
 	public, private, err := minisign.GenerateKey(nil)
@@ -92,7 +94,7 @@ func TestSignedPortableUpgradePreservesTheDataAndReplacesTheProgramAndConpty(t *
 	t.Cleanup(func() { releaseKey, run = previousKey, previousRun })
 	server := serve(t, archive)
 	asset := assetFor(server, archive)
-	asset.Name = "motty-1.2.3-windows-" + runtime.GOARCH + ".zip"
+	asset.Name = "OpenTerm-1.2.3-windows-" + runtime.GOARCH + ".zip"
 	asset.Signature, err = updatesign.Sign(private, bytes.NewReader(archive), "1.2.3", asset.Name, time.Unix(1_700_000_000, 0))
 	if err != nil {
 		t.Fatal(err)
@@ -132,11 +134,11 @@ func TestPortableUpgradeRejectsUnexpectedContentsAndArchitecture(t *testing.T) {
 		opposite = "amd64"
 	}
 	for name, entries := range map[string]map[string][]byte{
-		"missing executable": {"motty-data/README.txt": []byte("marker")},
-		"extra data":         {"motty.exe": image, "motty-data/README.txt": []byte("marker"), "motty-data/vault.key": []byte("overwrite")},
-		"empty conpty":       {"motty.exe": image, "motty-data/README.txt": []byte("marker"), "conpty/x64/conpty.dll": {}},
-		"path traversal":     {"motty.exe": image, "motty-data/README.txt": []byte("marker"), "../bad": []byte("bad")},
-		"wrong architecture": {"motty.exe": portableImage(opposite), "motty-data/README.txt": []byte("marker")},
+		"missing executable": {"OpenTerm-data/README.txt": []byte("marker")},
+		"extra data":         {"OpenTerm.exe": image, "OpenTerm-data/README.txt": []byte("marker"), "OpenTerm-data/vault.key": []byte("overwrite")},
+		"empty conpty":       {"OpenTerm.exe": image, "OpenTerm-data/README.txt": []byte("marker"), "conpty/x64/conpty.dll": {}},
+		"path traversal":     {"OpenTerm.exe": image, "OpenTerm-data/README.txt": []byte("marker"), "../bad": []byte("bad")},
+		"wrong architecture": {"OpenTerm.exe": portableImage(opposite), "OpenTerm-data/README.txt": []byte("marker")},
 	} {
 		t.Run(name, func(t *testing.T) {
 			archive := filepath.Join(t.TempDir(), "portable.zip")
@@ -146,7 +148,7 @@ func TestPortableUpgradeRejectsUnexpectedContentsAndArchitecture(t *testing.T) {
 			dest := filepath.Join(t.TempDir(), "out")
 			err := extractPortable(archive, dest)
 			if err == nil {
-				err = verifyPortableArchitecture(filepath.Join(dest, "motty.exe"))
+				err = verifyPortableArchitecture(filepath.Join(dest, "OpenTerm.exe"))
 			}
 			if err == nil {
 				t.Fatal("unsafe portable package was accepted")
@@ -154,11 +156,11 @@ func TestPortableUpgradeRejectsUnexpectedContentsAndArchitecture(t *testing.T) {
 		})
 	}
 	root := t.TempDir()
-	exe := filepath.Join(root, "motty.exe")
+	exe := filepath.Join(root, "OpenTerm.exe")
 	if err := os.WriteFile(exe, []byte("old"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	staged := filepath.Join(t.TempDir(), "motty.exe")
+	staged := filepath.Join(t.TempDir(), "OpenTerm.exe")
 	if err := os.WriteFile(staged, image, 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -172,8 +174,8 @@ func TestPortableUpgradeRejectsUnexpectedContentsAndArchitecture(t *testing.T) {
 
 func TestUpdaterPrepareUsesExplicitClient(t *testing.T) {
 	root := t.TempDir()
-	exe := filepath.Join(root, "motty.exe")
-	dataDir := filepath.Join(root, "motty-data")
+	exe := filepath.Join(root, "OpenTerm.exe")
+	dataDir := filepath.Join(root, "OpenTerm-data")
 	if err := os.MkdirAll(dataDir, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -182,8 +184,8 @@ func TestUpdaterPrepareUsesExplicitClient(t *testing.T) {
 	}
 	image := portableImage(runtime.GOARCH)
 	archive := portableArchive(t, map[string][]byte{
-		"motty.exe":             image,
-		"motty-data/README.txt": []byte("marker"),
+		"OpenTerm.exe":             image,
+		"OpenTerm-data/README.txt": []byte("marker"),
 	})
 	public, private, err := minisign.GenerateKey(nil)
 	if err != nil {
@@ -196,7 +198,7 @@ func TestUpdaterPrepareUsesExplicitClient(t *testing.T) {
 
 	server := serve(t, archive)
 	asset := assetFor(server, archive)
-	asset.Name = "motty-1.2.3-windows-" + runtime.GOARCH + ".zip"
+	asset.Name = "OpenTerm-1.2.3-windows-" + runtime.GOARCH + ".zip"
 	asset.Signature, err = updatesign.Sign(private, bytes.NewReader(archive), "1.2.3", asset.Name, time.Unix(1_700_000_000, 0))
 	if err != nil {
 		t.Fatal(err)

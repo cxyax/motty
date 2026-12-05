@@ -3,7 +3,7 @@
 # Both trees are copied to a scratch directory and patched there. Re-run it after either
 # repository changes: ../viva moves under you, and a stale copy stops compiling.
 #
-#   trace/build.sh [OUT.exe]        default OUT: $TMPDIR/motty-trace.exe
+#   trace/build.sh [OUT.exe]        default OUT: $TMPDIR/OpenTerm-trace.exe
 #
 # Probes (all inert unless the matching env var names a file):
 #   VIVA_TRACE        window thread: key down/char, redraw post/begin/end, paint, Present
@@ -12,9 +12,9 @@
 # Every line starts with milliseconds on one shared clock (epoch microseconds mod 1e9).
 set -euo pipefail
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-motty=$(cd "$here/../../.." && pwd)
+OpenTerm=$(cd "$here/../../.." && pwd)
 viva=${VIVA_DIR:-$motty/../viva}
-out=${1:-${TMPDIR:-/tmp}/motty-trace.exe}
+out=${1:-${TMPDIR:-/tmp}/OpenTerm-trace.exe}
 tmp=${TMPDIR:-/tmp}; tmp=${tmp%/}
 scratch=$(mktemp -d "$tmp/motty-trace.XXXXXX")
 trap '[ -n "${KEEP:-}" ] || rm -rf "$scratch"' EXIT
@@ -26,5 +26,5 @@ sed -i.bak "s#=> ../viva#=> $scratch/viva#" "$scratch/motty/go.mod" && rm "$scra
 
 python3 -I "$here/patch.py" "$scratch/viva" "$scratch/motty"
 
-(cd "$scratch/motty" && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags=-H=windowsgui -o "$out" ./cmd/motty)
+(cd "$scratch/motty" && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags=-H=windowsgui -o "$out" ./cmd/OpenTerm)
 echo "built $out ($(wc -c <"$out" | tr -d ' ') bytes)"

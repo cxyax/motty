@@ -4,7 +4,7 @@
 # failed or predates the mirror. The GitHub release stays the source of record;
 # assets already on CNB are skipped, so a rerun only uploads what is missing.
 #
-# Needs CNB_TOKEN, an access token with write access to dbxio.com/motty, as a
+# Needs CNB_TOKEN, an access token with write access to dbxio.com/OpenTerm, as a
 # repository secret.
 name: Mirror release to CNB
 
@@ -27,7 +27,7 @@ jobs:
     name: Copy the release to CNB
     # The destination is fixed to the upstream repository, so a fork must never
     # publish there, even with the secret mirrored.
-    if: github.repository == 't8y2/motty'
+    if: github.repository == 't8y2/OpenTerm'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

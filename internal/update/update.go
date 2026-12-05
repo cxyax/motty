@@ -140,7 +140,7 @@ func Latest(ctx context.Context, client *http.Client, feed string) (Release, err
 		return Release{}, err
 	}
 	request.Header.Set("Accept", "application/vnd.github+json")
-	request.Header.Set("User-Agent", "motty/"+Current)
+	request.Header.Set("User-Agent", "OpenTerm/"+Current)
 	response, err := client.Do(request)
 	if err != nil {
 		return Release{}, err
@@ -331,7 +331,7 @@ func cnbAssetName(version, goos, goarch string, pkg Package) string {
 	if pkg == PackageDeb {
 		return "motty_" + version + "_" + goarch + ".deb"
 	}
-	return strings.Replace(stable, "motty-", "motty-"+version+"-", 1)
+	return strings.Replace(stable, "OpenTerm-", "OpenTerm-"+version+"-", 1)
 }
 
 // checkVivaPackageAt reads a Viva feed. The feed URL and keys are parameters so
@@ -414,7 +414,7 @@ func mapVivaPatches(patches []vivaupdate.Patch) []Patch {
 }
 
 // AppID is the application identifier the update feed names.
-const AppID = "dev.motty.app"
+const AppID = "dev.OpenTerm.app"
 
 // DownloadPatch fetches a delta listed by the signed feed and verifies its size
 // and digest. The caller applies it with ApplyPatch.
@@ -494,7 +494,7 @@ func mirrorNotes(ctx context.Context, client *http.Client, feedURL, version stri
 	if err != nil {
 		return ""
 	}
-	request.Header.Set("User-Agent", "motty/"+Current)
+	request.Header.Set("User-Agent", "OpenTerm/"+Current)
 	response, err := client.Do(request)
 	if err != nil {
 		return ""
@@ -525,7 +525,7 @@ func githubNotes(ctx context.Context, client *http.Client, url string) string {
 		return ""
 	}
 	request.Header.Set("Accept", "application/vnd.github+json")
-	request.Header.Set("User-Agent", "motty/"+Current)
+	request.Header.Set("User-Agent", "OpenTerm/"+Current)
 	response, err := client.Do(request)
 	if err != nil {
 		return ""
@@ -571,11 +571,11 @@ func checkFeedsPackage(ctx context.Context, client *http.Client, mirrorFeed, git
 func StableName(goos, goarch string) string {
 	switch {
 	case goos == "darwin" && (goarch == "arm64" || goarch == "amd64"):
-		return "motty-darwin-" + goarch + ".zip"
+		return "OpenTerm-darwin-" + goarch + ".zip"
 	case goos == "linux" && (goarch == "arm64" || goarch == "amd64"):
-		return "motty-linux-" + goarch + ".tar.gz"
+		return "OpenTerm-linux-" + goarch + ".tar.gz"
 	case goos == "windows" && (goarch == "arm64" || goarch == "amd64"):
-		return "motty-windows-" + goarch + "-setup.exe"
+		return "OpenTerm-windows-" + goarch + "-setup.exe"
 	}
 	return ""
 }
@@ -584,7 +584,7 @@ func StableName(goos, goarch string) string {
 func StableNamePackage(goos, goarch string, pkg Package) string {
 	if pkg == PackagePortable {
 		if goos == "windows" && (goarch == "arm64" || goarch == "amd64") {
-			return "motty-windows-" + goarch + ".zip"
+			return "OpenTerm-windows-" + goarch + ".zip"
 		}
 		return ""
 	}
@@ -623,7 +623,7 @@ func latestMirrorPackage(ctx context.Context, client *http.Client, feed, goos, g
 	if err != nil {
 		return Release{}, err
 	}
-	request.Header.Set("User-Agent", "motty/"+Current)
+	request.Header.Set("User-Agent", "OpenTerm/"+Current)
 	response, err := client.Do(request)
 	if err != nil {
 		return Release{}, err
@@ -670,7 +670,7 @@ func latestMirrorPackage(ctx context.Context, client *http.Client, feed, goos, g
 			release.PlatformPackageChecked = false
 			break
 		}
-		name := strings.Replace(stable, "motty-", "motty-"+body.Version+"-", 1)
+		name := strings.Replace(stable, "OpenTerm-", "OpenTerm-"+body.Version+"-", 1)
 		if pkg == PackageDeb {
 			name = "motty_" + body.Version + "_" + goarch + ".deb"
 		}

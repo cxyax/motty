@@ -7,6 +7,7 @@ import (
 
 	"github.com/vivaui/viva/components"
 	"github.com/vivaui/viva/gfx"
+	"motty/internal/i18n"
 )
 
 func TestWorkspaceLibraryEmptyStateOffersCreation(t *testing.T) {
@@ -22,6 +23,82 @@ func TestWorkspaceLibraryEmptyStateOffersCreation(t *testing.T) {
 	}
 	for _, id := range []gfx.ID{hitWorkspaces, hitHosts} {
 		panelHit(t, canvas, id)
+	}
+}
+
+func TestWorkspaceLibraryUsesShortFiltersButKeepsDialogNames(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		language i18n.Language
+		ssh, rdp string
+	}{
+		{"English", i18n.English, "SSH workspace", "RDP workspace"},
+		{"Simplified Chinese", i18n.Chinese, "SSH 工作区", "RDP 工作区"},
+		{"Traditional Chinese", i18n.TraditionalChinese, "SSH 工作區", "RDP 工作區"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			state := newTestState(t, testOptions(t))
+			state.setLanguage(tc.language)
+			state.activeSection = sectionWorkspaces
+			for _, width := range []float32{1400, 650} {
+				canvas, _ := paintAt(state, gfx.Size{Width: width, Height: 700})
+				for index, want := range []string{state.messages.HostFilterAll, "SSH", "RDP"} {
+					if hit := panelHit(t, canvas, workspaceFilterHits.At(index)); hit.Label != want || hit.Role != gfx.RoleRadio {
+						t.Fatalf("%gx filter %d = %+v, want radio %q", width, index, hit, want)
+					}
+				}
+			}
+			state.Click(hitWorkspaceNew)
+			canvas, _ := paintAt(state, gfx.Size{Width: 1400, Height: 700})
+			for index, want := range []string{tc.ssh, tc.rdp} {
+				if hit := panelHit(t, canvas, workspaceDraftKindHits.At(index)); hit.Label != want {
+					t.Fatalf("creation dialog option %d = %q, want %q", index, hit.Label, want)
+				}
+			}
+		})
+	}
+}
+
+func TestWorkspaceLibraryShortFiltersStillSelectTheirProtocols(t *testing.T) {
+	state := newTestState(t, testOptions(t))
+	state.activeSection = sectionWorkspaces
+	ssh := mustWorkspaceTemplate(t, "SSH template", []string{"host_a"}, 1)
+	rdp := mustWorkspaceTemplate(t, "RDP template", []string{"host_b"}, 1)
+	rdp.Mode = workspaceRDP
+	state.templates = []WorkspaceTemplate{ssh, rdp}
+	size := gfx.Size{Width: 1400, Height: 700}
+	_, texts := paintAt(state, size)
+	if !hasText(texts, ssh.Name) || !hasText(texts, rdp.Name) {
+		t.Fatal("all filter does not show both workspace protocols")
+	}
+	state.Click(workspaceFilterHits.At(int(workspaceFilterSSH)))
+	canvas, texts := paintAt(state, size)
+	if !panelHit(t, canvas, workspaceFilterHits.At(int(workspaceFilterSSH))).Selected || !hasText(texts, ssh.Name) || hasText(texts, rdp.Name) {
+		t.Fatal("SSH filter did not select only SSH templates")
+	}
+	result := state.Key(gfx.KeyEvent{Target: workspaceFilterHits.At(int(workspaceFilterSSH)), Key: gfx.KeyRight})
+	canvas, texts = paintAt(state, size)
+	if !result.Handled || result.Focus != workspaceFilterHits.At(int(workspaceFilterRDP)) || !panelHit(t, canvas, workspaceFilterHits.At(int(workspaceFilterRDP))).Selected || hasText(texts, ssh.Name) || !hasText(texts, rdp.Name) {
+		t.Fatal("keyboard navigation did not select only RDP templates")
+	}
+}
+
+func TestWorkspaceLibraryFilterSitsJustBelowHeader(t *testing.T) {
+	state := newTestState(t, testOptions(t))
+	state.activeSection = sectionWorkspaces
+	for _, width := range []float32{1400, 650} {
+		canvas, _ := paintAt(state, gfx.Size{Width: width, Height: 700})
+		action := panelHit(t, canvas, hitWorkspaceHistoryLibrary).Bounds
+		bottom := action.Y + action.Height
+		for _, line := range canvas.Texts() {
+			if line.Value == state.messages.WorkspaceLibraryDescription {
+				bottom = max(bottom, line.Bounds.Y+line.Bounds.Height)
+			}
+		}
+		filter := panelHit(t, canvas, workspaceFilterHits.At(0)).Bounds
+		if gap := filter.Y - bottom; gap < 4 || gap > 18 {
+			t.Fatalf("header-to-filter gap at width %g = %g", width, gap)
+		}
 	}
 }
 

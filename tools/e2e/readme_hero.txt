@@ -8,7 +8,7 @@
 #   python3 tools/e2e/hero_fixture.py "$SFTP_ROOT"
 #   home=$(mktemp -d); mkdir -p "$home/motty-data"
 #   go run ./tools/e2e/heroseed "$home/motty-data/ai.db" "$SFTP_ROOT/logs/app.log"
-#   go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
 #   sed "s|\$SFTP_ROOT|$SFTP_ROOT|g" tools/e2e/readme_hero.txt > /tmp/readme-hero.txt
 #   MOTTY_LANG=en python3 tools/headless_drive.py "$home" /tmp/readme-hero.txt
 #

@@ -1,3 +1,5 @@
+// OpenTerm 对此文件作了修改。
+
 package workbench
 
 import (
@@ -145,6 +147,8 @@ const (
 	iconShield
 	// iconPanelsTopLeft is the terminal multiplexer panel's glyph.
 	iconPanelsTopLeft
+	// iconOpenTerm 用品牌标识表示工具栏中的软件信息入口。
+	iconOpenTerm
 )
 
 // terminalPage reports whether the window shows the panes of a workspace rather
@@ -1558,6 +1562,7 @@ type hostsHeaderAction struct {
 // declaration and its painting.
 type hostsHeaderPlan struct {
 	condensed                    bool
+	protocolWidth, checkLead     float32
 	connectWidth, importWidth    float32
 	localWidth                   float32
 	localIcon                    uint8
@@ -1769,6 +1774,12 @@ func (state *State) hostsHeaderPlan(canvas *gfx.Canvas, layout hostsLayout) host
 	)
 	viewControlsWidth := float32(82 + 6 + 26 + 6 + 26)
 	var plan hostsHeaderPlan
+	plan.protocolWidth = min(hostsProtocolWidth, max(0, layout.pageWidth-2*hostsBodyMargin))
+	// Center the selection column under the first protocol segment, not
+	// under a fixed pixel offset. The square sits inside a larger hit target.
+	segmentWidth := (plan.protocolWidth - 2*catalogSegmentInset) / float32(len(hostConnectionChoices))
+	checkWidth, _ := components.CheckboxHitExtent(state.Theme())
+	plan.checkLead = max(0, catalogSegmentInset+(segmentWidth-checkWidth)/2)
 	// A section squeezed by the assistant panel has no room for the labels: the
 	// buttons keep only their icons, whose tooltips name them, and the search box
 	// keeps the least width it works at.
@@ -1821,8 +1832,7 @@ func (state *State) hostsHeaderPlan(canvas *gfx.Canvas, layout hostsLayout) host
 		}
 		// The actions take the chips' place in the header, beside the select-all
 		// box and the view controls, so the list below keeps its position.
-		checkWidth, _ := components.CheckboxHitExtent(state.Theme())
-		room := layout.main.Width - rowPad - hostCheckLead
+		room := layout.main.Width - rowPad - plan.checkLead
 		if !layout.compact {
 			room -= checkWidth + 12 + viewControlsWidth + 2 + 2*hostHeaderRowGap
 		}
@@ -1875,9 +1885,8 @@ func (state *State) declareHostsToolbar(c ui.C, width float32, plan hostsHeaderP
 	searchWidth := min(max(width*0.41, 330), 485)
 	searchOffset := hostsSearchRowOffset(width)
 	options, active := state.hostProtocolOptions()
-	trackWidth := min(hostsProtocolWidth, max(0, width-2*hostsBodyMargin))
 	protocols := func() ui.Box {
-		return state.declareCatalogSegments(c, trackWidth, options[:], active, hostProtocolIndicator, state.chooseHostProtocolSegment)
+		return state.declareCatalogSegments(c, plan.protocolWidth, options[:], active, hostProtocolIndicator, state.chooseHostProtocolSegment)
 	}
 	if searchOffset > 0 {
 		ui.Row(c).Absolute().Left(hostsBodyMargin).Right(hostsBodyMargin).Top(hostsToolbarTop).Height(toolbarHeight).Items(ui.Center).Children(func() { protocols() })
@@ -1945,11 +1954,8 @@ func hostsDangerButtonRecipe(t gfx.Theme, variant components.ButtonVariant, stat
 func (state *State) declareHostsRightHeader(c ui.C, layout hostsLayout, plan hostsHeaderPlan) {
 	chrome := &state.chrome
 	b := &chrome.headerBoxes
-	const (
-		rowPad    = float32(18)
-		actionGap = float32(4)
-		leftPad   = hostCheckLead // the select-all box centres over the rows' checkboxes
-	)
+	const rowPad = float32(18)
+	leftPad := plan.checkLead
 	checkWidth, _ := components.CheckboxHitExtent(state.Theme())
 	ui.Column(c).Absolute().Left(layout.rightHeader.X).Top(layout.rightHeader.Y).
 		Width(layout.rightHeader.Width).Height(layout.rightHeader.Height).Children(func() {
@@ -2685,7 +2691,8 @@ func (state *State) declareHostTreeRow(c ui.C, d *hostRowDrawer, rowWidth, left 
 	addressWidth := max(min(rowWidth*0.25, min(tagsStart, statusStart)-addressStart-8), 0)
 	tagsWidth := min(rowWidth*0.18, statusStart-tagsStart-8)
 	status, _ := state.hostStatus(host)
-	checkMargin := 46 - 10 - components.CheckboxExtent(state.Theme())
+	checkLead := state.chrome.headerPlan.checkLead
+	checkMargin := 46 - checkLead - components.CheckboxExtent(state.Theme())
 	protocolLabel := state.hostProtocolTagLabel(host)
 	protocolWidth := canvas.TextWidthWeight(protocolLabel, metrics.FontSizeS, gfx.WeightMedium) + 14
 	showProtocol := tagsWidth >= protocolWidth
@@ -2704,9 +2711,9 @@ func (state *State) declareHostTreeRow(c ui.C, d *hostRowDrawer, rowWidth, left 
 					// Flex measures a checkbox by its full desktop interaction
 					// region, not by the 16px square it paints. Reserve that exact
 					// box for the grip so every following column stays pixel-stable.
-					d.grip = ui.Slot(c).Size(checkWidth, checkHeight).MarginSides(0, checkMargin, 0, hostCheckLead)
+					d.grip = ui.Slot(c).Size(checkWidth, checkHeight).MarginSides(0, checkMargin, 0, checkLead)
 				} else {
-					d.check = ui.Slot(c).Size(checkWidth, checkHeight).MarginSides(0, checkMargin, 0, hostCheckLead)
+					d.check = ui.Slot(c).Size(checkWidth, checkHeight).MarginSides(0, checkMargin, 0, checkLead)
 					state.declareHostRowCheck(c, d.check, hitHostCheckList.At(int(host.ID)), state.hostPrivacySemanticLabel(host), state.hostSelected(host.ID))
 				}
 				d.avatar = ui.Slot(c).Size(hostAvatarSize, hostAvatarSize).MarginSides(0, 12, 0, 3)
@@ -2814,10 +2821,6 @@ const (
 	hostSubtitleLeading = 18
 	// The header's rows, shared by its paint and by the page that gives it
 	// room: the filter line and, while hosts are checked, the batch actions.
-	// hostCheckLead is the air left of a host row's checkbox; the select-all box
-	// over the list starts at the same distance so the two line up.
-	hostCheckLead = 10
-
 	hostHeaderRowHeight = 28
 	hostHeaderRowGap    = 12
 )
@@ -3037,6 +3040,18 @@ func (state *State) paintNoMatches(canvas *gfx.Canvas) {
 	state.paintEmptyPage(canvas, iconSearch)
 }
 
+// openTermMark 沿用 OpenTerm 的 mac_status.svg 路径，由工具栏按当前主题着色。
+var openTermMark = gfx.Icon{
+	ViewBox: 20,
+	Stroke:  3.1,
+	Cap:     gfx.CapRound,
+	Join:    gfx.JoinRound,
+	Commands: []gfx.PathCommand{
+		gfx.MoveTo(3.1, 3.6), gfx.LineTo(12.1, 10), gfx.LineTo(3.1, 16.4),
+		gfx.MoveTo(11.4, 16.4), gfx.LineTo(16.9, 16.4),
+	},
+}
+
 // lucideIcons maps the internal icon kinds to compiled Lucide icons
 // generated by `viva icons` from the SVG sources in icons/.
 var lucideIcons = [...]gfx.Icon{
@@ -3138,6 +3153,7 @@ var lucideIcons = [...]gfx.Icon{
 	iconWeChat:              icons.Wechat,
 	iconDiscord:             icons.Discord,
 	iconGitHub:              icons.Github,
+	iconOpenTerm:            openTermMark,
 	iconNotebook:            icons.Notebook,
 	iconSnippets:            icons.Zap,
 	iconLocalProxy:          icons.Waypoints,
@@ -3294,6 +3310,8 @@ func (state *State) declareDialogs(c ui.C) {
 		state.declareRemoteToolsModal(c)
 	case modalSudoSFTP:
 		state.declareSudoSFTPDialog(c)
+	case modalSFTPQuick:
+		state.declareSFTPQuickDialog(c, state.pairQuick)
 	case modalForm:
 		state.declareFormDialog(c)
 	case modalFontPicker:

@@ -1,15 +1,15 @@
 ---
 title: 架构
-description: Motty 负责什么、Viva 负责什么，以及代码在哪里。
+description: OpenTerm 负责什么、Viva 负责什么，以及代码在哪里。
 ---
-Motty 负责 SSH、认证、SFTP、终端模拟、转发、远程桌面协议、持久化和产品工作流。
+OpenTerm 基于 Motty 的开源代码，负责 SSH、认证、SFTP、终端模拟、转发、远程桌面协议、持久化和产品工作流。
 
 [Viva](https://github.com/vivaui/viva) 负责窗口、输入、文本与输入法、焦点、布局、组件和渲染。
-可复用的桌面能力放进 Viva，而不是在 Motty 里重复实现。
+可复用的桌面能力放进 Viva，而不是在 OpenTerm 里重复实现。
 
 | 路径 | 内容 |
 | --- | --- |
-| `cmd/motty` | 应用入口、无头模式和 MCP 桥接 |
+| `cmd/OpenTerm` | 应用入口、无头模式和 MCP 桥接 |
 | `internal/sshconn` | SSH 拨号、主机密钥、认证、代理和跳板路由 |
 | `internal/term` | 终端模拟器和解析器 |
 | `internal/rfb`、`internal/desktop/vnc` | VNC 协议和桌面后端 |
@@ -27,4 +27,4 @@ Motty 负责 SSH、认证、SFTP、终端模拟、转发、远程桌面协议、
 
 ## 许可证
 
-Apache License 2.0。Motty 的名称和标志不在该许可证授权范围内。
+Apache License 2.0。OpenTerm 的名称和标志不在该许可证授权范围内。

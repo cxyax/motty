@@ -1,4 +1,4 @@
-# Releasing Motty
+# Releasing OpenTerm
 
 A release is a version tag. The commit the tag points at carries the version bump
 and the release notes in `docs/releases/<version>.md`; the tag's body is those
@@ -19,8 +19,8 @@ git push origin main
 git tag -a --cleanup=verbatim v0.1.7 -F docs/releases/0.1.7.md
 git push origin refs/tags/v0.1.7
 # 3. create the draft the workflow is waiting for, from the same notes:
-gh release create v0.1.7 --repo t8y2/motty --draft --verify-tag \
-  --title "Motty v0.1.7" --notes-file docs/releases/0.1.7.md
+gh release create v0.1.7 --repo t8y2/OpenTerm --draft --verify-tag \
+  --title "OpenTerm v0.1.7" --notes-file docs/releases/0.1.7.md
 # 4. when the workflow is green the packages are on the mirror, the release is
 #    public and the update feed names it; check it end to end:
 go run ./tools/releaseverify -tag v0.1.7
@@ -120,7 +120,7 @@ the release unless
 - `SHA256SUMS` lists every package and matches the uploaded bytes;
 - `SIGNATURES` has one line per package and each signature verifies against the
   key compiled into the app, bound to that file name and version;
-- the title is `Motty <tag>` and the notes name the Viva commit that was built;
+- the title is `OpenTerm <tag>` and the notes name the Viva commit that was built;
 - the release is still a draft (a published release is never rewritten).
 
 `--verify TAG --expect-viva SHA` runs the same checks on a release without
@@ -153,7 +153,7 @@ README carry that). The notes in the update dialog are the `notes` field of
 
 ## The framework commit
 
-Motty is built against the sibling Viva checkout, so a release has to name which
+OpenTerm is built against the sibling Viva checkout, so a release has to name which
 frame it was built on. The *Pin viva* job runs first and asks GitHub for
 `vivaui/viva` main's commit; both build jobs then check out that exact commit and
 pass it to `tools/release.sh --viva-ref`, and the checksums job writes a
@@ -244,7 +244,7 @@ DigiCert's server unless `WINDOWS_TIMESTAMP_URL` says otherwise.
 
 **Viva**
 
-Motty builds against the `main` branch of `vivaui/viva`, checked out beside it. If that
+OpenTerm builds against the `main` branch of `vivaui/viva`, checked out beside it. If that
 repository is private, add `REED_REPO_TOKEN`, a token that can read it. Because
 `main` moves, a rebuild of an old tag can differ from the original build; tag only
 when Viva's `main` is what you want to ship.
@@ -264,7 +264,7 @@ and the repair workflow fail instead, because they exist only to mirror.
 tools/release.sh                       # everything this machine can build, in build/release-<version>
 tools/release.sh --platforms linux,windows --out /tmp/out
 APPLE_SIGNING_IDENTITY="Developer ID Application: Name (TEAMID)" \
-APPLE_NOTARY_PROFILE=motty tools/release.sh --platforms mac
+APPLE_NOTARY_PROFILE=OpenTerm tools/release.sh --platforms mac
 ```
 
 A by-hand run only ever leaves a draft. Sign and verify it with
@@ -291,7 +291,7 @@ in English and is used for the English page; without it that page shows the
 Chinese notes. Write it in the release commit when the English changelog should
 read as English — there is no post-release website commit either way.
 
-The release title carries the tag as-is (`Motty v0.1.2`, not `Motty 0.1.2`), so
+The release title includes the full tag (for example, `OpenTerm v0.1.2`), so
 the version on GitHub reads the same as in the app and in the changelog.
 
 ## The Cloudflare mirror
@@ -434,12 +434,12 @@ Only a user-owned installation replaces its own files (an app bundle in a writab
 the per-user Windows installer, a self-managed portable ZIP, a Linux `install.sh` prefix). On Windows, custom
 directories are recognised from the application's per-user uninstall registration
 and still require the uninstaller and write access. The helper passes that exact
-directory to the installer. A dpkg-registered `/usr/bin/motty` selects the signed
+directory to the installer. A dpkg-registered `/usr/bin/OpenTerm` selects the signed
 DEB for the installed architecture. After checksum and release-signature checks,
-Motty quits and its unprivileged helper requests administrator authorization via
-`pkexec /usr/bin/motty install-deb`. The privileged entrypoint copies the user-owned
+OpenTerm quits and its unprivileged helper requests administrator authorization via
+`pkexec /usr/bin/OpenTerm install-deb`. The privileged entrypoint copies the user-owned
 package to a private root-owned directory and verifies the copy against the embedded
-release key before invoking `dpkg --install`. The helper starts Motty again as the
+release key before invoking `dpkg --install`. The helper starts OpenTerm again as the
 original user, even after authorization is cancelled or installation fails. Failed
 attempts keep the downloaded package for a checked retry. This does not make dpkg
 transactional: a failure during package unpacking or maintainer scripts may require
@@ -447,7 +447,7 @@ repair with the system package manager. Missing Polkit, unregistered system inst
 Snap, Flatpak, and all-users Windows installations use the manual update path.
 An unregistered writable Windows copy with a writable `motty-data` marker selects
 the signed portable ZIP. The updater extracts and checks its executable before
-the helper replaces `motty.exe` and the `conpty` runtime folder; the data folder,
+the helper replaces `OpenTerm.exe` and the `conpty` runtime folder; the data folder,
 vault key and every other file are untouched.
 Scoop's version directories remain externally managed and use `scoop update motty`.
 
@@ -488,8 +488,8 @@ notarized and stapled separately, because the system judges the image itself
 when it is opened.
 
 The Windows `.zip` is the portable copy, made by `tools/portablezip` from the same
-signed program the installer carries: `motty.exe` beside the `conpty` runtime
-folder and a `motty-data` folder, which is what switches Motty to keeping its data
+signed program the installer carries: `OpenTerm.exe` beside the `conpty` runtime
+folder and a `motty-data` folder, which is what switches OpenTerm to keeping its data
 next to itself (`internal/datadir`). The `conpty` folder is the Windows local
 terminal's ConPTY pair; the installer carries the same tree.
 Self-managed copies can update in place using this signed ZIP, without overwriting

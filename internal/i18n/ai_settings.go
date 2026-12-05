@@ -294,7 +294,7 @@ type AISettingsMessages struct {
 	MCPAllowAllConfirm string
 	MCPAllowAllWarning string
 
-	// Agents that work without the window (motty mcp-serve).
+	// Agents that work without the window (OpenTerm mcp-serve).
 	AgentsTitle              string
 	AgentsDescription        string
 	AgentAllowAllBody        string

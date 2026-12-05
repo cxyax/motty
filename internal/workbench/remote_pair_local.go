@@ -102,7 +102,7 @@ func copyPairLocalItem(source, destination string) (result error) {
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
-	stage, err := os.MkdirTemp(dir, ".motty-copy-*")
+	stage, err := os.MkdirTemp(dir, ".OpenTerm-copy-*")
 	if err != nil {
 		return err
 	}

@@ -80,6 +80,9 @@ type Entry struct {
 	Command string
 	// Source names where the entry came from, for warnings.
 	Source string
+	// XterminalGroupID is a clipboard export's repository-local reference,
+	// never a display name or a path to store in the host catalog.
+	XterminalGroupID string
 }
 
 // SSHSettings carries authentication choices from a client that specifies them.
@@ -428,6 +431,8 @@ func ParseWithOptions(client Client, paths []string, options ParseOptions) (Resu
 			part, err = ParseFinalShell(path)
 		case Xterminal:
 			part, err = ParseXterminal(path)
+		case XterminalExport:
+			part, err = parseXterminalExport(path)
 		case XPipe:
 			part, err = ParseXPipe(path)
 		case Tabby:
@@ -474,6 +479,7 @@ const (
 	Tabby
 	WinSCP
 	RDM
+	XterminalExport // SSH clipboard export saved to a file, not the encrypted data folder
 )
 
 // ---- PuTTY ----
@@ -1869,7 +1875,7 @@ func finalShellGroupPath(folders map[string]finalShellFolder, id string) (string
 // that starts with the local user's id. Only the SSH connections and the folder
 // tree above them are read; RDP, Telnet and tunnel records sit under other
 // store keys and are left alone. Xterminal encrypts passwords, private keys and
-// saved credentials with the repository password, so an import carries the
+// saved credentials with the repository password, so a folder import carries the
 // address, port, login, name, folder and command after login, never a secret.
 const (
 	// xtermServerStoreSuffix ends the key of the local SSH connections, which
@@ -1927,46 +1933,87 @@ func (value *lenientInt) UnmarshalJSON(data []byte) error {
 // folder. The SSH sessions and their folder tree come out; their saved
 // credentials do not.
 func ParseXterminal(path string) (Result, error) {
-	database, err := xterminalDatabase(path)
+	repo, err := openXtermRepository(path)
 	if err != nil {
 		return Result{}, err
 	}
+	defer repo.store.Close()
+	result, rows, err := xtermServers(repo.store, repo.keys, repo.groups, repo.source)
+	if err == nil && rows == 0 {
+		return result, errors.New("not an Xterminal local store: it holds no SSH connections")
+	}
+	return result, err
+}
+
+// XterminalGroupPaths reads only SSH folder metadata from the chosen repository.
+// An exported ID has no owner prefix; if two owners use it for different
+// paths, leave it unresolved rather than picking one user's folders.
+func XterminalGroupPaths(path string) (map[string]string, error) {
+	repo, err := openXtermRepository(path)
+	if err != nil {
+		return nil, err
+	}
+	defer repo.store.Close()
+	paths := make(map[string]string)
+	for _, folders := range repo.groups {
+		for id := range folders {
+			path, _, complete := xtermGroupPath(folders, id)
+			if !complete || len(path) > maxGroupLength {
+				path = ""
+			}
+			if prior, seen := paths[id]; seen && prior != path {
+				path = ""
+			}
+			paths[id] = path
+		}
+	}
+	return paths, nil
+}
+
+type xtermRepository struct {
+	store  *sql.DB
+	source string
+	keys   []string
+	groups map[string]map[string]xtermGroup
+}
+
+func openXtermRepository(path string) (_ *xtermRepository, err error) {
+	database, err := xterminalDatabase(path)
+	if err != nil {
+		return nil, err
+	}
 	// The path becomes a SQLite URI, where ? and # would start query options.
 	if strings.ContainsAny(database, "?#") {
-		return Result{}, errors.New("the Xterminal local store path holds characters a database URI cannot carry")
+		return nil, errors.New("the Xterminal local store path holds characters a database URI cannot carry")
 	}
 	store, err := sql.Open("sqlite", "file:"+strings.ReplaceAll(database, `\`, "/")+"?mode=ro&_pragma=busy_timeout(3000)")
 	if err != nil {
-		return Result{}, fmt.Errorf("not an Xterminal local store: %v", err)
+		return nil, fmt.Errorf("not an Xterminal local store: %v", err)
 	}
-	defer store.Close()
+	defer func() {
+		if err != nil {
+			store.Close()
+		}
+	}()
 	store.SetMaxOpenConns(1)
 	store.SetMaxIdleConns(1)
 	var table string
 	err = store.QueryRow(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'local_store'`).Scan(&table)
 	if errors.Is(err, sql.ErrNoRows) {
-		return Result{}, errors.New("not an Xterminal local store: it has no local_store table")
+		return nil, errors.New("not an Xterminal local store: it has no local_store table")
 	}
 	if err != nil {
-		return Result{}, fmt.Errorf("not an Xterminal local store: %v", err)
+		return nil, fmt.Errorf("not an Xterminal local store: %v", err)
 	}
-	source := filepath.Base(database)
 	keys, err := xtermStoreKeys(store)
 	if err != nil {
-		return Result{}, err
+		return nil, err
 	}
 	groups, err := xtermGroups(store, keys)
 	if err != nil {
-		return Result{}, err
+		return nil, err
 	}
-	result, rows, err := xtermServers(store, keys, groups, source)
-	if err != nil {
-		return Result{}, err
-	}
-	if rows == 0 {
-		return result, errors.New("not an Xterminal local store: it holds no SSH connections")
-	}
-	return result, nil
+	return &xtermRepository{store: store, source: filepath.Base(database), keys: keys, groups: groups}, nil
 }
 
 // xterminalDatabase resolves the chosen path to the local-store.db it names or
@@ -1998,13 +2045,16 @@ func xterminalDatabase(path string) (string, error) {
 // kind of record with the local user's id, so the suffix is what tells a set of
 // SSH connections from a set of notes or a different protocol.
 func xtermStoreKeys(store *sql.DB) ([]string, error) {
-	rows, err := store.Query(`SELECT DISTINCT store_key FROM local_store LIMIT ?`, MaxEntries)
+	rows, err := store.Query(`SELECT DISTINCT store_key FROM local_store LIMIT ?`, MaxEntries+1)
 	if err != nil {
 		return nil, fmt.Errorf("not an Xterminal local store: %v", err)
 	}
 	defer rows.Close()
 	var keys []string
 	for rows.Next() {
+		if len(keys) == MaxEntries {
+			return nil, errors.New("Xterminal store key count exceeds the session import limit")
+		}
 		var key string
 		if err := rows.Scan(&key); err != nil {
 			return nil, fmt.Errorf("not an Xterminal local store: %v", err)
@@ -2022,6 +2072,7 @@ func xtermStoreKeys(store *sql.DB) ([]string, error) {
 // another user's. A record that is not a folder is skipped.
 func xtermGroups(store *sql.DB, keys []string) (map[string]map[string]xtermGroup, error) {
 	groups := map[string]map[string]xtermGroup{}
+	remaining := MaxEntries
 	for _, key := range keys {
 		prefix, ok := strings.CutSuffix(key, "-"+xtermGroupStoreSuffix)
 		if !ok || prefix == "" {
@@ -2040,6 +2091,11 @@ func xtermGroups(store *sql.DB, keys []string) (map[string]map[string]xtermGroup
 				rows.Close()
 				return nil, fmt.Errorf("not an Xterminal local store: %v", err)
 			}
+			if remaining == 0 {
+				rows.Close()
+				return nil, errors.New("Xterminal folder count exceeds the session import limit")
+			}
+			remaining--
 			var folder xtermGroup
 			if err := json.Unmarshal([]byte(payload), &folder); err != nil || folder.ID == "" {
 				continue
@@ -2105,7 +2161,7 @@ func xtermServers(store *sql.DB, keys []string, groups map[string]map[string]xte
 			group := ""
 			if server.GroupID != "" {
 				var cut bool
-				group, cut = xtermGroupPath(groups[prefix], server.GroupID)
+				group, cut, _ = xtermGroupPath(groups[prefix], server.GroupID)
 				shortened = shortened || cut
 				if _, known := groups[prefix][server.GroupID]; !known {
 					orphans++
@@ -2139,10 +2195,10 @@ func xtermServers(store *sql.DB, keys []string, groups map[string]map[string]xte
 // with "/" the way the other imports join nested folders, and whether the path
 // had to be cut at maxGroupDepth levels (the innermost ones are kept). A group
 // that is its own ancestor, as a damaged record can make it, stops the climb
-// where it would come round to itself.
-func xtermGroupPath(groups map[string]xtermGroup, id string) (string, bool) {
+// where it would come round to itself. A lookup for a clipboard ID only
+// uses a complete path: a chain of named folders ending at a root.
+func xtermGroupPath(groups map[string]xtermGroup, id string) (path string, cut, complete bool) {
 	var ids []string
-	cut := false
 	for current := id; ; {
 		folder, known := groups[current]
 		if !known || slices.Contains(ids, current) {
@@ -2154,6 +2210,7 @@ func xtermGroupPath(groups map[string]xtermGroup, id string) (string, bool) {
 		}
 		ids = append(ids, current)
 		if folder.ParentID == "" {
+			complete = true
 			break
 		}
 		current = folder.ParentID
@@ -2164,7 +2221,7 @@ func xtermGroupPath(groups map[string]xtermGroup, id string) (string, bool) {
 			titles = append(titles, name)
 		}
 	}
-	return strings.Join(titles, "/"), cut
+	return strings.Join(titles, "/"), cut, complete && len(titles) == len(ids)
 }
 
 // ---- XPipe ----

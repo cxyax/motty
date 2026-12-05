@@ -357,7 +357,7 @@ func (w *sftpWindow) listBlocked() bool {
 // localListBlocked is listBlocked for this computer's files, which need no
 // worker of the server's to act.
 func (w *sftpWindow) localListBlocked() bool {
-	return w.fileProperties.open || w.bookmark.open || w.closeConfirm || w.externalConflict != 0 ||
+	return w.quickConnect != nil || w.fileProperties.open || w.bookmark.open || w.closeConfirm || w.externalConflict != 0 ||
 		w.view.dialog != sftpDialogNone || w.transferConflictOpen() || w.ui.menuOpen || w.view.bookmarksOpen || w.headerMenuOpen()
 }
 
@@ -461,6 +461,9 @@ func (w *sftpWindow) dropTargetAny(x, y float32) (local bool, target string, row
 func (w *sftpWindow) dropTargetSide(local bool, x, y float32) (target string, row int, valid bool) {
 	side := sideIndex(local)
 	row = -1
+	if w.quickConnect != nil || w.window == nil && w.owner.modal == modalSFTPQuick {
+		return
+	}
 	if !w.connected() || w.navigationBusy() || w.bookmark.open || w.view.dialog != sftpDialogNone || w.closeConfirm || w.externalConflict != 0 || w.transferConflictOpen() || w.view.bookmarksOpen || w.ui.menuOpen || w.headerMenuOpen() || !pointInRect(x, y, w.ui.list[side]) {
 		return
 	}
@@ -560,6 +563,9 @@ func (w *sftpWindow) sameSideMoveTarget(x, y float32) sftpMoveTarget {
 // the scroll bars, the row drags and drops, and the popups. The panes' Lists are
 // part of the window page now, so their clicks complete there first.
 func (w *sftpWindow) pointer(event gfx.PointerEvent) gfx.EventResult {
+	if w.quickConnect != nil {
+		return gfx.EventResult{} // the dialog and its scrim own the pointer
+	}
 	if w.view.worker == nil && !w.disconnected {
 		return gfx.EventResult{}
 	}
@@ -720,6 +726,11 @@ func (w *sftpWindow) pointer(event gfx.PointerEvent) gfx.EventResult {
 }
 
 func (w *sftpWindow) click(id gfx.ID) {
+	if w.quickConnect != nil {
+		w.owner.clickSFTPQuick(w, id)
+		w.invalidate()
+		return
+	}
 	if w.owner.clickTransferConflict(w.view, id) {
 		return
 	}
@@ -915,6 +926,13 @@ func (w *sftpWindow) activate() {
 }
 
 func (w *sftpWindow) textInput(context app.TextInputContext) *app.TextInput {
+	if w.quickConnect != nil {
+		if editor := w.quickConnect.editor(context.ID); editor != nil {
+			w.input = app.TextInput{Editor: editor}
+			return &w.input
+		}
+		return nil
+	}
 	if w.fileProperties.open || w.closeConfirm || w.externalConflict != 0 {
 		return nil
 	}
@@ -1013,6 +1031,9 @@ func (w *sftpWindow) moveSplitter(event gfx.KeyEvent) (gfx.EventResult, bool) {
 }
 
 func (w *sftpWindow) key(event gfx.KeyEvent) gfx.EventResult {
+	if w.quickConnect != nil {
+		return w.owner.sftpQuickKey(w, event)
+	}
 	if editingConnectionField(event.Target) {
 		return gfx.EventResult{}
 	}
@@ -1313,6 +1334,9 @@ func (w *sftpWindow) key(event gfx.KeyEvent) gfx.EventResult {
 }
 
 func (w *sftpWindow) shortcut(event gfx.KeyEvent) gfx.EventResult {
+	if w.quickConnect != nil {
+		return gfx.EventResult{}
+	}
 	if event.Release || event.Target == hitSFTPInlineRename || editingConnectionField(event.Target) {
 		return gfx.EventResult{}
 	}
@@ -1417,6 +1441,14 @@ func (w *sftpWindow) shortcut(event gfx.KeyEvent) gfx.EventResult {
 }
 
 func (w *sftpWindow) scroll(event gfx.ScrollEvent) gfx.EventResult {
+	if form := w.quickConnect; form != nil {
+		result := gfx.EventResult{}
+		if form.scroll != nil {
+			result = form.scroll.Wheel(event)
+		}
+		result.Handled = true
+		return result
+	}
 	if w.bookmark.open {
 		// The dialog's profile list is a page ScrollArea and its scope choice a
 		// page menu; the page owns the wheel over both.
@@ -1473,7 +1505,7 @@ func (w *sftpWindow) fileDrop(event gfx.FileDropEvent) gfx.EventResult {
 		w.cancelDrag()
 		return gfx.EventResult{Repaint: true}
 	}
-	if w.fileProperties.open {
+	if w.quickConnect != nil || w.fileProperties.open {
 		w.cancelDrag()
 		return gfx.EventResult{Handled: true, Repaint: true}
 	}

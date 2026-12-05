@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Build, sign and launch one Motty development build. The default watch mode
+# OpenTerm 对此文件作了修改。
+# Build, sign and launch one OpenTerm development build. The default watch mode
 # rebuilds and restarts it whenever a Go file here or in ../viva changes.
 set -u
 cd "$(dirname "$0")/.."
 . tools/dev_launch.sh
 . tools/macos_dev_signing.sh
 
-bin=${MOTTY_DEV_BIN:-/tmp/motty-dev}
-launch_log=${MOTTY_DEV_LOG:-/tmp/motty-dev.log}
+bin=${MOTTY_DEV_BIN:-$PWD/build/dev/OpenTerm}
+launch_log=${MOTTY_DEV_LOG:-$PWD/build/dev/OpenTerm.log}
 
 # Colour only a terminal: a redirected log or NO_COLOR stays plain.
 use_color=0
@@ -40,9 +41,13 @@ stop() {
 }
 
 build_sign_launch() {
-	say building "building motty-dev from $PWD"
+	say building "building OpenTerm from $PWD"
+	if ! mkdir -p "$(dirname "$bin")" "$(dirname "$launch_log")"; then
+		say fail "cannot create the development output directory" >&2
+		return 1
+	fi
 	SECONDS=0
-	if ! go build -tags dev -o "$bin" ./cmd/motty; then {
+	if ! go build -tags dev -o "$bin" ./cmd/OpenTerm; then {
 		say fail "build failed" >&2
 		return 1
 	}; fi
@@ -56,9 +61,9 @@ build_sign_launch() {
 	case "$DEV_LAUNCH_RESULT" in
 	started)
 		if [ -n "${MOTTY_DATA_DIR:-}" ]; then
-			say ok "motty-dev reported a window; pid $DEV_LAUNCH_PID (data: $MOTTY_DATA_DIR)"
+			say ok "OpenTerm reported a window; pid $DEV_LAUNCH_PID (data: $MOTTY_DATA_DIR)"
 		else
-			say ok "motty-dev reported a window; pid $DEV_LAUNCH_PID (data: default)"
+			say ok "OpenTerm reported a window; pid $DEV_LAUNCH_PID (data: default)"
 		fi
 		;;
 	handoff)
@@ -66,7 +71,7 @@ build_sign_launch() {
 		say dim "quit the running copy before retrying"
 		;;
 	*)
-		say fail "motty-dev failed to start; see $launch_log" >&2
+		say fail "OpenTerm failed to start; see $launch_log" >&2
 		return 1
 		;;
 	esac

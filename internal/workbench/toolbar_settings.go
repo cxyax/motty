@@ -1,3 +1,5 @@
+// OpenTerm 对此文件作了修改。
+
 package workbench
 
 import (
@@ -32,7 +34,8 @@ var toolbarCatalog = [3][]toolbarSpec{
 		{"transfers", hitTransferCenter, iconTransfer}, {"hosts", hitHostsPanel, iconDirectoryTree}, {"assistant", hitAIToggle, iconBot},
 		{"local-terminal", hitWindowLocalTerminal, iconTerminal}, {"terminal-only", hitTerminalOnlyToggle, iconSquareTerminal},
 		{"commands", hitCommandPalette, iconSearch},
-		{"theme", hitTheme, iconMoon}, {"github", hitGitHub, iconGitHub}, {"settings", hitWindowSettings, iconSettings},
+		// 保留旧布局的 github 键，使品牌入口继承原按钮的位置和可见性。
+		{"theme", hitTheme, iconMoon}, {"github", hitWindowAbout, iconOpenTerm}, {"settings", hitWindowSettings, iconSettings},
 	},
 	toolbarTerminal: {
 		// Latency is a status readout, not an action: it shares the Settings >
@@ -254,8 +257,8 @@ func (state *State) toolbarLabel(id gfx.ID) string {
 		return m.CommandPaletteTitle
 	case hitTheme:
 		return m.SettingsAppearance
-	case hitGitHub:
-		return m.LabelGitHub
+	case hitWindowAbout:
+		return m.LabelAboutProduct
 	case hitWindowSettings:
 		return m.NavSettings
 	case hitTerminalOnlyToggle:

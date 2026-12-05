@@ -1,7 +1,7 @@
 # The complete color scheme collection opens in a left-hand drawer over the
 # settings page, while the page itself stays at the height of the quick picks.
 #
-#   go build -tags vivahead,dev -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead,dev -o /tmp/motty-head ./cmd/OpenTerm
 #   MOTTY_LANG=en python3 tools/headless_drive.py "$(mktemp -d)" tools/e2e/scheme_drawer_e2e.txt
 # lang: en
 resize 1400 900

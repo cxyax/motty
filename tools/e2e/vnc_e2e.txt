@@ -4,7 +4,7 @@
 # server's "motty-pw". The UI language of the machine decides the labels below;
 # these are the Chinese ones.
 #
-#   go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
 #   python3 tools/headless_drive.py "$(mktemp -d)" tools/e2e/vnc_e2e.txt
 #
 # The SSH host is saved first: the VNC host goes through the saved SSH host with

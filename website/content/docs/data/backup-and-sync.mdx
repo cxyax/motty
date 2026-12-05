@@ -24,7 +24,7 @@ lost, and a safety copy is kept next to `config.db` as `config.db.before-restore
 
 ### Jianguoyun (坚果云) and other WebDAV services
 
-Motty creates the folders above the backup file when it uploads, but some services only
+OpenTerm creates the folders above the backup file when it uploads, but some services only
 let their own app create top-level folders. Jianguoyun is one: first make a sync folder
 in its web page or client, then set the file to `that-folder/backup.mottybak` (the
 default, `motty/backup.mottybak`, works once a folder named `motty` exists there). The

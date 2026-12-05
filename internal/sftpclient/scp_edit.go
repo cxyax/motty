@@ -33,7 +33,7 @@ func (worker *Worker) replaceSCPDocument(remote *scpRemote, name string, content
 	}
 
 	parent := path.Dir(name)
-	dir := path.Join(parent, ".motty-edit-"+rand.Text())
+	dir := path.Join(parent, ".OpenTerm-edit-"+rand.Text())
 	if err := remote.run("mkdir -m 700 -- {}", dir); err != nil {
 		return err
 	}

@@ -118,7 +118,7 @@ func (state *State) connectPairLink(side int, raw string, save bool) string {
 	return state.connectPairAddress(side, a, save)
 }
 
-// serverAddress 将顶部快速连接栏的完整链接或分项输入解析为同一种连接目标。
+// serverAddress 将快速连接弹窗的完整链接或分项输入解析为同一种连接目标。
 func (p *sftpConnectionForm) serverAddress() (pairServerAddress, bool) {
 	if p.byURL {
 		return parsePairLink(p.address.Text())

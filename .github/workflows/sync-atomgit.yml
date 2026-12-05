@@ -4,7 +4,7 @@
 # A push to main, a tag, or a deleted ref syncs at once; the schedule repairs
 # anything a run missed.
 #
-# Needs ATOMGIT_TOKEN, an access token with write access to t8y2/motty on
+# Needs ATOMGIT_TOKEN, an access token with write access to t8y2/OpenTerm on
 # AtomGit, as a repository secret. The destination is fixed here, so a fork
 # never publishes.
 name: Sync AtomGit
@@ -35,7 +35,7 @@ jobs:
     name: Push refs to AtomGit
     # Mirror destinations are fixed to the upstream repository; forks must not
     # publish their refs there, even with the secrets mirrored.
-    if: github.repository == 't8y2/motty'
+    if: github.repository == 't8y2/OpenTerm'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

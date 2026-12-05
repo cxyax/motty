@@ -286,7 +286,7 @@ export const landing: Record<'en' | 'zh', LandingContent> = {
       },
       {
         q: 'Does Motty use my existing ~/.ssh/config?',
-        a: 'It can import it. Motty reads ~/.ssh/config to bring in hosts, keys and options, and a setting keeps the two in sync in both directions. The first time Motty rewrites the file it keeps a .motty-backup copy beside it. Imported hosts keep their names, so the same ssh command reaches them.',
+        a: 'It can import it. Motty reads ~/.ssh/config to bring in hosts, keys and options, and a setting keeps the two in sync in both directions. The first time Motty rewrites the file it keeps a .OpenTerm-backup copy beside it. Imported hosts keep their names, so the same ssh command reaches them.',
       },
       {
         q: 'Can Motty chain through a jump host?',
@@ -426,7 +426,7 @@ export const landing: Record<'en' | 'zh', LandingContent> = {
       },
       {
         q: 'Motty 会用我现有的 ~/.ssh/config 吗？',
-        a: '可以导入。Motty 读取 ~/.ssh/config 里的主机、密钥与选项，并有一个设置让两边双向同步；第一次改写该文件时，会在旁边保留一份 .motty-backup 副本；导入的主机保留原名，同一条 ssh 命令照样能用。',
+        a: '可以导入。Motty 读取 ~/.ssh/config 里的主机、密钥与选项，并有一个设置让两边双向同步；第一次改写该文件时，会在旁边保留一份 .OpenTerm-backup 副本；导入的主机保留原名，同一条 ssh 命令照样能用。',
       },
       {
         q: 'Motty 能通过跳板机连吗？',

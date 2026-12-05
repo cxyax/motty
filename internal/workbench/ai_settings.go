@@ -1634,7 +1634,7 @@ func (state *State) aiClearHistory() {
 	state.aiSettingsChanged()
 }
 
-const aiMCPClientFormat = "claude mcp add --transport http motty %s --header \"Authorization: Bearer %s\""
+const aiMCPClientFormat = "claude mcp add --transport http OpenTerm %s --header \"Authorization: Bearer %s\""
 
 // aiMCPURL is the address clients connect to.
 func (state *State) aiMCPURL() string {

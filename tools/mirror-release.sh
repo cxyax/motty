@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copies a GitHub release to the motty Cloudflare R2 bucket, which is served from
+# Copies a GitHub release to the OpenTerm Cloudflare R2 bucket, which is served from
 # https://dl.motty.page. GitHub Releases stays the source of record; this copy
 # exists so a download does not have to cross a slow link.
 #
@@ -26,7 +26,7 @@
 # in CI, or a local `wrangler login`. WRANGLER overrides the wrangler command.
 set -eu
 
-bucket=motty
+bucket=OpenTerm
 mirror=https://dl.motty.page
 
 tag=${1:-}
@@ -132,7 +132,7 @@ content_type() {
 	esac
 }
 
-# motty-0.1.2-darwin-arm64.dmg -> motty-darwin-arm64.dmg
+# OpenTerm-0.1.2-darwin-arm64.dmg -> OpenTerm-darwin-arm64.dmg
 # motty_0.1.2_amd64.deb        -> motty_amd64.deb
 stable_name() {
 	printf '%s' "$1" | sed -E "s/-${version_re}-/-/; s/_${version_re}_/_/"
@@ -328,8 +328,8 @@ publish_viva_feed() {
 		mkdir -p "$work/previous/$prev_version"
 		(
 			gh release download "$previous_tag" --dir "$work/previous/$prev_version" \
-				--pattern 'motty-*-darwin-*.zip' --pattern 'motty-*-linux-*.tar.gz' \
-				--pattern 'motty-*-windows-*.zip' 2>/dev/null ||
+				--pattern 'OpenTerm-*-darwin-*.zip' --pattern 'OpenTerm-*-linux-*.tar.gz' \
+				--pattern 'OpenTerm-*-windows-*.zip' 2>/dev/null ||
 				touch "$work/previous/$prev_version.failed"
 		) &
 	done
@@ -343,17 +343,17 @@ publish_viva_feed() {
 			echo "Viva update feed: could not download $previous_tag; its patches are skipped" >&2
 			continue
 		fi
-		for file in "$dir"/motty-*; do
+		for file in "$dir"/OpenTerm-*; do
 			[ -f "$file" ] || continue
 			name=$(basename "$file")
 			case $name in
-			motty-"$version"-darwin-arm64.zip | motty-"$version"-darwin-amd64.zip | \
-				motty-"$version"-linux-arm64.tar.gz | motty-"$version"-linux-amd64.tar.gz | \
-				motty-"$version"-windows-arm64.zip | motty-"$version"-windows-amd64.zip) ;;
+			OpenTerm-"$version"-darwin-arm64.zip | OpenTerm-"$version"-darwin-amd64.zip | \
+				OpenTerm-"$version"-linux-arm64.tar.gz | OpenTerm-"$version"-linux-amd64.tar.gz | \
+				OpenTerm-"$version"-windows-arm64.zip | OpenTerm-"$version"-windows-amd64.zip) ;;
 			*) continue ;;
 			esac
 			target=$(printf '%s' "$name" | sed -E "s/^motty-${version_re}-//")
-			old=$basedir/motty-$prev_version-$target
+			old=$basedir/OpenTerm-$prev_version-$target
 			[ -f "$old" ] || continue
 			case $name in
 			*-darwin-*) os=darwin ;;
@@ -376,12 +376,12 @@ publish_viva_feed() {
 	if ! (cd "$work" && go run "github.com/vivaui/viva/cmd/viva@$viva_ref" feed \
 		-C "$module_dir" -dir "$dir" -base-url "$mirror/releases/$tag" -version "$version" -app "dev.motty.app" \
 		-channel stable -key "$viva_key" -out "$viva_dir/latest.json" \
-		--patch-exclude motty-data --patch-max-ratio 0.6 "${patch_args[@]}"); then
+		--patch-exclude OpenTerm-data --patch-max-ratio 0.6 "${patch_args[@]}"); then
 		echo "Viva update feed: viva feed failed" >&2
 		return 1
 	fi
 	echo "Viva update feed: feed built after ${SECONDS}s"
-	for patch in "$dir"/motty-*.patch; do
+	for patch in "$dir"/OpenTerm-*.patch; do
 		[ -f "$patch" ] || continue
 		name=$(basename "$patch")
 		upload "releases/$tag/$name" "$patch" 'application/octet-stream' 'public, max-age=31536000, immutable'

@@ -29,7 +29,7 @@ host catalog export never includes it, and an encrypted one carries it under the
 export password.
 
 A host can also connect through a **proxy command**, as OpenSSH's `ProxyCommand`
-does: Motty starts the program when the host connects and carries the connection
+does: OpenTerm starts the program when the host connects and carries the connection
 over its standard input and output. This is how hosts behind
 `cloudflared access ssh`, or `nc` through a gateway, are reached. `%h`, `%p`, `%r`
 and `%%` are filled in, and the host key is still checked for the host itself. A
@@ -37,7 +37,7 @@ proxy command is a host's own setting, never the global proxy.
 
 - A `ProxyCommand` imported from an SSH config is kept with the host but does not
   run until you open the host's proxy settings and save it.
-- Agents connecting through `motty mcp-serve` do not start proxy commands.
+- Agents connecting through `OpenTerm mcp-serve` do not start proxy commands.
 - A command started from the Dock or Finder sees the short `PATH` of a graphical
   app, not your shell's. Write the program's full path, such as
   `/opt/homebrew/bin/cloudflared`.
@@ -47,13 +47,13 @@ proxy command is a host's own setting, never the global proxy.
 ## X11 forwarding
 
 X11 forwarding shows a remote graphical program in a window on your computer.
-Motty forwards the connection; the window itself is drawn by an **X server that
-runs on your computer**, and Motty does not include one. Install it once:
+OpenTerm forwards the connection; the window itself is drawn by an **X server that
+runs on your computer**, and OpenTerm does not include one. Install it once:
 
 | System | X server | Setup |
 | --- | --- | --- |
-| macOS | [XQuartz](https://www.xquartz.org) | Install and start it. Motty finds it by itself, even if it was started after Motty. |
-| Windows | [VcXsrv](https://sourceforge.net/projects/vcxsrv/) or X410 | Install and start it. Motty uses display `:0` on `127.0.0.1` when `DISPLAY` is not set. |
+| macOS | [XQuartz](https://www.xquartz.org) | Install and start it. OpenTerm finds it by itself, even if it was started after OpenTerm. |
+| Windows | [VcXsrv](https://sourceforge.net/projects/vcxsrv/) or X410 | Install and start it. OpenTerm uses display `:0` on `127.0.0.1` when `DISPLAY` is not set. |
 | Linux | Xorg or Xwayland | Already part of a graphical session. |
 
 Then turn on **Forward X11** under *Advanced* in the host's settings and open a
@@ -64,11 +64,11 @@ If forwarding cannot start, the terminal opens anyway and prints why, for
 example that no X server was found or that the server refused the request. Fix
 that and open a new tab; the setting is read when a tab connects.
 
-To use another X server, such as one on a different machine, start Motty with
+To use another X server, such as one on a different machine, start OpenTerm with
 `DISPLAY` set to it (`host:0`). `DISPLAY` always wins over the automatic
 choice above.
 
-The remote program never sees your real X authorization. Motty gives each
+The remote program never sees your real X authorization. OpenTerm gives each
 session a random cookie and checks it on every connection before replacing it
 with the cookie from your local Xauthority file.
 

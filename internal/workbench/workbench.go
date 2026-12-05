@@ -1,3 +1,5 @@
+// OpenTerm 对此文件作了修改。
+
 package workbench
 
 import (
@@ -7,6 +9,7 @@ import (
 	"motty/internal/desktop"
 	"os"
 	"os/user"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -78,7 +81,7 @@ var (
 	hitHostImportDismiss       = tree.ID(shellHits, "host-import-dismiss")
 	hitHostImportClose         = tree.ID(shellHits, "host-import-close")
 	hitHostImportDone          = tree.ID(shellHits, "host-import-done")
-	hitGitHub                  = tree.ID(shellHits, "github")
+	hitWindowAbout             = tree.ID(shellHits, "github")
 	hitTheme                   = tree.ID(shellHits, "theme")
 	hitDialogClose             = tree.ID(shellHits, "dialog-close")
 	hitDialogCancel            = tree.ID(shellHits, "dialog-cancel")
@@ -469,10 +472,10 @@ const (
 type State struct {
 	// workspaceLibraryFilter 控制主页展示全部、SSH 或 RDP 模板，与新建时选择的协议独立。
 	workspaceLibraryFilter workspaceFilter
-	// pairQuick 是侧栏文件传输正在编辑的连接草稿，空值表示连接栏已收起。
+	// pairQuick 保存主窗口快速连接弹窗的临时草稿。
 	pairQuick *sftpConnectionForm
 	// desktopOverview 保存本轮远程桌面广播的目标及草稿。
-	desktopOverview    desktopOverviewState
+	desktopOverview desktopOverviewState
 	// desktopControlTabs 将临时控制标签关联到当前窗口已有的真实 RDP 会话。
 	desktopControlTabs map[layoutcore.WorkspaceID]desktopControlTab
 	lockUI             appLockUI
@@ -786,9 +789,9 @@ type State struct {
 	workspaceDraft              workspaceDraft
 	// workspaceHeaderPlan and workspaceHeaderSlots are what the managed
 	// workspace's header declaration leaves for its painter.
-	workspaceHeaderPlan  workspaceHeaderPlan
+	workspaceHeaderPlan workspaceHeaderPlan
 	// workspaceAudit 管理各工作区的稳定日志范围和当前打开的操作历史。
-	workspaceAudit workspaceHistoryView
+	workspaceAudit       workspaceHistoryView
 	workspaceHeaderSlots workspaceHeaderPaint
 	workspaceHeaderMenu  workspaceHeaderMenuState
 	workspacePaneTools   workspacePaneTools
@@ -851,8 +854,14 @@ type State struct {
 	// as the platform reported when it opened: the setting means nothing without it.
 	windowComposited atomic.Bool
 	iconColor        iconColor
-	iconColorChoice  iconColor // the unconfirmed selection in the icon picker
-	networkProxy     networkProxyMode
+	// lastCustomIconColor 保留上次确认的自定义色，切回预设后仍可再次选用。
+	lastCustomIconColor iconColor
+	iconColorChoice     iconColor // the unconfirmed selection in the icon picker
+	// iconColorPicker 管理 Logo 自定义色盘的弹层、键盘焦点和十六进制输入。
+	iconColorPicker ui.ColorPickerState
+	// iconColorDraft 是当前弹窗中待确认的自定义颜色，选择其他模板时仍可切回。
+	iconColorDraft gfx.Color
+	networkProxy   networkProxyMode
 	// sshBrowser is the Chromium-family browser the SSH tab's browser opens.
 	// Automatic takes the first one installed.
 	sshBrowser          sshbrowser.Family
@@ -1104,15 +1113,15 @@ type State struct {
 	contextDrawerOpen  bool
 	// The panel's Draw callback is a method value made once: a paint that made
 	// it again would allocate.
-	contextPanelDraw         func(*ui.DrawContext)
-	shortcuts                shortcutMap
-	shortcutCapture          shortcutAction
-	shortcutError            string
-	reconnectWaiters         int
-	pal                      *palette
-	uiPal                    palette
+	contextPanelDraw func(*ui.DrawContext)
+	shortcuts        shortcutMap
+	shortcutCapture  shortcutAction
+	shortcutError    string
+	reconnectWaiters int
+	pal              *palette
+	uiPal            palette
 	// interfaceThemes 独立保存深浅两种窗口外观的预设与自定义颜色。
-	interfaceThemes interfaceThemeSettings
+	interfaceThemes          interfaceThemeSettings
 	theme                    gfx.Theme
 	appearanceFollowTerminal bool
 	terminalScrollbarSize    scrollbarSize
@@ -1378,6 +1387,8 @@ func (state *State) Close() {
 	if state.cancelLockAction != nil {
 		state.cancelLockAction()
 	}
+	state.pairQuick.wipe()
+	state.pairQuick = nil
 	state.cancelProfileSync()
 	state.keepAwakeForDesktop(false)
 	state.flushNoteDraft()
@@ -1574,6 +1585,8 @@ func (state *State) loadApplicationProfile() {
 	state.initKnownHosts()
 	if !state.elevated {
 		state.initSecrets()
+		// 桌面窗口就绪后再执行可能弹出 macOS 钥匙串授权框的维护工作。
+		state.secrets.startupPending = runtime.GOOS == "darwin" && state.post != nil && state.options.Keystore == nil && state.secrets.vault != nil
 	}
 	state.starting = true
 	// A fresh window's completion is the automatic list: the menu opens as the
@@ -1597,7 +1610,7 @@ func (state *State) loadApplicationProfile() {
 			return string(stamp), err
 		})
 	}
-	if config != nil {
+	if config != nil && !state.secrets.startupPending {
 		// A deletion is remembered for a sync window; start is the right moment to
 		// let the ones past it go, since sync prunes only when it runs.
 		_ = state.pruneTombstones()
@@ -1611,7 +1624,9 @@ func (state *State) loadApplicationProfile() {
 	state.loadDirSchemes()
 	state.restore(saved)
 	state.limitToElevatedTerminals()
-	state.migrateSecretsToHosts(false)
+	if !state.secrets.startupPending {
+		state.migrateSecretsToHosts(false)
+	}
 	if report.outcome == loadOK && err == nil && !state.elevated {
 		backupState(state.options.StatePath, saved)
 	}
@@ -1754,6 +1769,9 @@ func (state *State) EditorFor(hit gfx.ID) *text.Editor {
 	}
 	if state.noteExit != nil {
 		return nil
+	}
+	if state.modal == modalSFTPQuick {
+		return state.pairQuick.editor(hit)
 	}
 	if site, ok := state.pairPathSite(hit); ok {
 		return site.folder().pathInput()
@@ -2058,6 +2076,10 @@ func (state *State) Click(id gfx.ID) {
 // not make on the control itself, such as a command palette entry standing for a
 // sidebar row: that row's icon stays still, because the row was not chosen.
 func (state *State) click(id gfx.ID, feedback bool) {
+	if state.modal == modalSFTPQuick {
+		state.clickSFTPQuick(nil, id)
+		return
+	}
 	if view := state.pairEditorView(); view != nil && view.dialog != sftpDialogNone {
 		state.clickSFTPDialog(view, id)
 		return
@@ -2338,7 +2360,7 @@ func (state *State) click(id gfx.ID, feedback bool) {
 			if state.workspaceAudit.expanded == index+1 {
 				state.workspaceAudit.expanded = 0
 			} else {
-				state.workspaceAudit.expanded = index+1
+				state.workspaceAudit.expanded = index + 1
 			}
 		}
 		return
@@ -2513,8 +2535,8 @@ func (state *State) click(id gfx.ID, feedback bool) {
 				state.save()
 			}
 		}
-	case id == hitGitHub:
-		state.openExternal(aboutRepoURL)
+	case id == hitWindowAbout:
+		state.openSettingsCategory(settingsAbout)
 	case id == hitTheme:
 		// The button flips the look that is showing, which is a choice.
 		if state.appearance.toggled() == appearanceLight {
@@ -3114,6 +3136,9 @@ func (state *State) Pointer(event gfx.PointerEvent) (outcome gfx.EventResult) {
 		return gfx.EventResult{Handled: true}
 	}
 	defer state.afterEvent(&outcome)
+	if state.modal == modalSFTPQuick {
+		return gfx.EventResult{} // the dialog owns the pointer
+	}
 	if event.Kind == gfx.PointerDown && event.Target.IsZero() {
 		// A press on bare ground blurs the window; with a desktop holding the keyboard the
 		// keyboard stays the desktop's, as after a click on one of Motty's controls.
@@ -3524,6 +3549,9 @@ func (state *State) Key(event gfx.KeyEvent) (outcome gfx.EventResult) {
 		return state.noteExitKey(event)
 	}
 	defer state.afterEvent(&outcome)
+	if state.modal == modalSFTPQuick {
+		return state.sftpQuickKey(nil, event)
+	}
 	if result := state.overviewPreviewKey(event); result.Handled {
 		return result
 	}

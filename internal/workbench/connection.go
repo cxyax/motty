@@ -1,3 +1,5 @@
+// OpenTerm 对此文件作了修改。
+
 package workbench
 
 import (
@@ -191,7 +193,7 @@ type Options struct {
 	// profile. Nil disables discovery, including for explicit test profiles.
 	DevelopmentSource *DevelopmentSource
 	// KnownHostsPath is where trusted host keys are remembered. Empty means
-	// motty/known_hosts under the user's config directory.
+	// OpenTerm/known_hosts under the user's config directory.
 	KnownHostsPath string
 	// SSHConfigPath is the OpenSSH config the sync with it reads and writes. Empty
 	// means .ssh/config under the user's home directory.
@@ -285,7 +287,7 @@ type Options struct {
 	// SetTrayIcon shows or hides the application's status-area icon, the choice
 	// the General settings offer beside starting at login. Nil hides the setting.
 	SetTrayIcon func(visible bool)
-	// CheckUpdate asks the release feed for the newest version using the given HTTP client (or default when nil).
+	// CheckUpdate 由发行方提供，用指定 HTTP 客户端查询本产品的更新；未配置时关闭程序更新。
 	CheckUpdate func(*http.Client) (update.Release, error)
 	// Updater installs a newer release over the running program. Nil, or a nil
 	// Quit, offers only the download page.
@@ -662,6 +664,7 @@ const (
 	modalSidebarSettings
 	modalSFTPColumns
 	modalSudoSFTP
+	modalSFTPQuick
 	modalTerminalInput
 	modalDeleteRule
 	modalWorkspaceDraft
@@ -1017,6 +1020,8 @@ func (state *State) Wake() {
 	defer state.syncDesktopSleep()
 	defer state.flushTerminalDirectories()
 	defer state.syncLocalProxySessions()
+	// 已解锁的窗口先恢复凭据，随后同步和重连就能使用已保存的身份。
+	state.finishStartupSecrets()
 	state.adoptHistoryClear()
 	state.adoptCompletion()
 	state.pumpNoteLinks()
@@ -1679,6 +1684,10 @@ func (state *State) closeModal() {
 	}
 	if state.modal == modalSudoSFTP {
 		state.sudoSFTP = sudoSFTPDialog{}
+	}
+	if state.modal == modalSFTPQuick {
+		state.pairQuick.wipe()
+		state.pairQuick = nil
 	}
 	if state.modal == modalRemoteClipboard {
 		state.clipboardRequest = remoteClipboardRequest{}

@@ -1,4 +1,4 @@
-// Throwaway SSH server for end-to-end checks of motty's terminal, SFTP,
+// Throwaway SSH server for end-to-end checks of OpenTerm's terminal, SFTP,
 // forwarding, and jump-host paths. Password "secret" works for any user, the
 // server listens on loopback only, and shells run on a real pty. The first
 // argument is the port (default 2222); further arguments are exact loopback
@@ -617,7 +617,7 @@ func serve(sshConn ssh.Conn, sftpRoot string, login *loginMessage, bastion *bast
 }
 
 func isStatsCommand(command string) bool {
-	return strings.Contains(command, "# motty-stats-v2")
+	return strings.Contains(command, "# OpenTerm-stats-v2")
 }
 
 // gpuProbe is the GPU section of the monitor command followed by a call to it,
@@ -653,7 +653,7 @@ type fixture struct {
 }
 
 func prepareFixture() (fixture, error) {
-	root, err := os.MkdirTemp("", "motty-e2e-")
+	root, err := os.MkdirTemp("", "OpenTerm-e2e-")
 	if err != nil {
 		return fixture{}, err
 	}
@@ -687,7 +687,7 @@ func prepareFixture() (fixture, error) {
 	if err != nil {
 		return fail(err)
 	}
-	block, err := ssh.MarshalPrivateKeyWithPassphrase(clientPrivate, "motty e2e", []byte("key-secret"))
+	block, err := ssh.MarshalPrivateKeyWithPassphrase(clientPrivate, "OpenTerm e2e", []byte("key-secret"))
 	if err != nil {
 		return fail(err)
 	}

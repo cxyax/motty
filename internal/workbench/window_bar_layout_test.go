@@ -1,3 +1,5 @@
+// OpenTerm 对此文件作了修改。
+
 package workbench
 
 import (
@@ -19,7 +21,7 @@ func TestWindowBarButtonsStayInsideANarrowWindowWithManyTabs(t *testing.T) {
 	state.Paint(&canvas, gfx.Size{Width: width, Height: 520})
 
 	var bounds []gfx.Rect
-	for _, id := range []gfx.ID{hitHome, hitNewTab, hitWindowReconnect, hitWindowLocalTerminal, hitCommandPalette, hitTheme, hitGitHub, hitWindowSettings} {
+	for _, id := range []gfx.ID{hitHome, hitNewTab, hitWindowReconnect, hitWindowLocalTerminal, hitCommandPalette, hitTheme, hitWindowAbout, hitWindowSettings} {
 		hit, ok := hitByID(&canvas, id)
 		if !ok {
 			t.Fatalf("button %d is not in the window bar", id)

@@ -5,7 +5,7 @@
 #
 #   cd tools/e2esshd && go build -o /tmp/e2esshd . && cd ../..
 #   E2E_SFTP_ONLY=1 /tmp/e2esshd 2236 &
-#   go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
 #   MOTTY_LANG=en python3 tools/headless_drive.py /tmp/sftp-only-home tools/e2e/sftp_only_e2e.txt
 
 click "Search"

@@ -77,7 +77,7 @@ find-identity)
 		printf '  1) %s "%s"\n     1 valid identities found\n' \
 			"$MOTTY_STUB_CUSTOM_IDENTITY_SHA1" "$MOTTY_STUB_CUSTOM_IDENTITY"
 	else
-		printf '  1) %s "Motty Development Signing"\n     1 valid identities found\n' \
+		printf '  1) %s "OpenTerm Development Signing"\n     1 valid identities found\n' \
 			"$MOTTY_STUB_IDENTITY"
 	fi
 	;;
@@ -238,6 +238,7 @@ export MOTTY_DEV_SIGN_OPENSSL=$stub_dir/openssl
 export MOTTY_DEV_SIGN_UNAME=$stub_dir/uname
 export MOTTY_DEV_SIGN_CODESIGN=$stub_dir/codesign
 
+expected_identifier=dev.OpenTerm.app.development
 certificate_sha1=89ABCDEF0123456789ABCDEF0123456789ABCDEF
 identity=$certificate_sha1
 fingerprint=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
@@ -351,6 +352,28 @@ count_command() {
 	awk -v command_name="$command_name" '$0 == command_name { n++ } END { print n + 0 }' "$MOTTY_STUB_OPS"
 }
 
+# An existing Motty identity must neither block OpenTerm's default nor be
+# adopted or rewritten, even when explicitly selected via the directory override.
+new_case separate-defaults
+(
+	export HOME=$MOTTY_CASE/home
+	motty_dir="$HOME/Library/Application Support/motty/development-signing"
+	export MOTTY_DEV_SIGNING_DIR=$motty_dir
+	MDS_IDENTIFIER=dev.motty.app.development macos_dev_signing_ensure_default
+	before=$(cksum "$motty_dir/identity.conf")
+
+	unset MOTTY_DEV_SIGNING_DIR
+	ensure "$MOTTY_CASE/default.log"
+	assert_eq "$ENSURE_RC" 0 "default signing alongside Motty"
+	assert_present "$HOME/Library/Application Support/OpenTerm/development-signing/identity.conf"
+
+	export MOTTY_DEV_SIGNING_DIR=$motty_dir
+	ensure "$MOTTY_CASE/foreign.log"
+	assert_eq "$ENSURE_RC" 1 "explicit Motty directory rejected"
+	assert_contains "$(cat "$MOTTY_CASE/foreign.log")" "expected $expected_identifier" "foreign identifier diagnosis"
+	assert_eq "$(cksum "$motty_dir/identity.conf")" "$before" "Motty configuration preserved"
+)
+
 # First creation, reuse, permissions, saved binding data and readable logs.
 new_case create-reuse
 ensure "$MOTTY_CASE/create.log"
@@ -361,7 +384,7 @@ assert_mode "$resolved/identity.conf" 600
 assert_mode "$resolved/development-signing.keychain-db" 600
 assert_mode "$resolved/keychain-password" 600
 assert_absent "$resolved/init.lock"
-assert_contains "$(cat "$resolved/identity.conf")" "identifier=dev.motty.app.development" "configuration identifier"
+assert_contains "$(cat "$resolved/identity.conf")" "identifier=$expected_identifier" "configuration identifier"
 assert_contains "$(cat "$resolved/identity.conf")" "identity_sha1=$identity" "configuration identity"
 assert_contains "$(cat "$resolved/identity.conf")" "certificate_sha256=$fingerprint" "configuration certificate"
 assert_eq "$(head -1 "$MOTTY_STUB_SEARCH")" "\"$resolved/development-signing.keychain-db\"" "private keychain search-list position"
@@ -550,12 +573,12 @@ sign_rc=$?
 set -e
 assert_eq "$sign_rc" 0 "default development signing"
 assert_contains "$(cat "$MOTTY_STUB_SIGN_ARGS")" "--identifier" "default signing identifier option"
-assert_contains "$(cat "$MOTTY_STUB_SIGN_ARGS")" "dev.motty.app.development" "default signing identifier"
+assert_contains "$(cat "$MOTTY_STUB_SIGN_ARGS")" "$expected_identifier" "default signing identifier"
 assert_contains "$(cat "$MOTTY_STUB_SIGN_ARGS")" "--keychain" "default signing keychain option"
-assert_contains "$(cat "$MOTTY_STUB_SIGN_ARGS")" "=designated => identifier \"dev.motty.app.development\" and certificate leaf = H\"$certificate_sha1\"" "embedded designated requirement"
-assert_contains "$(cat "$MOTTY_STUB_VERIFY_ARGS")" "identifier \"dev.motty.app.development\" and certificate leaf = H\"$certificate_sha1\"" "verified designated requirement"
+assert_contains "$(cat "$MOTTY_STUB_SIGN_ARGS")" "=designated => identifier \"$expected_identifier\" and certificate leaf = H\"$certificate_sha1\"" "embedded designated requirement"
+assert_contains "$(cat "$MOTTY_STUB_VERIFY_ARGS")" "identifier \"$expected_identifier\" and certificate leaf = H\"$certificate_sha1\"" "verified designated requirement"
 assert_eq "$(sed -n '1p' "$MOTTY_STUB_VERIFY_ARGS")" "--strict" "verification strict option"
-assert_eq "$(sed -n '2p' "$MOTTY_STUB_VERIFY_ARGS")" "-R=identifier \"dev.motty.app.development\" and certificate leaf = H\"$certificate_sha1\"" "verification requirement without leading equals"
+assert_eq "$(sed -n '2p' "$MOTTY_STUB_VERIFY_ARGS")" "-R=identifier \"$expected_identifier\" and certificate leaf = H\"$certificate_sha1\"" "verification requirement without leading equals"
 assert_not_contains "$(cat "$MOTTY_STUB_VERIFY_ARGS")" "$fingerprint" "verification must use the SHA-1 certificate fingerprint"
 assert_eq "$(count_command codesign---force)" 1 "default signing calls"
 assert_eq "$(count_command codesign---verify)" 1 "default verification calls"
@@ -574,8 +597,8 @@ assert_eq "$sign_rc" 0 "explicit identity signing"
 assert_absent "$MOTTY_CASE/identity with space"
 assert_contains "$(cat "$MOTTY_STUB_SIGN_ARGS")" "$custom_identity" "explicit signing identity"
 assert_contains "$(cat "$MOTTY_STUB_SIGN_ARGS")" "--identifier" "explicit signing identifier option"
-assert_contains "$(cat "$MOTTY_STUB_SIGN_ARGS")" "=designated => identifier \"dev.motty.app.development\" and certificate leaf = H\"$custom_sha1\"" "explicit embedded requirement"
-assert_contains "$(cat "$MOTTY_STUB_VERIFY_ARGS")" "identifier \"dev.motty.app.development\" and certificate leaf = H\"$custom_sha1\"" "explicit verification requirement"
+assert_contains "$(cat "$MOTTY_STUB_SIGN_ARGS")" "=designated => identifier \"$expected_identifier\" and certificate leaf = H\"$custom_sha1\"" "explicit embedded requirement"
+assert_contains "$(cat "$MOTTY_STUB_VERIFY_ARGS")" "identifier \"$expected_identifier\" and certificate leaf = H\"$custom_sha1\"" "explicit verification requirement"
 assert_not_contains "$(cat "$MOTTY_STUB_VERIFY_ARGS")" "$certificate_sha1" "explicit verification must not use the default certificate"
 
 new_case sign-custom-missing

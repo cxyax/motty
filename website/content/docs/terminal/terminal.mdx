@@ -131,13 +131,13 @@ typed into terminals.
 
 **Command+Shift+J** (**Control+Shift+J** elsewhere) opens a list of commands,
 subcommands, options and fixed option values that can continue the line you are
-typing, from a catalog built into Motty. Enter inserts only the missing text and
+typing, from a catalog built into OpenTerm. Enter inserts only the missing text and
 never runs it. In Settings > Terminal choose **Off**, **List**, or **List +
 inline**, which also shows the suggestion in gray while you type. Completion
 works without remembering commands, and **Check for updates** refreshes the
 catalog on request.
 Updates try GitHub directly first. If the connection fails or GitHub returns
-403, 429, or 5xx, Motty retries the public catalog release and source archive
+403, 429, or 5xx, OpenTerm retries the public catalog release and source archive
 through the third-party `gh-proxy.com` mirror. No SSH credentials or terminal
 contents are sent. If you prefer not to use a third-party mirror, leave the
 built-in catalog in place rather than checking for updates.

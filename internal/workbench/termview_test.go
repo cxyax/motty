@@ -524,7 +524,7 @@ func TestBoldBaseColorsAreDrawnBright(t *testing.T) {
 	}
 }
 
-// A Nerd Font icon is one cell wide and its ink is wider (t8y2/motty#503). The renderer lets the
+// A Nerd Font icon is one cell wide and its ink is wider (t8y2/OpenTerm#503). The renderer lets the
 // ink show over the blank cell after it, but only a cell that belongs to no run: a blank folded
 // into the icon's run, or into the run after it, would be that run's cell and the ink would be cut.
 func TestTheBlankAfterAnIconBelongsToNoRun(t *testing.T) {

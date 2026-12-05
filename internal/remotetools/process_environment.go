@@ -42,32 +42,32 @@ func ReadProcessEnvironment(ctx context.Context, runner Runner, process Process)
 		return nil, err
 	}
 	pid := strconv.Itoa(process.PID)
-	command := `# motty-process-environment
+	command := `# OpenTerm-process-environment
 LC_ALL=C; export LC_ALL
 pid=` + pid + `
 boot=
 IFS= read -r boot < /proc/sys/kernel/random/boot_id 2>/dev/null || exit 1
 [ -n "$boot" ] || exit 1
 command -v base64 >/dev/null 2>&1 || {
-  printf 'motty-env-error encoder\n'
+  printf 'OpenTerm-env-error encoder\n'
   exit 1
 }
 read_ticks() {
 ` + readProcessTicks + `}
 path=/proc/$pid/stat
 read_ticks || {
-  printf 'motty-env-error unavailable\n'
+  printf 'OpenTerm-env-error unavailable\n'
   exit 1
 }
 before=$ticks
-printf 'motty-env-before %s %s\n' "$boot" "$before"
+printf 'OpenTerm-env-before %s %s\n' "$boot" "$before"
 [ -r "/proc/$pid/environ" ] || {
-  printf 'motty-env-error unreadable\n'
+  printf 'OpenTerm-env-error unreadable\n'
   exit 1
 }
 head -c ` + strconv.Itoa(maxProcessEnvironmentBytes+1) + ` < "/proc/$pid/environ" | base64
 read_ticks || exit 1
-printf 'motty-env-after %s %s\n' "$boot" "$ticks"
+printf 'OpenTerm-env-after %s %s\n' "$boot" "$ticks"
 `
 	output, err := runner.RunCommand(ctx, command, maxProcessEnvironmentOutput)
 	if err != nil {
@@ -92,22 +92,22 @@ func classifyProcessEnvironmentFailure(output []byte, expectedIdentity string, c
 	var diagnostic string
 	for _, line := range lines {
 		switch {
-		case line == "motty-env-error unreadable":
+		case line == "OpenTerm-env-error unreadable":
 			diagnostic = line
-		case line == "motty-env-error encoder" || line == "motty-env-error unavailable":
+		case line == "OpenTerm-env-error encoder" || line == "OpenTerm-env-error unavailable":
 			diagnostic = line
-		case strings.HasPrefix(line, "motty-env-before "):
+		case strings.HasPrefix(line, "OpenTerm-env-before "):
 			before = line
-		case strings.HasPrefix(line, "motty-env-after "):
+		case strings.HasPrefix(line, "OpenTerm-env-after "):
 			after = true
 		}
 	}
 	switch diagnostic {
-	case "motty-env-error unreadable":
+	case "OpenTerm-env-error unreadable":
 		return &Failure{Message: "process environment is unreadable", Err: errors.Join(ErrProcessEnvironmentUnreadable, commandErr)}
-	case "motty-env-error encoder":
+	case "OpenTerm-env-error encoder":
 		return &Failure{Message: "process environment encoder is unavailable", Err: errors.Join(ErrProcessEnvironmentUnreadable, commandErr)}
-	case "motty-env-error unavailable":
+	case "OpenTerm-env-error unavailable":
 		return &Failure{Message: "process environment is unavailable", Err: errors.Join(ErrProcessUnverifiable, commandErr)}
 	}
 	if before != "" && !after {
@@ -128,12 +128,12 @@ func parseProcessEnvironmentOutput(output []byte, expectedIdentity string) ([]Pr
 	before, after := -1, -1
 	for index, line := range lines {
 		switch {
-		case strings.HasPrefix(line, "motty-env-before "):
+		case strings.HasPrefix(line, "OpenTerm-env-before "):
 			if before >= 0 {
 				return nil, ErrMalformed
 			}
 			before = index
-		case strings.HasPrefix(line, "motty-env-after "):
+		case strings.HasPrefix(line, "OpenTerm-env-after "):
 			if after >= 0 {
 				return nil, ErrMalformed
 			}
@@ -157,8 +157,8 @@ func parseProcessEnvironmentOutput(output []byte, expectedIdentity string) ([]Pr
 func processProbeIdentity(line string) (string, bool) {
 	fields := strings.Fields(line)
 	if len(fields) != 3 ||
-		fields[0] != "motty-env-before" && fields[0] != "motty-env-after" &&
-			fields[0] != "motty-command-before" && fields[0] != "motty-command-after" ||
+		fields[0] != "OpenTerm-env-before" && fields[0] != "OpenTerm-env-after" &&
+			fields[0] != "OpenTerm-command-before" && fields[0] != "OpenTerm-command-after" ||
 		!validBootIdentity(fields[1]) || !decimalIdentity(fields[2]) {
 		return "", false
 	}

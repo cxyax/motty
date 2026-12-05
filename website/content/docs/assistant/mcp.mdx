@@ -13,7 +13,7 @@ In **Settings > MCP**, turn on **Allow external agents (MCP)**. The page
 then shows the endpoint and the access token, with a button to copy the client
 configuration. Resetting the token disconnects every client.
 
-The endpoint defaults to `http://127.0.0.1:17890/mcp`. Once enabled, Motty
+The endpoint defaults to `http://127.0.0.1:17890/mcp`. Once enabled, OpenTerm
 remembers the port it actually took, so restarts, updates and a new
 configuration directory all reach the same address; only another program
 holding that port makes it take a free one, and the page always shows the
@@ -36,7 +36,7 @@ uses the same authorized hosts and access settings as the current window.
 | Level | What a client can do |
 | --- | --- |
 | Observe | Read only. |
-| Ask | Low-risk actions run automatically. Others need approval in Motty's AI panel; critical actions require typed confirmation. |
+| Ask | Low-risk actions run automatically. Others need approval in OpenTerm's AI panel; critical actions require typed confirmation. |
 | Allow all | Run commands and read, change or delete files, including critical operations, without per-call approval. |
 
 Choosing **Allow all** opens a risk confirmation. The option is saved and selected
@@ -85,7 +85,7 @@ use the terminal you are looking at, which is what reaches a shell after you `ss
 from the jump, and what still works when that machine has no SFTP. The remote needs `rz`
 and `sz`, and the shell must be sitting at a prompt. One file at a time; existing files
 are left alone unless `overwrite` is true. Local paths are absolute paths on the computer
-running Motty.
+running OpenTerm.
 
 Desktop HTTP `terminal_exec` still returns a bounded head-and-tail preview (about
 64 KiB). When a complete result was retained, its response includes an
@@ -133,32 +133,32 @@ A terminal runs one job (or one `terminal_exec`) at a time. A job belongs to the
 MCP session that started it (`Mcp-Session-Id`); other sessions get "job not
 found", and finished jobs stay readable for ten minutes. If the client
 disconnects the command keeps running, but a new MCP session cannot recover the
-job id; inspect the terminal or press Ctrl-C there. Motty never replays a
+job id; inspect the terminal or press Ctrl-C there. OpenTerm never replays a
 command.
 
 ## Clients that only speak stdio
 
-`motty mcp-bridge` relays MCP over stdio to the running application:
+`OpenTerm mcp-bridge` relays MCP over stdio to the running application:
 
 ```sh
-MOTTY_MCP_TOKEN=<token> motty mcp-bridge --url http://127.0.0.1:<port>/mcp
+MOTTY_MCP_TOKEN=<token> OpenTerm mcp-bridge --url http://127.0.0.1:<port>/mcp
 ```
 
 The token goes in an environment variable because a flag would show in the process
-list. If Motty restarts, the bridge starts a new session by itself, so the client
+list. If OpenTerm restarts, the bridge starts a new session by itself, so the client
 keeps working without a restart. A client that speaks HTTP directly re-initializes
 when a request answers 404; the JSON-RPC body names the cause as `Session not found`
 (code -32001).
 
 ## Without the window
 
-`motty mcp-serve` is an MCP server that needs neither the window nor a port. An
+`OpenTerm mcp-serve` is an MCP server that needs neither the window nor a port. An
 agent starts it as a child process when it needs it, and it ends with the agent;
-Motty does not have to be open. In **Settings > MCP**, **Connect a client** copies
+OpenTerm does not have to be open. In **Settings > MCP**, **Connect a client** copies
 the entry for the client you chose.
 
 ```sh
-claude mcp add motty-hosts -- /path/to/motty mcp-serve
+claude mcp add motty-hosts -- /path/to/OpenTerm mcp-serve
 ```
 
 It works on the saved hosts you opened to agents, over connections of its own. A
@@ -172,8 +172,8 @@ host that syncs in from another device starts closed.
 | Commands | Run through an SSH exec channel: no terminal, and nothing carries over from one call to the next. |
 | Read only | The default. **Commands** lets agents run commands rated low risk. Anything that would need your approval is refused, because nobody is there to ask. |
 | Allow all | Saved and selected only after risk confirmation. Runs commands of any risk level and writes or deletes files on authorized hosts without approval. Configured separately from HTTP; applies the next time the client starts the service. |
-| Sign in | From what Motty saved: keys, ssh-agent, and passwords or key passphrases in the saved passwords. A master password locks those out; use a key. A server that asks for a one-time code cannot be used. |
-| Host keys | Only keys Motty already trusts. An unknown or changed key is refused; connect to the host once from the window. The agent never trusts a key. |
+| Sign in | From what OpenTerm saved: keys, ssh-agent, and passwords or key passphrases in the saved passwords. A master password locks those out; use a key. A server that asks for a one-time code cannot be used. |
+| Host keys | Only keys OpenTerm already trusts. An unknown or changed key is refused; connect to the host once from the window. The agent never trusts a key. |
 | Activity | Settings > MCP lists the latest calls (host, tool, command or path, and how it ended) for 30 days. Output is never kept. |
 
 If the audit log cannot be opened, nothing is served.
@@ -259,7 +259,7 @@ files. Confirm **Allow all** for the independent service, then explicitly add
 one or more `--transfer-root` arguments to its MCP client configuration and restart:
 
 ```sh
-motty mcp-serve --data-dir /path/to/motty-data --transfer-root /path/to/transfers
+OpenTerm mcp-serve --data-dir /path/to/motty-data --transfer-root /path/to/transfers
 ```
 
 Windows argument-array example (keep your client's existing executable and config

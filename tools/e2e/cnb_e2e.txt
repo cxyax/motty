@@ -7,7 +7,7 @@
 # vault here is not the operating system's keychain.
 #
 #   go build -o /tmp/fakecnb ./tools/fakecnb && /tmp/fakecnb 19002 &
-#   go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
 #   export MOTTY_LANG=en
 #   python3 tools/headless_drive.py "$(mktemp -d)" tools/e2e/cnb_e2e.txt
 #

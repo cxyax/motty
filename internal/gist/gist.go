@@ -62,7 +62,7 @@ type Config struct {
 }
 
 // DefaultFile is the file name used when the user gives none.
-const DefaultFile = "motty-backup.mottybak.b64"
+const DefaultFile = "OpenTerm-backup.mottybak.b64"
 
 // DefaultAPIBase is where GitHub's gists live.
 const DefaultAPIBase = "https://api.github.com"
@@ -201,7 +201,7 @@ func (client *Client) do(ctx context.Context, token, method, route string, body 
 	} else {
 		request.Header.Set("Accept", "application/json")
 	}
-	request.Header.Set("User-Agent", "motty")
+	request.Header.Set("User-Agent", "OpenTerm")
 	if body != nil {
 		request.Header.Set("Content-Type", "application/json")
 	}
@@ -457,7 +457,7 @@ func (client *Client) raw(ctx context.Context, file gistFile) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	request.Header.Set("User-Agent", "motty")
+	request.Header.Set("User-Agent", "OpenTerm")
 	response, err := client.http.Do(request)
 	if err != nil {
 		return "", err

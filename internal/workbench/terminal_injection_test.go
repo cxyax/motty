@@ -104,7 +104,7 @@ func TestAConnectionLostDuringInjectionDoesNotShowItsEcho(t *testing.T) {
 	t0.folderToken = token
 	t0.injection = terminalInjection{phase: injectionSuppressing, marker: sshconn.IntegrationReadyMarker(token)}
 
-	shell.say("_motty_hist_on=; set +o history\r\n. '/tmp/motty-shell.x/init'\r\n")
+	shell.say("_motty_hist_on=; set +o history\r\n. '/tmp/OpenTerm-shell.x/init'\r\n")
 	fake.set(func(status *sshconn.Status) { status.Phase = sshconn.PhaseClosed })
 	state.Wake()
 	if text := screenText(state, 0); strings.Contains(text, "_motty_hist_on") {
@@ -175,14 +175,14 @@ func TestALateEchoReopensTheWindowUntilItsMarker(t *testing.T) {
 	}
 
 	shell.say("before$ ")
-	shell.say("user@host:~$  : motty-" + token + "; _motty_hist_on=; fi\r\n" +
+	shell.say("user@host:~$  : OpenTerm-" + token + "; _motty_hist_on=; fi\r\n" +
 		string(sshconn.IntegrationReadyMarker(token)) + "user@host:~$ ")
 	state.Wake()
 	text := screenText(state, 0)
 	if !strings.Contains(text, "before$ ") {
 		t.Fatalf("output before the echo was hidden:\n%s", text)
 	}
-	if strings.Contains(text, "_motty_hist_on") || strings.Contains(text, "motty-"+token) {
+	if strings.Contains(text, "_motty_hist_on") || strings.Contains(text, "OpenTerm-"+token) {
 		t.Fatalf("the late echo reached the screen:\n%s", text)
 	}
 	if !strings.Contains(text, "user@host:~$ ") {
@@ -214,7 +214,7 @@ func TestAFailedWindowKeepsLookingForItsEchoOnlyOnce(t *testing.T) {
 			t0.injection.phase, t0.injection.echoTag)
 	}
 
-	shell.say("x : motty-" + token + "; still no marker\r\n")
+	shell.say("x : OpenTerm-" + token + "; still no marker\r\n")
 	state.Wake()
 	if t0.injection.phase != injectionSuppressing {
 		t.Fatalf("the echo did not reopen the window: phase %v", t0.injection.phase)
@@ -324,7 +324,7 @@ func TestInjectionIsNotTypedIntoAFullScreenProgram(t *testing.T) {
 	t0.injection = terminalInjection{
 		phase:  injectionWaiting,
 		probed: true,
-		probe:  shellProbe{path: "/bin/bash", kind: shellkind.POSIX, line: " : motty-token\n"},
+		probe:  shellProbe{path: "/bin/bash", kind: shellkind.POSIX, line: " : OpenTerm-token\n"},
 	}
 	t0.injection.queue([]byte("typed\r"))
 
@@ -374,7 +374,7 @@ func TestInjectionSkipsNushellBanner(t *testing.T) {
 	t0.injection = terminalInjection{
 		phase:  injectionWaiting,
 		probed: true,
-		probe:  shellProbe{path: "/bin/bash", kind: shellkind.POSIX, line: " : motty-nu-token; _motty_hist_on=\n"},
+		probe:  shellProbe{path: "/bin/bash", kind: shellkind.POSIX, line: " : OpenTerm-nu-token; _motty_hist_on=\n"},
 	}
 	t0.injection.queue([]byte("ls\r"))
 

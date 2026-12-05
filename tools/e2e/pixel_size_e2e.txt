@@ -13,7 +13,7 @@
 # everything by the difference.
 #
 #   (cd tools/e2esshd && go build -o /tmp/e2esshd-cells .) && /tmp/e2esshd-cells 2253 &
-#   go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
 #   MOTTY_LANG=en MOTTY_HEAD=/tmp/motty-head \
 #     python3 tools/headless_drive.py "$(mktemp -d)" tools/e2e/pixel_size_e2e.txt
 #

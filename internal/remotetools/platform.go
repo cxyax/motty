@@ -38,7 +38,7 @@ func runnerSystem(runner Runner) string {
 
 // probeMarker starts the probe command, so a caller (and a test server) can
 // tell the one engine discovery apart from the commands that follow it.
-const probeMarker = "# motty-container-runtime"
+const probeMarker = "# OpenTerm-container-runtime"
 
 func (r *systemRunner) RunCommand(ctx context.Context, command string, limit int) ([]byte, error) {
 	args, isEngine := strings.CutPrefix(command, "docker ")
@@ -233,7 +233,7 @@ return 1
 	// The marker must reach standard output: a command runner returns stdout
 	// only, so a stderr marker would be lost and the missing CLI would surface
 	// as a bare exit status instead.
-	chain.WriteString("else printf 'motty-docker-missing\\n'; exit 127; fi")
+	chain.WriteString("else printf 'OpenTerm-docker-missing\\n'; exit 127; fi")
 	return chain.String()
 }
 
@@ -281,7 +281,7 @@ if (!$docker) { $docker=$mottySilent }
 if ($docker) {
   $engine=(Split-Path -Leaf $docker) -replace '\.exe$',''
 } else {
-  [Console]::WriteLine('motty-docker-missing'); exit 127
+  [Console]::WriteLine('OpenTerm-docker-missing'); exit 127
 }
 `
 
@@ -291,6 +291,6 @@ if ($docker) {
 func windowsEngineCommand(runtime Runtime, args string) string {
 	return windowsCandidatePrelude + `$mottyEngine='` + runtime.CLI() + `'
 $docker=$mottyCandidates | Where-Object { ((Split-Path -Leaf $_) -replace '\.exe$','') -eq $mottyEngine } | Select-Object -First 1
-if (!$docker) { [Console]::WriteLine('motty-docker-missing'); exit 127 }
+if (!$docker) { [Console]::WriteLine('OpenTerm-docker-missing'); exit 127 }
 & $docker ` + args + ` | ForEach-Object { [Console]::WriteLine([string]$_) }; exit $LASTEXITCODE`
 }

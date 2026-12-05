@@ -1,6 +1,9 @@
+# OpenTerm
+
 <div align="center">
   <p><a href="README.md">English</a> | <a href="README.zh-CN.md">简体中文</a> | 日本語</p>
 
+  <p><small>上流プロジェクト Motty のコミュニティ、バッジ、スクリーンショット</small></p>
   <p>
     <a href="https://qm.qq.com/cgi-bin/qm/qr?k=&group_code=1131573299"><img src="assets/badge-qq.svg" alt="QQ 群 1131573299" /></a>
     <a href="https://docs.qq.com/doc/DVXBGYnFFdm9UWkVP"><img src="assets/badge-wechat.svg" alt="微信群" /></a>
@@ -20,13 +23,12 @@
   <p><sub>実際のセッション：ファイルパネル、デプロイログを追うシェル、同じターミナルを読むアシスタント。</sub></p>
 </div>
 
-Motty はデスクトップの SSH クライアントです。ターミナル、SFTP パネル、ポート
+OpenTerm は Motty をベースにしたデスクトップ SSH クライアントです。ターミナル、SFTP パネル、ポート
 フォワーディング、リモートデスクトップ、AI アシスタントがひとつのウィンドウに
 収まっているので、ファイルのために別のアプリを開く必要も、画面を見るために
 ブラウザのタブを開く必要もありません。
 
-ドキュメントは <https://motty.page/en/docs> にあります（サイトは英語と中国語のみ）。
-このファイルではプロジェクトそのもの、パッケージ、ビルド方法を扱います。
+共通機能の使い方は、上流の [Motty ドキュメント](https://motty.page/en/docs)（英語・中国語）を参照してください。
 
 <table>
   <tr>
@@ -63,7 +65,7 @@ Motty はデスクトップの SSH クライアントです。ターミナル、
   </tr>
 </table>
 
-## なぜ Motty なのか？
+## なぜ OpenTerm なのか？
 
 <table>
   <tr>
@@ -99,6 +101,10 @@ Motty はデスクトップの SSH クライアントです。ターミナル、
 
 ## インストール
 
+OpenTerm を起動するには、このリポジトリのソースをビルドしてください。[ソースからのビルド](#ソースからのビルド)
+
+### 上流 Motty の配布パッケージ
+
 お使いのプラットフォーム向けのパッケージを
 [リリースページ](https://github.com/t8y2/motty/releases)からダウンロードしてください：
 
@@ -117,7 +123,7 @@ Windows のビルドは、証明書が設定されている場合に署名され
 パッケージマネージャーを使う場合：
 
 ```sh
-brew install --cask t8y2/tap/motty
+brew install --cask t8y2/tap/OpenTerm
 ```
 
 Homebrew から先に tap を信頼するよう求められた場合は、一度だけ `brew trust t8y2/tap` を実行してください。
@@ -147,7 +153,7 @@ cask は公証済みのディスクイメージをインストールし、自己
 すべてのショートカットは変更できます。
 
 Windows では、**Settings → Terminal → Local shell** のドロップダウン（**Inline suggestions** の下）で
-ローカルシェルを選びます。Motty は、PATH と一般的なインストール先のフォルダーから、
+ローカルシェルを選びます。OpenTerm は、PATH と一般的なインストール先のフォルダーから、
 PowerShell、CMD、Git Bash などのインストール済みのシェルを検出し、
 インストール済みの WSL のディストリビューションをそれぞれ個別の項目として一覧表示します。
 シェルを選ぶと、タブとサイドバーにはそのシェル自身のアイコン（ディストリビューションは
@@ -155,17 +161,17 @@ PowerShell、CMD、Git Bash などのインストール済みのシェルを検�
 共有を通じて、WSL のターミナルのディストリビューション内で開き、シェルが報告する
 フォルダーに追従します。リソースモニターもディストリビューション内を計測します。
 PowerShell に `wsl` と入力するのではなく、ここでディストリビューションを選んでください：
-フォルダーを報告できるのは、Motty 自身が起動したシェルだけです。この選択はこの
+フォルダーを報告できるのは、OpenTerm 自身が起動したシェルだけです。この選択はこの
 コンピューターに保存され、新しいローカルターミナルや再接続したローカルターミナルに適用されます。
 
-シェルやファイルマネージャーから `motty --dir "プロジェクト A"` を実行すると、
+シェルやファイルマネージャーから `OpenTerm --dir "プロジェクト A"` を実行すると、
 指定したフォルダーでローカルターミナルが開きます。相対パスの起点は呼び出し元の作業フォルダーです。
-`motty --local-shell=powershell --dir "プロジェクト A"` のようにシェルも指定できます。
+`OpenTerm --local-shell=powershell --dir "プロジェクト A"` のようにシェルも指定できます。
 フォルダーを省略した場合やフォルダーが存在しない場合は、通常の開始フォルダーを使います。
-通常の権限で Motty がすでに起動している場合は、新しいウィンドウで開きます。
-`motty --reuse-window --dir "プロジェクト A"` のように `--reuse-window` を付けると、
-最後に開いた Motty ウィンドウに新しいタブを追加し、そのウィンドウを前面に表示します。
-Motty が起動していない場合は通常どおりウィンドウを開きます。
+通常の権限で OpenTerm がすでに起動している場合は、新しいウィンドウで開きます。
+`OpenTerm --reuse-window --dir "プロジェクト A"` のように `--reuse-window` を付けると、
+最後に開いた OpenTerm ウィンドウに新しいタブを追加し、そのウィンドウを前面に表示します。
+OpenTerm が起動していない場合は通常どおりウィンドウを開きます。
 
 | 操作 | macOS | Windows / Linux |
 | --- | --- | --- |
@@ -221,7 +227,7 @@ Kitty/iTerm2/SIXEL の画像の表示、スニペットの送信、分割タブ�
 
 ### ホストと認証
 
-ホスト鍵は、認証情報を送信する前に、Motty 独自の `known_hosts` と照合して検証されます。
+ホスト鍵は、認証情報を送信する前に、OpenTerm 独自の `known_hosts` と照合して検証されます。
 認証には、エージェントの鍵、ID ファイル、OpenSSH のユーザー
 証明書（鍵ファイルに対応する `-cert.pub` は、OpenSSH と同じ方法で
 ペアとして読み込まれます）、PuTTY の `.ppk` ファイル（バージョン 2 と 3、Argon2id を含む）、
@@ -239,9 +245,9 @@ Xshell、MobaXterm、WindTerm、Electerm、Netcatty、SecureCRT、FinalShell、X
 AES-256-GCM の保管庫に、対応するホストの下に保存されます。保管庫の鍵は
 システムのシークレットストアに保存され、それがない場合は保管庫の隣の鍵ファイルに保存されます
 （ポータブル版でも同様です）。
-Electerm と Netcatty からのインポートでは、明示的な同意のもとで、読み取り可能な SSH のパスワードを保存できます。
+Electerm、Netcatty、Xterminal の SSH テキストエクスポートでは、確認後に読み取り可能な SSH パスワードを保存できます。
 再インポート時には、不足しているパスワードだけが補われます。
-SecureCRT、FinalShell、Xterminal、XPipe の保存済みパスワードは暗号化されているため、インポートされるのは接続情報だけです。
+Xterminal のデータフォルダーや SecureCRT、FinalShell、XPipe からのインポートには、接続情報のみが含まれます。
 
 ### 別のアプリなしでファイルを扱う
 
@@ -259,7 +265,7 @@ SecureCRT、FinalShell、Xterminal、XPipe の保存済みパスワードは暗�
 VS Code または Zed で開けます。エディターは **Settings > Files** で選択します。そこには
 このコンピューターにインストールされているエディターが一覧表示され、選択するまではメニューの項目は
 表示されません。サーバーは、SSH の設定でそのホスト自体（同じアドレス、ユーザー、ポート）に付けられた
-エイリアスで、または `user@host` として開かれます。Motty だけが保持している踏み台ホストを経由して
+エイリアスで、または `user@host` として開かれます。OpenTerm だけが保持している踏み台ホストを経由して
 接続するホストは、エディター自身の ssh がその踏み台を使わないため、拒否されます。
 
 接続されたファイルパネルは、Bash と Zsh では、SSH のターミナルのフォルダーに自動的に追従できます。
@@ -293,8 +299,8 @@ NLA を優先した TLS を使い、明示的に信頼すると判断したあ�
 ゲートを備えています。Ask モードでは、リクエストにツールが必要なときに、アシスタントが Agent への切り替えを
 求めることがあります。切り替えを承認すると、リクエストは Agent モードで再試行され、その選択は
 記憶されます。実行したコマンドは、ターミナルの左の余白にアクセントの印を付けて、コマンドそのものとして
-表示されます。Motty は、取得用のラッパーとマーカーを、画面と自身のコマンド履歴から
-隠します。ただし、リモートのシェル自身の履歴は Motty の管理外です。ターミナルのテキストが
+表示されます。OpenTerm は、取得用のラッパーとマーカーを、画面と自身のコマンド履歴から
+隠します。ただし、リモートのシェル自身の履歴は OpenTerm の管理外です。ターミナルのテキストが
 モデルに届く前に、鍵ファイル、代入、URL に埋め込まれた認証情報、よく知られたトークンの形式といった
 シークレットは伏せられ、プロバイダーのキーは保管庫に保存されたままです。
 長い会話では、決まった予算の範囲内で最新のラウンドを送信するため、セッションが
@@ -303,7 +309,7 @@ NLA を優先した TLS を使い、明示的に信頼すると判断したあ�
 
 オプションの MCP サーバーで、同じツールを外部のエージェントに公開できます。デフォルトではオフで、
 ループバックのみ、Bearer トークンで保護されており、observe と ask の
-モードに対応しています。`motty mcp-serve` は、ウィンドウなしで同じことを行います：エージェントが
+モードに対応しています。`OpenTerm mcp-serve` は、ウィンドウなしで同じことを行います：エージェントが
 stdio で起動し、あなたがエージェントに開放したホストで動作します。ポートも
 トークンも必要ありません。どちらの MCP サーバーもバックグラウンドジョブに対応しています。
 `terminal_start` はすぐにジョブ ID を返し、`terminal_poll` はオフセットで出力を読み、
@@ -326,17 +332,16 @@ S3 互換のストレージ、GitHub Gist を通じたレコード単位の同�
 
 必要なもの：
 
-- Go 1.26 以降。
+- Go 1.27 以降。
 - このリポジトリの隣に `../viva` としてチェックアウトした Viva フレームワーク。Viva は
   独自のライセンスを持つ別のプロジェクトで、同梱はしていません。
 - Metal と Xcode のコマンドラインツールを備えた macOS、Windows 10/11、または
   X11 を備えた Linux。
 
+この OpenTerm リポジトリのルートで実行します。
+
 ```sh
-git clone https://github.com/t8y2/motty
-git clone https://github.com/vivaui/viva
-cd motty
-go run ./cmd/motty
+go run ./cmd/OpenTerm
 ```
 
 テストとヘッドレスビルド：
@@ -347,25 +352,24 @@ go vet ./...
 go test ./...
 go test -race ./...
 
-go build -tags vivahead -o /tmp/motty-head ./cmd/motty
-python3 tools/headless_drive.py /tmp/motty-home tools/e2e/host_menu_move_e2e.txt
+go build -tags vivahead -o /tmp/OpenTerm-head ./cmd/OpenTerm
+python3 tools/headless_drive.py /tmp/OpenTerm-home tools/e2e/host_menu_move_e2e.txt
 ```
 
 `tools/README.md` には、ヘッドレスのドライバー、フィクスチャ、エンドツーエンドの
 スクリプトについて記載されています。パッケージングは Viva を通じて行います：
 
 ```sh
-cd ../viva
-go run ./cmd/viva package -C ../motty --format app,dmg
-go run ./cmd/viva package -C ../motty --target linux --arch amd64 --format tar.gz,deb
+go -C ../viva run ./cmd/viva package -C "$PWD" --format app,dmg
+go -C ../viva run ./cmd/viva package -C "$PWD" --target linux --arch amd64 --format tar.gz,deb
 ```
 
 ### 開発ビルド
 
-`make run` で開発用のバイナリをビルドして起動します。ウィンドウとトレイには
-`Motty Dev` と表示され、Dock のアイコンには赤い `DEV` のバッジが付きますが、
-インターフェース自体は出荷されるものと同じ見た目です。`make dev` はファイルの
-変更時に再ビルドして再起動し、`fswatch` が必要です。開発用データは `motty-dev` に
+`make run` は `build/dev/OpenTerm` をビルドして起動します。起動ログは
+`build/dev/OpenTerm.log` に保存されます。開発版とリリース版のプロセス名はともに
+`OpenTerm` です。macOS の Dock には、ロゴの設定で選んだ色のシンボルだけが表示されます。
+`make dev` はファイルの変更時に再ビルドして再起動し、`fswatch` が必要です。開発用データは `motty-dev` に
 置かれ、システムシークレットの名前空間も別なので、開発ビルドとリリースビルドは
 互いに影響せず並べて実行できます。macOS の開発用署名 ID、`MOTTY_DATA_DIR`、
 プロフィールのインポート、ストレージのエポック 23 の規則は
@@ -380,7 +384,7 @@ go run ./cmd/viva package -C ../motty --target linux --arch amd64 --format tar.g
 - AI プロバイダーのキーは保管庫に保存されます。ターミナルのコンテキストはデフォルトで伏せられ、
   エージェントのコマンドは承認のゲートを通ります。
 - MCP サーバーはデフォルトでオフで、ループバックのみ、Bearer トークンで保護されています。
-- Motty にはアナリティクスはありません。オプションのアップデートの確認は GitHub Releases に接続し、
+- OpenTerm にはアナリティクスはありません。オプションのアップデートの確認は GitHub Releases に接続し、
   デフォルトではオフです。
 
 承認のゲートは安全のための制御であり、サンドボックスではありません。誤ったコマンドが許されない
@@ -396,14 +400,14 @@ Metal、Direct3D、Vulkan に直接描くため、Electron のランタイムも
 ブラウザも、JavaScript のレイヤーもありません。操作されていないウィンドウは
 再描画しません。
 
-Motty は、SSH、認証、SFTP、ターミナルのエミュレーション、フォワーディング、
+OpenTerm は、SSH、認証、SFTP、ターミナルのエミュレーション、フォワーディング、
 リモートデスクトップのプロトコル、永続化、製品のワークフローを担います。Viva は、ウィンドウ管理、
 入力、テキスト/IME、フォーカス、レイアウト、コンポーネント、レンダリングを担います。再利用可能なデスクトップの
 機能は、ここで重複して実装するのではなく、Viva に入れます。
 
 | パス | 内容 |
 | --- | --- |
-| `cmd/motty` | アプリケーションのエントリーポイント、ヘッドレスモード、MCP ブリッジ、`mcp-serve` |
+| `cmd/OpenTerm` | アプリケーションのエントリーポイント、ヘッドレスモード、MCP ブリッジ、`mcp-serve` |
 | `internal/sshconn` | SSH の接続、ホスト鍵、認証、プロキシ、踏み台のルート |
 | `internal/term` | ターミナルエミュレーターとパーサー |
 | `internal/rfb`, `internal/desktop/vnc` | VNC のプロトコルとデスクトップのバックエンド |
@@ -417,7 +421,7 @@ Motty は、SSH、認証、SFTP、ターミナルのエミュレーション、�
 
 ## トラブルシューティング
 
-Motty は、データディレクトリの `logs` フォルダーに `motty.log` を保存し、異常終了
+OpenTerm は、データディレクトリの `logs` フォルダーに `motty.log` を保存し、異常終了
 したあとは `crash-*.log` も保存します（Windows は `%APPDATA%\motty\logs`、macOS は
 `~/Library/Application Support/motty/logs`、Linux は `~/.config/motty/logs`）。
 バグの報告には両方を添付してください。プログラムが消えて `crash.log` が空のままの
@@ -425,7 +429,7 @@ Motty は、データディレクトリの `logs` フォルダーに `motty.log`
 ダンプと `VIVA_SOFTWARE_RENDERING=1` / `VIVA_ACCESSIBILITY=0` による切り分けは
 [docs/troubleshooting.md](docs/troubleshooting.md) にあります。
 
-## コミュニティ
+## 上流 Motty のコミュニティ
 
 QQ グループ、Tencent Doc にある WeChat グループ、Discord サーバーは、
 いずれも活動中です。
@@ -459,13 +463,16 @@ go test -race ./...
 SSH、プロトコル、製品のロジックはこのリポジトリに置いてください。デスクトップのフレームワークに
 属する機能は、代わりに Viva に提案してください。
 
-## コントリビューター
+## 上流 Motty のコントリビューター
 
 <a href="https://github.com/t8y2/motty/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=t8y2/motty&max=300&columns=15" alt="Contributors" />
 </a>
 
 ## ライセンス
+
+OpenTerm は Motty を改変した配布版です。OpenTerm のロゴの出典とライセンスは
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) に記載しています。
 
 Motty は [Apache License, Version 2.0](LICENSE) のもとで公開されています。著作権と
 サードパーティの表示については [NOTICE](NOTICE) をご覧ください。Motty の名前と
@@ -474,7 +481,7 @@ Motty は [Apache License, Version 2.0](LICENSE) のもとで公開されてい�
 
 ## 謝辞
 
-Motty は [Viva](https://github.com/vivaui/viva) の上に作られています。RDP のコアは、MIT ライセンスの
+OpenTerm は [Viva](https://github.com/vivaui/viva) の上に作られています。RDP のコアは、MIT ライセンスの
 [gopher-rdp](https://github.com/bouncyball-git/gopher-rdp) を改変したコピーです。
 ライセンスと変更点の一覧は `internal/rdpcore/` にあります。インターフェースのアイコンは、
 Lucide、Simple Icons、SVG Logos、Skill Icons、Devicon、selfh.st/icons、

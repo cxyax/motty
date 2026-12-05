@@ -5,7 +5,7 @@
 # source, or point at one on a CentOS 7 host) and the loopback SSH fixture. The
 # shell's prompt must not use \w, which crashes a Bash 4.2.0 built on arm macOS.
 #
-#   go build -tags vivahead,dev -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead,dev -o /tmp/motty-head ./cmd/OpenTerm
 #   (cd tools/e2esshd && go build -o /tmp/e2esshd .)
 #   mkdir /tmp/rs-home && printf 'PS1="tester@e2e> "\n' > /tmp/rs-home/.bash_profile
 #   HOME=/tmp/rs-home E2E_ALLOW_EXEC=1 E2E_LOGIN_SHELL=/path/to/bash-4.2/bash /tmp/e2esshd 2255 > /tmp/e2esshd.log &

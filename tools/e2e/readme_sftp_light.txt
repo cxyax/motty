@@ -4,7 +4,7 @@
 #   (cd tools/e2esshd && go build -o /tmp/e2esshd .) && /tmp/e2esshd 2224 &
 #   export SFTP_ROOT=<the "sftp root" path e2esshd prints>
 #   python3 tools/e2e/hero_fixture.py "$SFTP_ROOT"
-#   go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
 #   sed "s|\$SFTP_ROOT|$SFTP_ROOT|g" tools/e2e/readme_sftp_light.txt > /tmp/readme-sftp-light.txt
 #   MOTTY_LANG=en python3 tools/headless_drive.py "$(mktemp -d)" /tmp/readme-sftp-light.txt
 #

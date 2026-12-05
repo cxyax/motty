@@ -3,7 +3,7 @@
 # Motty host catalog, so the same path a reader uses to move a machine between
 # computers is the one that builds this picture.
 #
-#   go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
 #   MOTTY_LANG=en python3 tools/headless_drive.py "$(mktemp -d)" tools/e2e/readme_hosts.txt
 #
 # The file picker is answered by the openfiles line, which must come before the

@@ -18,7 +18,7 @@ import (
 
 func TestApprovedRemoteHTTPTransfersTheEncryptedFile(t *testing.T) {
 	server, _ := newFakeServer(t)
-	config := Config{URL: "http://backup.lan/dav", User: "alice", Password: "s3cret", Path: "motty/backup.mottybak"}
+	config := Config{URL: "http://backup.lan/dav", User: "alice", Password: "s3cret", Path: "OpenTerm/backup.mottybak"}
 	if _, err := New(config, nil); !errors.Is(err, ErrInsecure) {
 		t.Fatalf("unapproved remote HTTP: %v", err)
 	}
@@ -121,7 +121,7 @@ func (state *fakeServer) handler() http.Handler {
 
 func client(t *testing.T, server *httptest.Server, mutate func(*Config)) *Client {
 	t.Helper()
-	config := Config{URL: server.URL + "/dav", User: "alice", Password: "s3cret", Path: "motty/backup.mottybak"}
+	config := Config{URL: server.URL + "/dav", User: "alice", Password: "s3cret", Path: "OpenTerm/backup.mottybak"}
 	if mutate != nil {
 		mutate(&config)
 	}
@@ -143,7 +143,7 @@ func TestUploadMakesTheFoldersAndDownloadReturnsTheBytes(t *testing.T) {
 	if err != nil || tag == "" {
 		t.Fatalf("put: %q, %v", tag, err)
 	}
-	if !state.collections["/dav/motty"] {
+	if !state.collections["/dav/OpenTerm"] {
 		t.Fatal("the folder was not created")
 	}
 	got, gotTag, err := c.Get(ctx)
@@ -199,7 +199,7 @@ func TestAnUploadIntoATopLevelFolderTheServerWillNotMakeNamesIt(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 	_, err := client(t, server, nil).Put(context.Background(), []byte("x"), "")
-	if err == nil || !strings.Contains(err.Error(), `"motty"`) || !strings.Contains(err.Error(), "409") {
+	if err == nil || !strings.Contains(err.Error(), `"OpenTerm"`) || !strings.Contains(err.Error(), "409") {
 		t.Fatalf("the error does not name the missing folder: %v", err)
 	}
 	existing := client(t, server, func(c *Config) { c.Path = "existing/backup.mottybak" })
@@ -216,7 +216,7 @@ func TestPrepareMakesTheFoldersWithoutUploading(t *testing.T) {
 	if err := c.Prepare(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if !state.collections["/dav/motty"] {
+	if !state.collections["/dav/OpenTerm"] {
 		t.Fatal("Prepare did not make the folder")
 	}
 	if _, _, err := c.Get(context.Background()); !errors.Is(err, ErrNotFound) {
@@ -225,14 +225,14 @@ func TestPrepareMakesTheFoldersWithoutUploading(t *testing.T) {
 }
 
 // refusingMKCOL builds a server whose MKCOL always says 409 and whose PROPFIND answers
-// by folder, as Jianguoyun's top level does; propfind is the status for /dav/motty.
+// by folder, as Jianguoyun's top level does; propfind is the status for /dav/OpenTerm.
 func refusingMKCOL(t *testing.T, propfind int) *Client {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.Method == "MKCOL":
 			w.WriteHeader(http.StatusConflict)
-		case r.Method == "PROPFIND" && r.URL.Path == "/dav/motty":
+		case r.Method == "PROPFIND" && r.URL.Path == "/dav/OpenTerm":
 			w.WriteHeader(propfind)
 		case r.Method == "PROPFIND":
 			w.WriteHeader(http.StatusMultiStatus)
@@ -246,7 +246,7 @@ func refusingMKCOL(t *testing.T, propfind int) *Client {
 
 func TestPrepareNamesAFolderTheServerWillNotMakeAndDoesNotHave(t *testing.T) {
 	err := refusingMKCOL(t, http.StatusNotFound).Prepare(context.Background())
-	if err == nil || !strings.Contains(err.Error(), `"motty"`) || !strings.Contains(err.Error(), "409") {
+	if err == nil || !strings.Contains(err.Error(), `"OpenTerm"`) || !strings.Contains(err.Error(), "409") {
 		t.Fatalf("the error does not name the missing folder: %v", err)
 	}
 }
@@ -372,7 +372,7 @@ func rawServer(t *testing.T, replies map[string]rawReply) (*Client, <-chan int64
 			}(conn)
 		}
 	}()
-	c, err := New(Config{URL: "http://" + listener.Addr().String() + "/dav", Path: "motty/backup.mottybak"}, nil)
+	c, err := New(Config{URL: "http://" + listener.Addr().String() + "/dav", Path: "OpenTerm/backup.mottybak"}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -418,7 +418,7 @@ func TestUploadAndDownloadRunOverHTTPSWithHTTP2(t *testing.T) {
 	server.EnableHTTP2 = true
 	server.StartTLS()
 	t.Cleanup(server.Close)
-	c, err := New(Config{URL: server.URL + "/dav", User: "alice", Password: "s3cret", Path: "motty/backup.mottybak"}, server.Client())
+	c, err := New(Config{URL: server.URL + "/dav", User: "alice", Password: "s3cret", Path: "OpenTerm/backup.mottybak"}, server.Client())
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -47,8 +47,8 @@ func integrateWindowsShell(config Config, program, inheritedPrompt string) Confi
 		}
 		// Pass an environment value, never a /K command: special path/prompt
 		// characters must not become executable CMD syntax.
-		prefix := "$e]133;A;motty=" + token + "$e\\$e]9;9;$P$e\\"
-		config.Env = append(append([]string(nil), config.Env...), "PROMPT="+prefix+prompt+"$e]133;B;motty="+token+"$e\\")
+		prefix := "$e]133;A;OpenTerm=" + token + "$e\\$e]9;9;$P$e\\"
+		config.Env = append(append([]string(nil), config.Env...), "PROMPT="+prefix+prompt+"$e]133;B;OpenTerm="+token+"$e\\")
 		config.Integrated = true
 	}
 	return config
@@ -70,14 +70,14 @@ if ($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage') {
         $failed = -not $global:?
         # Preserve the previous failure state for custom prompts. Ignore avoids
         # adding a synthetic entry to $Error; LASTEXITCODE is never assigned.
-        if ($failed) { Write-Error 'motty-prompt-status' -ErrorAction Ignore }
+        if ($failed) { Write-Error 'OpenTerm-prompt-status' -ErrorAction Ignore }
         $original = $global:__MottyOriginalPrompt.Invoke()
         $esc = [char]27
-        $report = "$esc]133;A;motty=__MOTTY_TOKEN__$([char]7)"
+        $report = "$esc]133;A;OpenTerm=__MOTTY_TOKEN__$([char]7)"
         if ($pwd.Provider.Name -eq 'FileSystem') {
             $report += "$esc]9;9;$($pwd.ProviderPath)$([char]7)"
         }
-        return "$report$original$esc]133;B;motty=__MOTTY_TOKEN__$([char]7)"
+        return "$report$original$esc]133;B;OpenTerm=__MOTTY_TOKEN__$([char]7)"
     }
 }
 `

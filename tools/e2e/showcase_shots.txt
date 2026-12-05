@@ -12,7 +12,7 @@
 #   home=$(mktemp -d)
 #   mkdir -p "$home/motty-data"
 #   go run ./tools/e2e/heroseed "$home/motty-data/ai.db" "$SFTP_ROOT/logs/app.log"
-#   go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
 #   # substitute $SFTP_ROOT below, then run:
 #   python3 tools/headless_drive.py "$home" /tmp/showcase.txt
 #

@@ -39,7 +39,7 @@ SFTP 的往返次数和传输并发是广域网体验的最大短板；保存与
 ## 1. 环境与方法
 
 - 机器：Apple M2 Pro（10 核），macOS，Go 1.26.5 darwin/arm64。
-- 构建：`go build -tags vivahead -o /tmp/motty-head ./cmd/motty`；benchmark 使用
+- 构建：`go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm`；benchmark 使用
   `-tags vivahead`，临时 `GOCACHE` 避免沙箱对 `~/Library/Caches/go-build` 的限制。
 - 基准：`go test -tags vivahead ./... -run '^$' -bench . -benchmem -benchtime 200ms -count 1`
   （完整结果见 §7）。
@@ -705,22 +705,22 @@ UI 路径再用无头 `layout`/`texts` 或 `shot` 验证行为不变；涉及终
 
 ```sh
 # 全量 benchmark（临时 GOCACHE 以避开沙箱对 ~/Library/Caches 的限制）
-export GOCACHE=/tmp/motty-gocache
+export GOCACHE=/tmp/OpenTerm-gocache
 go test -tags vivahead ./... -run '^$' -bench . -benchmem -benchtime 200ms -count 1
 
 # 关键热点 + profile
 go test -tags vivahead ./internal/workbench -run '^$' \
   -bench 'BenchmarkPaintTerminalFlood$|BenchmarkPrepareALogLine$|BenchmarkSaveNothingShared$' \
-  -benchtime 3s -cpuprofile /tmp/motty.cpu -memprofile /tmp/motty.mem
-go tool pprof -top -nodecount=30 /tmp/motty.cpu
-go tool pprof -top -alloc_space -nodecount=20 /tmp/motty.mem
+  -benchtime 3s -cpuprofile /tmp/OpenTerm.cpu -memprofile /tmp/OpenTerm.mem
+go tool pprof -top -nodecount=30 /tmp/OpenTerm.cpu
+go tool pprof -top -alloc_space -nodecount=20 /tmp/OpenTerm.mem
 
 # 终端解析
 go test ./internal/term -run '^$' -bench 'BenchmarkWrite' -benchtime 3s \
   -cpuprofile /tmp/term.cpu -memprofile /tmp/term.mem
 
 # 无头启动/空闲（脚本思路）
-#   全新 HOME 启动 /tmp/motty-head，读 "ok ready"；
+#   全新 HOME 启动 /tmp/OpenTerm-head，读 "ok ready"；
 #   用 libproc 的 proc_pid_rusage 每秒采 RSS 与 user+system CPU；
 #   2 s 后 SIGQUIT 取 goroutine dump 统计 timer/netpoll。
 ```

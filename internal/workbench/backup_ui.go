@@ -55,7 +55,7 @@ var (
 const (
 	webdavPasswordSecret = "webdav:password"
 	backupPasswordSecret = "backup:password"
-	defaultSyncPath      = "motty/backup.mottybak"
+	defaultSyncPath      = "OpenTerm/backup.mottybak"
 	syncTimeout          = 90 * time.Second
 	beforeRestoreSuffix  = ".before-restore"
 )
@@ -537,7 +537,7 @@ func (state *State) runExportBackup(form *formDialog) string {
 	}
 	path, err := state.options.SaveFile(app.SaveFileOptions{
 		Title:            m.BackupSaveTitle,
-		SuggestedName:    "motty-" + state.options.WallNow().Format("20060102") + ".mottybak",
+		SuggestedName:    "OpenTerm-" + state.options.WallNow().Format("20060102") + ".mottybak",
 		DefaultExtension: "mottybak",
 		Filters:          []app.FileFilter{{Name: "Motty backup", Pattern: "*.mottybak"}},
 	})

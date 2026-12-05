@@ -7,7 +7,7 @@
 # vault here is not the operating system's keychain.
 #
 #   go build -o /tmp/fakegitea ./tools/fakegitea && /tmp/fakegitea 19001 &
-#   go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
 #   export MOTTY_LANG=en
 #   python3 tools/headless_drive.py "$(mktemp -d)" tools/e2e/gitea_e2e.txt
 #

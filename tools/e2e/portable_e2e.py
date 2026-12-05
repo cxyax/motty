@@ -3,7 +3,7 @@
 data directory, and the key of the saved-passwords vault is a file in it.
 
     cd tools/e2esshd && go build -o /tmp/e2esshd . && /tmp/e2esshd 2222 &
-    go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+    go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
     python3 tools/e2e/portable_e2e.py
 
 The program is copied beside a motty-data folder in a temporary directory and

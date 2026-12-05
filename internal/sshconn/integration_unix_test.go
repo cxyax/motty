@@ -64,7 +64,7 @@ func TestIntegrationRealSSHPTYTracksCD(t *testing.T) {
 				server.command = func(command string, channel ssh.Channel) {
 					defer channel.Close()
 					if command == shellProbe {
-						io.WriteString(channel, "\x1emotty-shell:"+program+"\x1f\nmotty-shell:\n")
+						io.WriteString(channel, "\x1emotty-shell:"+program+"\x1f\nOpenTerm-shell:\n")
 						channel.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{0}))
 						return
 					}
@@ -117,7 +117,7 @@ func TestIntegrationRealSSHPTYTracksCD(t *testing.T) {
 			// pattern is built at run time, so the check command itself cannot
 			// be what it finds.
 			before := ready
-			w.shell.Write([]byte("printf 'HISTORY_MOTTY=%s\\n' \"$(history | grep -c -e \"$(printf motty)-ready\" -e \"$(printf _motty)_hist_on\")\"\r"))
+			w.shell.Write([]byte("printf 'HISTORY_MOTTY=%s\\n' \"$(history | grep -c -e \"$(printf OpenTerm)-ready\" -e \"$(printf _motty)_hist_on\")\"\r"))
 			wait("history check", func() bool { return ready > before && strings.Contains(output, "HISTORY_MOTTY=") })
 			if !strings.Contains(output, "HISTORY_MOTTY=0") {
 				t.Fatalf("the integration line was recorded in history: %q", output)
@@ -203,7 +203,7 @@ func integrationPTYServerWithProfile(t *testing.T, name, program, profile string
 		server.command = func(command string, channel ssh.Channel) {
 			defer channel.Close()
 			if command == shellProbe {
-				io.WriteString(channel, "\x1emotty-shell:"+program+"\x1f\nmotty-shell:\n")
+				io.WriteString(channel, "\x1emotty-shell:"+program+"\x1f\nOpenTerm-shell:\n")
 				channel.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{0}))
 				return
 			}
@@ -242,7 +242,7 @@ func startIntegratedShell(t *testing.T, h *harness, token, before string) *erase
 	s := &eraseSession{
 		w:      openShellWith(t, h, ShellConfig{Cols: 80, Rows: 24}),
 		token:  token,
-		prompt: "\x1b]133;A;motty=" + token + "\x07",
+		prompt: "\x1b]133;A;OpenTerm=" + token + "\x07",
 	}
 	if before != "" {
 		s.w.shell.Write([]byte(before + "\r"))
@@ -255,7 +255,7 @@ func startIntegratedShell(t *testing.T, h *harness, token, before string) *erase
 	s.w.shell.Write([]byte(line))
 	// The OSC 133;B report sits at the end of PS1, so its arrival means the
 	// whole prompt, first-prompt clear included, has been received.
-	end := "\x1b]133;B;motty=" + token + "\x07"
+	end := "\x1b]133;B;OpenTerm=" + token + "\x07"
 	s.w.until("integrated prompt", func(out string) bool {
 		s.output = out
 		return strings.Count(out, s.prompt) > 0 && strings.Contains(out, end)
@@ -270,7 +270,7 @@ func (s *eraseSession) nextPrompt(t *testing.T, what, line string) string {
 	start := len(s.output)
 	before := strings.Count(s.output, s.prompt)
 	s.w.shell.Write([]byte(line + "\r"))
-	end := "\x1b]133;B;motty=" + s.token + "\x07"
+	end := "\x1b]133;B;OpenTerm=" + s.token + "\x07"
 	s.w.until(what, func(out string) bool {
 		s.output = out
 		return strings.Count(out, s.prompt) > before && strings.Contains(out[start:], end)
@@ -301,10 +301,10 @@ func TestIntegrationFirstPromptEraseSurvivesEnvActivation(t *testing.T) {
 			}{
 				// The typed line splits the environment name with "" so its
 				// echo can never match the rendered prefix.
-				{what: "conda activates between the prompts", activate: `PS1="(motty""-conda) "$PS1`, rendered: "(motty-conda) "},
-				{what: "venv activates between the prompts", activate: `PS1="(motty""-venv) "$PS1`, rendered: "(motty-venv) "},
-				{what: "nested envs activate between the prompts", activate: `PS1="(motty""-venv) (motty""-conda) "$PS1`, rendered: "(motty-venv) (motty-conda) "},
-				{what: "env active before the injection", before: `PS1="(motty""-before) "$PS1`, rendered: "(motty-before) "},
+				{what: "conda activates between the prompts", activate: `PS1="(OpenTerm""-conda) "$PS1`, rendered: "(OpenTerm-conda) "},
+				{what: "venv activates between the prompts", activate: `PS1="(OpenTerm""-venv) "$PS1`, rendered: "(OpenTerm-venv) "},
+				{what: "nested envs activate between the prompts", activate: `PS1="(OpenTerm""-venv) (OpenTerm""-conda) "$PS1`, rendered: "(OpenTerm-venv) (OpenTerm-conda) "},
+				{what: "env active before the injection", before: `PS1="(OpenTerm""-before) "$PS1`, rendered: "(OpenTerm-before) "},
 			} {
 				t.Run(tc.what, func(t *testing.T) {
 					s := startIntegratedShell(t, h, "erase-env", tc.before)
@@ -357,8 +357,8 @@ func TestIntegrationFirstPromptEraseSurvivesVenvSnapshotRestore(t *testing.T) {
 				t.Fatalf("the first prompt did not clear the hidden activation line: %q", s.output)
 			}
 			// A real venv activate snapshots PS1 and then prepends its label.
-			rest := s.nextPrompt(t, "the venv activation", `_motty_old_ps1=$PS1; PS1="(motty""-venv) "$PS1`)
-			if !strings.Contains(rest, "(motty-venv) ") || strings.Contains(rest, "\r\x1b[2K") {
+			rest := s.nextPrompt(t, "the venv activation", `_motty_old_ps1=$PS1; PS1="(OpenTerm""-venv) "$PS1`)
+			if !strings.Contains(rest, "(OpenTerm-venv) ") || strings.Contains(rest, "\r\x1b[2K") {
 				t.Fatalf("the activated prompt is wrong: %q", rest)
 			}
 			// deactivate restores the snapshot, clear included.
@@ -366,8 +366,8 @@ func TestIntegrationFirstPromptEraseSurvivesVenvSnapshotRestore(t *testing.T) {
 			if strings.Contains(rest, "\r\x1b[2K") {
 				t.Fatalf("the restored snapshot kept the clear: %q", rest)
 			}
-			rest = s.nextPrompt(t, "a second activation", `PS1="(motty""-venv2) "$PS1`)
-			if !strings.Contains(rest, "(motty-venv2) ") || strings.Contains(rest, "\r\x1b[2K") {
+			rest = s.nextPrompt(t, "a second activation", `PS1="(OpenTerm""-venv2) "$PS1`)
+			if !strings.Contains(rest, "(OpenTerm-venv2) ") || strings.Contains(rest, "\r\x1b[2K") {
 				t.Fatalf("the second activated prompt is wrong: %q", rest)
 			}
 			rest = s.nextPrompt(t, "the PS1 erase probe", `printf 'MOTTY_ERASE=%s\n' "$([[ $PS1 == *"$_motty_first_prompt_erase"* ]] && echo yes || echo no)"`)
@@ -694,7 +694,7 @@ func TestIntegrationZshHistorySurvivesSessions(t *testing.T) {
 			t.Setenv("HOME", home)
 			t.Setenv("ZDOTDIR", "")
 			os.Unsetenv("ZDOTDIR")
-			t.Setenv("TERM_PROGRAM", "motty-history-test")
+			t.Setenv("TERM_PROGRAM", "OpenTerm-history-test")
 			dotdir := home
 			if test.location != "" {
 				dotdir = filepath.Join(home, "zsh files %'#")
@@ -791,7 +791,7 @@ func TestIntegrationZshHistorySurvivesSessions(t *testing.T) {
 				}
 				if histfile != "" {
 					data, err := os.ReadFile(histfile)
-					if err != nil || !strings.Contains(string(data), "motty-history-marker") {
+					if err != nil || !strings.Contains(string(data), "OpenTerm-history-marker") {
 						t.Fatalf("history was not saved to %q: %q, %v", histfile, data, err)
 					}
 				}
@@ -930,7 +930,7 @@ func checkCommandStartReports(t *testing.T, program string, forceTrap bool) {
 }
 
 // A user who exports PROMPT_COMMAND keeps that export when the integration
-// wraps it, so su/sudo hand the value to a shell that has none of the motty
+// wraps it, so su/sudo hand the value to a shell that has none of the OpenTerm
 // functions (issue #1060). The injected entries must expand to nothing there
 // instead of "command not found", while the user's own entries keep running and
 // the integrated shell keeps reporting statuses.

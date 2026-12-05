@@ -123,7 +123,7 @@ func TestRZSZUploadAndDownloadRoundTrip(t *testing.T) {
 	if err != nil || !bytes.Equal(got, payload) {
 		t.Fatalf("downloaded %q, %v", got, err)
 	}
-	if _, err := os.Stat(filepath.Join(destDir, "note.txt.motty-partial")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(destDir, "note.txt.OpenTerm-partial")); !os.IsNotExist(err) {
 		t.Fatal("partial file was left behind")
 	}
 	clickReceivedLocation(t, state, filepath.Join(destDir, "note.txt"), false)

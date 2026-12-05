@@ -63,7 +63,7 @@ serial run. No changes were made to those packages.
 | Command | Result |
 | --- | --- |
 | `VIVA_HEADLESS=1 go test -p 1 -tags vivahead ./... -count=1` | PASS; workbench 93.297s, both system-probe packages pass |
-| `VIVA_HEADLESS=1 go test -tags vivahead,dev ./cmd/motty ./internal/workbench -count=1` | PASS; workbench 152.232s |
+| `VIVA_HEADLESS=1 go test -tags vivahead,dev ./cmd/OpenTerm ./internal/workbench -count=1` | PASS; workbench 152.232s |
 | `VIVA_HEADLESS=1 go test -tags vivahead,dev ./internal/workbench -run '^TestHostGroupToolbar' -count=1` | PASS; 2.972s, including the later forced-overflow/keyboard coverage |
 | `VIVA_HEADLESS=1 go test -race -tags vivahead ./internal/workbench -run '^Test(HostGroupToolbar\|HostGroup\|NestedHostGroup\|HostManagement\|GroupChips\|HostCatalogTree\|WithoutNamedGroups)' -count=1` | PASS; 41.531s |
 | `VIVA_HEADLESS=1 go test -race -tags vivahead ./internal/workbench -run '^TestHostGroupToolbarNativeOverflowAndKeyboard$' -count=1` | PASS; 5.356s |

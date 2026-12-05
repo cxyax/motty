@@ -8,7 +8,7 @@
 #   python3 -m http.server 28080 --bind 127.0.0.1 --directory /tmp/mottyfwd &
 #   (cd tools/e2esshd && go build -o /tmp/e2esshd .)
 #   E2E_NO_DIRECT=1 /tmp/e2esshd 2291 &
-#   go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
 #   MOTTY_LANG=en python3 tools/headless_drive.py "$(mktemp -d)" tools/e2e/forward_shell_relay_e2e.txt
 #
 # What to look for: the forward reads "Running", and the local terminal prints

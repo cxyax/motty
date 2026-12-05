@@ -1,7 +1,7 @@
 # End to end: two-way sync with the OpenSSH config. The headless build runs with
 # a temporary HOME, so the config it reads and writes is <home>/.ssh/config:
 #
-#   go build -tags vivahead -o /tmp/motty-head-sshsync ./cmd/motty
+#   go build -tags vivahead -o /tmp/motty-head-sshsync ./cmd/OpenTerm
 #   home=$(mktemp -d); mkdir $home/.ssh; cp some_config $home/.ssh/config
 #   MOTTY_LANG=en MOTTY_DATA_DIR=$(mktemp -d) MOTTY_HEAD=/tmp/motty-head-sshsync \
 #     python3 tools/headless_drive.py $home tools/e2e/ssh_config_sync_e2e.txt

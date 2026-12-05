@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prove this machine can render motty without a window: build the headless
+# Prove this machine can render OpenTerm without a window: build the headless
 # entry, run one session from an empty home, and check the parts a screenshot
 # needs. This is the gate in .private/specs/pr-ui-preview-screenshots.md, step
 # 1: it answers "can the real binary take a picture here" before any CI work.
@@ -19,7 +19,7 @@
 #   4. the PNG is written at the size the app reported and is not blank;
 #   5. quit leaves no process behind.
 #
-# It writes nothing outside --out (default /tmp/motty-smoke): home and data
+# It writes nothing outside --out (default /tmp/OpenTerm-smoke): home and data
 # directory live under it, so every run starts from a first launch. --keep
 # leaves that home in place for inspection; without it the home is removed at
 # the end and the PNG, stdout and stderr stay.
@@ -144,8 +144,8 @@ fi
 section "build"
 if [ "$build" = 1 ]; then
 	started=$(date +%s)
-	if ! ( cd "$root" && go build -tags vivahead -o "$bin" ./cmd/motty ) >"$out/build.log" 2>&1; then
-		fail "go build -tags vivahead ./cmd/motty"
+	if ! ( cd "$root" && go build -tags vivahead -o "$bin" ./cmd/OpenTerm ) >"$out/build.log" 2>&1; then
+		fail "go build -tags vivahead ./cmd/OpenTerm"
 		sed 's/^/        /' "$out/build.log" | tail -20
 		printf '\nverdict: cannot build; nothing else was tried\n'
 		exit 2
@@ -187,9 +187,9 @@ if [ "$status" = 124 ] || [ "$status" = 137 ] || [ "$status" = 143 ]; then fail 
 # The app logs its start and its normal exit on stderr; anything else is worth
 # quoting, because a fatal error only appears there (headless mode has no
 # message box).
-if grep -qvE 'motty: (started|window closed|exiting normally)' "$stderr" 2>/dev/null; then
+if grep -qvE 'OpenTerm: (started|window closed|exiting normally)' "$stderr" 2>/dev/null; then
 	warn "stderr has more than the usual start and exit lines:"
-	grep -vE 'motty: (started|window closed|exiting normally)' "$stderr" | sed -n '1,8p' | sed 's/^/        /'
+	grep -vE 'OpenTerm: (started|window closed|exiting normally)' "$stderr" | sed -n '1,8p' | sed 's/^/        /'
 fi
 
 # The replies a screenshot pipeline depends on. texts and hits answer with

@@ -515,6 +515,10 @@ func (state *State) closeSFTPWindows() {
 }
 
 func (w *sftpWindow) requestClose(allow func()) {
+	if w.quickConnect != nil {
+		w.quickConnect.wipe()
+		w.quickConnect = nil
+	}
 	if w.hasWork() {
 		w.allowClose = allow
 		w.closeConfirm = true
@@ -537,6 +541,8 @@ func (w *sftpWindow) onClosed() {
 		return
 	}
 	w.closed = true
+	w.quickConnect.wipe()
+	w.quickConnect = nil
 	stopSFTPSearch(&w.view.sftpFolder)
 	stopSFTPSearch(&w.view.lfolder)
 	w.owner.endFileJournal(w.view)
@@ -591,7 +597,9 @@ func (w *sftpWindow) onClosed() {
 	}
 	w.view.openFiles = nil
 	w.view.sudo = false
-	w.owner.options.Invalidate()
+	if w.owner.options.Invalidate != nil {
+		w.owner.options.Invalidate()
+	}
 	w.view.rows = nil
 	w.view.lfolder.rows = nil
 	w.view.forgetListings()

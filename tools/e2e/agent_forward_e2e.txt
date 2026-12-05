@@ -2,7 +2,7 @@
 # local ssh-agent. Needs the loopback fixture with agent forwarding on, and a
 # real ssh-agent holding one key whose socket the headless binary inherits:
 #
-#   go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
 #   go build -o /tmp/motty-e2esshd ./tools/e2esshd
 #   eval "$(ssh-agent -s)"; ssh-add /tmp/agent-forward-key
 #   E2E_AGENTFWD=1 SSH_AUTH_SOCK=$SSH_AUTH_SOCK MOTTY_LANG=en /tmp/motty-e2esshd 2244 &

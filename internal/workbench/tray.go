@@ -1,3 +1,5 @@
+// OpenTerm 对此文件作了修改。
+
 package workbench
 
 import (
@@ -123,10 +125,10 @@ func (tray *Tray) Tooltip() (text string, changed bool) {
 // productText puts this build's product name into an existing localized string.
 // The catalogs stay unchanged, so switching builds never changes global i18n.
 func productText(text string) string {
-	if buildinfo.ProductName == "Motty" {
+	if buildinfo.ProductName == buildinfo.TerminalProgram {
 		return text
 	}
-	return strings.ReplaceAll(text, "Motty", buildinfo.ProductName)
+	return strings.ReplaceAll(text, buildinfo.TerminalProgram, buildinfo.ProductName)
 }
 
 // closeActionVisible reports whether closing a window can leave the application
@@ -262,11 +264,15 @@ func (tray *Tray) Menu() []app.MenuItem {
 	if workspaces := tray.workspaceItems(member); len(workspaces) > 0 && !terminalOnly {
 		items = append(items, app.MenuItem{ID: "workspaces", Title: messages.NavWorkspaces, Submenu: workspaces})
 	}
-	return append(items,
+	items = append(items,
 		app.MenuItem{Separator: true},
 		app.MenuItem{ID: "new-local-terminal", Title: messages.TrayLocalTerminal, OnSelect: tray.openLocalTerminal},
 		app.MenuItem{ID: "show-window", Title: productText(messages.TrayShowWindow), OnSelect: tray.ShowWindow},
-		app.MenuItem{ID: "check-updates", Title: messages.TrayCheckUpdates, OnSelect: tray.checkForUpdates, Disabled: tray.checkingForUpdates()},
+	)
+	if member.state.options.CheckUpdate != nil {
+		items = append(items, app.MenuItem{ID: "check-updates", Title: messages.TrayCheckUpdates, OnSelect: tray.checkForUpdates, Disabled: tray.checkingForUpdates()})
+	}
+	return append(items,
 		app.MenuItem{Separator: true},
 		app.MenuItem{ID: "quit", Title: productText(messages.TrayQuit), OnSelect: tray.quit},
 	)

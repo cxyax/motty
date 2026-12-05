@@ -220,7 +220,7 @@ func TestOpenCodeV2BuilderUsesPrivateServerAndNativeConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	args := strings.Join(cmd.args, " ")
-	for _, want := range []string{"--standalone", "run", "--format json", "--agent motty_session", "--title motty", "--thinking"} {
+	for _, want := range []string{"--standalone", "run", "--format json", "--agent motty_session", "--title OpenTerm", "--thinking"} {
 		if !strings.Contains(args, want) {
 			t.Fatalf("missing %q in %q", want, args)
 		}

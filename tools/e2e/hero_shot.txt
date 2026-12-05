@@ -8,7 +8,7 @@
 #   python3 tools/e2e/hero_fixture.py "$SFTP_ROOT"    # the deploy tree, pinned dates
 #   data=$(mktemp -d)
 #   go run ./tools/e2e/heroseed "$data/ai.db" "$SFTP_ROOT/logs/app.log"
-#   go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
 #   envsubst < tools/e2e/hero_shot.txt > /tmp/hero.txt
 #   MOTTY_DATA_DIR=$data python3 tools/headless_drive.py "$(mktemp -d)" /tmp/hero.txt
 #

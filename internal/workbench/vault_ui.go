@@ -1,3 +1,5 @@
+// OpenTerm 对此文件作了修改。
+
 package workbench
 
 import (
@@ -28,6 +30,8 @@ import (
 // secretsUI is the state of saving and using secrets.
 type secretsUI struct {
 	vault *vault.Vault
+	// startupPending 表示本窗口还需在首次解锁的窗口唤醒中恢复系统凭据。
+	startupPending bool
 	// declined is set when the user dismissed the dialog that asks for the old
 	// master password, so the window does not ask again at every prompt until the
 	// next start; Settings can ask again.
@@ -58,6 +62,27 @@ type secretsUI struct {
 	unlockShown bool
 	forgetText  string
 	forgetLines int
+}
+
+// finishStartupSecrets 在窗口就绪后完成凭据维护，让恢复的会话能使用已保存的密钥。
+func (state *State) finishStartupSecrets() {
+	if !state.secrets.startupPending {
+		return
+	}
+	// 先消费标记，系统授权期间发生的窗口事件不会重复启动维护。
+	state.secrets.startupPending = false
+	if state.config != nil {
+		_ = state.pruneTombstones()
+	}
+	// 文件密钥的路径已恢复，现在用保存的口令补全公钥，再列出凭据库内的密钥。
+	messages := state.keyMessages()
+	for index := range state.identities {
+		record := &state.identities[index]
+		nameIdentity(record, state.secrets.vault)
+		record.refreshCells(messages)
+	}
+	state.reloadStoredIdentities()
+	state.migrateSecretsToHosts(false)
 }
 
 // secretPurpose says what a secret is for: its name in the vault, and the

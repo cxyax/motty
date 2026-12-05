@@ -493,7 +493,7 @@ func TestMonitorIdleHostNativeRendering(t *testing.T) {
 	state, session := monitorFixture(t)
 	p := &session.stats.panel
 	p.data.CPUCount, p.data.Load = 18, [3]float64{.01, .01, 0}
-	p.data.Disks = []remotestats.Disk{{Path: "/", Used: 38 << 30, Total: 10069 * (1 << 30) / 10, Percent: 4}, {Path: "/home/motty", Used: 38 << 30, Total: 10069 * (1 << 30) / 10, Percent: 4}, {Path: "/run", Used: 1024, Total: 1 << 30, Virtual: true}}
+	p.data.Disks = []remotestats.Disk{{Path: "/", Used: 38 << 30, Total: 10069 * (1 << 30) / 10, Percent: 4}, {Path: "/home/OpenTerm", Used: 38 << 30, Total: 10069 * (1 << 30) / 10, Percent: 4}, {Path: "/run", Used: 1024, Total: 1 << 30, Virtual: true}}
 	p.data.Networks = nil
 	p.count = 0
 	for i := range 6 {

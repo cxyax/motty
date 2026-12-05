@@ -8,14 +8,20 @@ import (
 	"github.com/vivaui/viva/ui"
 )
 
+const (
+	catalogSegmentPadding = 2
+	catalogSegmentBorder  = 1
+	catalogSegmentInset   = catalogSegmentPadding + catalogSegmentBorder
+)
+
 // declareCatalogSegments 为主机和工作区目录绘制同一款分段器，并用独立标识记录各自的滑块位置。
 func (state *State) declareCatalogSegments(c ui.C, width float32, options []components.SegmentOption, active int, indicator gfx.ID, choose func(int)) ui.Box {
 	pal := state.pal
-	return ui.Row(c).Width(max(0, width)).Shrink(0).Height(32).Pad(2).Radius(radius.control).Border(1, pal.line).
+	return ui.Row(c).Width(max(0, width)).Shrink(0).Height(32).Pad(catalogSegmentPadding).Radius(radius.control).Border(catalogSegmentBorder, pal.line).
 		Background(pal.surfaceSoft).Draw(func(d *ui.DrawContext) {
 		// 滑块在等宽命中区之间平移，选项文字和键盘焦点保持在原位。
 		position := d.Canvas.Animate(indicator, 0, float32(active), gfx.Motion{Duration: 180 * time.Millisecond, Easing: gfx.EaseOut})
-		inner := d.Rect.Inset(gfx.All(2))
+		inner := d.Rect.Inset(gfx.All(catalogSegmentInset))
 		inner.Width /= float32(len(options))
 		inner.X += position * inner.Width
 		d.Canvas.RoundedBorder(inner, radius.item, 1, pal.line, pal.surface)

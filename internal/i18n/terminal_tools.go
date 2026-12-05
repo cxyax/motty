@@ -433,6 +433,21 @@ type ToolsMessages struct {
 	ImportSessions               string
 	ImportChooserTitle           string
 	ImportChooserBody            string
+	ImportXterminalFolder        string
+	ImportXterminalExport        string
+	ImportXterminalFolderHintFmt string // the text export choice
+	ImportXterminalPasteHint     string
+	ImportXterminalTextLabel     string
+	ImportXterminalFromFile      string
+	ImportXterminalPreview       string
+	ImportXterminalPasteInvalid  string
+	ImportXterminalLimitFmt      string // maximum input size in MiB
+
+	ImportXterminalGroupsHint       string
+	ImportXterminalGroupsChoose     string
+	ImportXterminalGroupsMatchedFmt string // matched hosts, eligible hosts
+	ImportXterminalGroupsFilledFmt  string // hosts assigned to their original folders
+
 	ImportEncodingTitle          string
 	ImportEncodingBody           string
 	ImportEncodingSampleUTF8Fmt  string
@@ -1305,15 +1320,15 @@ type ToolsMessages struct {
 	LoginFailedFmt                    string
 
 	// The file list's configurable columns and default download destination.
-	FilesColumns                         string
-	FilesColumnsDescription              string
-	FilesColumnsEnabledFmt               string
-	FilesColumnsCustomize                string
-	FilesColumnsTitle                    string
-	FilesColumnsHint                     string
-	FilesColumnDragFmt                   string
-	FilesColumnName                      string
-	FilesColumnSize                      string
+	FilesColumns            string
+	FilesColumnsDescription string
+	FilesColumnsEnabledFmt  string
+	FilesColumnsCustomize   string
+	FilesColumnsTitle       string
+	FilesColumnsHint        string
+	FilesColumnDragFmt      string
+	FilesColumnName         string
+	FilesColumnSize         string
 	// FilesColumnType 是 SFTP 列表和列设置共享的文件类型表头。
 	FilesColumnType                      string
 	FilesColumnModified                  string

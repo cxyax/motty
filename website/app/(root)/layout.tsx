@@ -1,3 +1,4 @@
+/** 为根路径的语言跳转提供站点元数据。 */
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { site } from '@/lib/seo';
@@ -10,9 +11,9 @@ import { site } from '@/lib/seo';
  */
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
-  title: 'Motty',
+  title: 'OpenTerm',
   robots: { index: false, follow: true },
-  icons: { icon: '/icon.svg', apple: '/apple-touch-icon.png' },
+  icons: { icon: '/icon-512.png', apple: '/apple-touch-icon.png' },
 };
 
 export default function Layout({ children }: { children: ReactNode }) {

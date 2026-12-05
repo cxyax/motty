@@ -150,14 +150,14 @@ func TestRedirectedDownloadUsesWebDAVPropertiesForConditionalWrites(test *testin
 			http.Redirect(response, request, destination.URL, http.StatusFound)
 		case "PROPFIND":
 			probes.Add(1)
-			if request.Header.Get("Depth") != "0" || request.URL.Path != "/dav/motty/backup.mottybak" {
+			if request.Header.Get("Depth") != "0" || request.URL.Path != "/dav/OpenTerm/backup.mottybak" {
 				test.Errorf("version probe = %s, depth %q", request.URL.Path, request.Header.Get("Depth"))
 			}
 			if user, password, ok := request.BasicAuth(); !ok || user != "alice" || password != "s3cret" {
 				test.Error("the WebDAV version probe lost its credentials")
 			}
 			response.WriteHeader(http.StatusMultiStatus)
-			fmt.Fprintf(response, `<d:multistatus xmlns:d="DAV:"><d:response><d:href>/dav/motty/backup.mottybak</d:href><d:propstat><d:prop><d:getetag>"v%d"</d:getetag></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>`, version.Load())
+			fmt.Fprintf(response, `<d:multistatus xmlns:d="DAV:"><d:response><d:href>/dav/OpenTerm/backup.mottybak</d:href><d:propstat><d:prop><d:getetag>"v%d"</d:getetag></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>`, version.Load())
 		case "MKCOL":
 			response.WriteHeader(http.StatusMethodNotAllowed)
 		case http.MethodPut:
@@ -197,7 +197,7 @@ func TestRedirectedDownloadRejectsAFileChangedDuringTheDownload(test *testing.T)
 	source := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		if request.Method == "PROPFIND" {
 			response.WriteHeader(http.StatusMultiStatus)
-			fmt.Fprintf(response, `<d:multistatus xmlns:d="DAV:"><d:response><d:href>/dav/motty/backup.mottybak</d:href><d:propstat><d:prop><d:getetag>"v%d"</d:getetag></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>`, version.Load())
+			fmt.Fprintf(response, `<d:multistatus xmlns:d="DAV:"><d:response><d:href>/dav/OpenTerm/backup.mottybak</d:href><d:propstat><d:prop><d:getetag>"v%d"</d:getetag></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>`, version.Load())
 			return
 		}
 		http.Redirect(response, request, destination.URL, http.StatusFound)
@@ -210,14 +210,14 @@ func TestRedirectedDownloadRejectsAFileChangedDuringTheDownload(test *testing.T)
 }
 
 func TestRedirectedDownloadRejectsUnusableWebDAVProperties(test *testing.T) {
-	valid := `<d:multistatus xmlns:d="DAV:"><d:response><d:href>/dav/motty/backup.mottybak</d:href><d:propstat><d:prop><d:getetag>"v1"</d:getetag></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>`
+	valid := `<d:multistatus xmlns:d="DAV:"><d:response><d:href>/dav/OpenTerm/backup.mottybak</d:href><d:propstat><d:prop><d:getetag>"v1"</d:getetag></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>`
 	for _, fixture := range []struct {
 		name, body string
 	}{
 		{"malformed XML", "<not-xml"},
 		{"failed property", strings.Replace(valid, "200 OK", "404 Not Found", 1)},
 		{"different file", strings.Replace(valid, "backup.mottybak", "other.mottybak", 1)},
-		{"different origin", strings.Replace(valid, "/dav/motty/backup.mottybak", "https://other.invalid/dav/motty/backup.mottybak", 1)},
+		{"different origin", strings.Replace(valid, "/dav/OpenTerm/backup.mottybak", "https://other.invalid/dav/motty/backup.mottybak", 1)},
 		{"wrong namespace", strings.Replace(valid, "DAV:", "other:", 1)},
 		{"missing version", strings.Replace(valid, `"v1"`, "", 1)},
 		{"oversized properties", strings.Repeat("x", 1<<17)},
@@ -298,7 +298,7 @@ func TestRedirectedDownloadPreservesPropertyRequestErrors(test *testing.T) {
 				}
 				if probes.Add(1) == 1 && fixture.after {
 					response.WriteHeader(http.StatusMultiStatus)
-					io.WriteString(response, `<d:multistatus xmlns:d="DAV:"><d:response><d:href>/dav/motty/backup.mottybak</d:href><d:propstat><d:prop><d:getetag>"dav-version"</d:getetag></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>`)
+					io.WriteString(response, `<d:multistatus xmlns:d="DAV:"><d:response><d:href>/dav/OpenTerm/backup.mottybak</d:href><d:propstat><d:prop><d:getetag>"dav-version"</d:getetag></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>`)
 					return
 				}
 				response.WriteHeader(fixture.status)

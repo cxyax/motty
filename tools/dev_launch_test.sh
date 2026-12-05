@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# OpenTerm 对此文件作了修改。
 # Checks how the development launcher classifies a child's output without
 # opening a window. Run through tools/dev_script_test.sh.
 set -eu
@@ -14,11 +15,16 @@ write() {
 	chmod +x "$dir/$name"
 }
 
-write started 'echo "motty: started pid=$$"; exec sleep 30'
-write handoff "echo 'Motty Dev: launch handed to the running copy; this development build did not start.' >&2; echo 'motty: secondary launch handed off' >&2"
+write started 'echo "OpenTerm: started pid=$$"; exec sleep 30'
+write legacy_started 'echo "OpenTerm: started pid=$$"; exec sleep 30'
+write foreign_started 'echo "OpenTerm: started pid=0"; exec sleep 30'
+write handoff "echo 'OpenTerm: launch handed to the running copy; this development build did not start.' >&2; echo 'OpenTerm: secondary launch handed off' >&2"
 write failed "echo boom >&2; exit 7"
 write silent 'exec sleep 30'
 write chatter 'while :; do echo noise; sleep 0.2; done'
+write authorized 'echo "OpenTerm-dev: keychain begin"; sleep 2; echo "OpenTerm-dev: keychain end"; echo "OpenTerm: started pid=$$"; exec sleep 30'
+write silent_after_keychain 'echo "OpenTerm-dev: keychain begin"; sleep 2; echo "OpenTerm-dev: keychain end"; exec sleep 30'
+write failed_in_keychain 'echo "OpenTerm-dev: keychain begin"; exit 7'
 
 expect() {
 	local binary=$1 want=$2 want_rc=$3
@@ -38,7 +44,7 @@ expect() {
 		fi
 		;;
 	handoff)
-		if ! grep -q "motty: secondary launch handed off" "$dir/$binary.log"; then
+		if ! grep -q "OpenTerm: secondary launch handed off" "$dir/$binary.log"; then
 			printf '%s: handoff was not logged\n' "$binary" >&2
 			exit 1
 		fi
@@ -60,8 +66,13 @@ expect() {
 }
 
 expect started started 0
+expect legacy_started started 0
+expect foreign_started timeout 1
 expect handoff handoff 0
 expect failed failed 1
 expect silent timeout 1
 expect chatter timeout 1
+expect authorized started 0
+expect silent_after_keychain timeout 1
+expect failed_in_keychain failed 1
 printf 'launcher classifications passed\n'

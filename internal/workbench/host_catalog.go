@@ -19,7 +19,7 @@ const (
 	maxHostTagRunes          = 32
 )
 
-const hostCatalogFormat = "motty-host-catalog"
+const hostCatalogFormat = "OpenTerm-host-catalog"
 
 type hostIcon uint8
 

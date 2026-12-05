@@ -21,18 +21,18 @@ executable, or shows a not-found hint. Saving that value unchanged preserves
 automatic lookup; editing it saves an explicit path. Discovery does not run the
 CLI or start a login flow.
 
-No Endpoint or API Key is required in Motty. The CLI keeps its own credentials
+No Endpoint or API Key is required in OpenTerm. The CLI keeps its own credentials
 and provider configuration. Select **CLI default model** to use its configured
 default, or manually add a model ID. The default entry and a successful version
 probe do not establish that authentication or model access works.
 
 Official-account sign-in is optional when the CLI already has a working
 third-party provider, API key, or gateway configuration. Authentication status
-is advisory: even a signed-out status does not block sending. Motty preserves
+is advisory: even a signed-out status does not block sending. OpenTerm preserves
 the CLI's user-level routing and inherited environment; it does not replace
-them with official endpoints or move those credentials into Motty's vault.
+them with official endpoints or move those credentials into OpenTerm's vault.
 
-### Sign in from Motty
+### Sign in from OpenTerm
 
 The selected local provider has **Check status** and **Sign in** actions. A
 definite login-required assistant error also offers **Sign in** for that provider.
@@ -55,7 +55,7 @@ Unknown does not block sending a request. A provider/model permission or network
 error is not automatically treated as a signed-out account.
 
 The terminal's output and input never enter AI context, conversation history,
-recordings, or sync. Motty does not import CLI credentials into its vault or
+recordings, or sync. OpenTerm does not import CLI credentials into its vault or
 change the CLI's own configuration; the official CLI may save credentials during
 your login. Pi has no switch for a separate MCP file, so a request runs from a
 private agent directory that links the existing login and provider definitions
@@ -69,24 +69,24 @@ and terminal actions are never automatically resumed after login.
 Each AI send uses a private working directory and a short-lived, authenticated
 MCP endpoint scoped to its window and mode. It does not enable external MCP.
 CLI shell/file/browser/subagent execution channels are disabled: terminal and
-SFTP operations still go through Motty's normal approval gate. Pi runs with its
+SFTP operations still go through OpenTerm's normal approval gate. Pi runs with its
 built-in tools, third-party extensions, skills, context files and user-level MCP servers
-disabled, and its private agent directory lists Motty's endpoint as the only
+disabled, and its private agent directory lists OpenTerm's endpoint as the only
 server. Unsupported
 isolation controls cause a clear failure rather than a weaker fallback. Installed
-CLI executables remain trusted software, not hostile programs sandboxed by Motty.
+CLI executables remain trusted software, not hostile programs sandboxed by OpenTerm.
 
-For native CLI sessions, each accepted Motty tool call consumes one configured
+For native CLI sessions, each accepted OpenTerm tool call consumes one configured
 step. HTTP providers retain their existing tool-requesting-model-turn counting.
 Sends have a 30-minute total timeout; individual tool approval limits still apply.
-Motty does not automatically install, upgrade, or log in to a CLI.
+OpenTerm does not automatically install, upgrade, or log in to a CLI.
 
 The shared CLI runtime reads the installed version and checks the capabilities
 declared by its adapter; it does not use a version-number allowlist. Missing
 parameters, ineffective isolation settings, failed checks and invalid check
 output are reported with the CLI name, detected version and failing check.
 Native tool isolation remains required regardless of the version. Codex retains
-protocol-only MCP resource helpers, but the private Motty endpoint publishes no
+protocol-only MCP resource helpers, but the private OpenTerm endpoint publishes no
 resources and rejects resource list/read requests. These helpers cannot read
 local files or reach another MCP server.
 
@@ -128,9 +128,9 @@ Low-risk actions run; the rest ask for your approval first.
 ## What you see in the terminal
 
 A command the assistant runs is shown as the command itself, with an accent mark in
-the terminal's left margin. Motty hides its capture wrapper and marker from the
+the terminal's left margin. OpenTerm hides its capture wrapper and marker from the
 screen and from its own command history. The remote shell's own history is outside
-Motty's control.
+OpenTerm's control.
 
 ## Secrets
 

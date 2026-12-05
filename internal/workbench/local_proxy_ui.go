@@ -675,9 +675,9 @@ func localProxyDockerConfigCommand(port uint16) string {
 	if port == 0 {
 		return ""
 	}
-	return fmt.Sprintf("sudo mkdir -p /etc/systemd/system/docker.service.d\nsudo tee /etc/systemd/system/docker.service.d/motty-proxy.conf >/dev/null <<'EOF'\n[Service]\nEnvironment=\"HTTP_PROXY=http://127.0.0.1:%d\"\nEnvironment=\"HTTPS_PROXY=http://127.0.0.1:%d\"\nEOF\nsudo systemctl daemon-reload && sudo systemctl restart docker", port, port)
+	return fmt.Sprintf("sudo mkdir -p /etc/systemd/system/docker.service.d\nsudo tee /etc/systemd/system/docker.service.d/OpenTerm-proxy.conf >/dev/null <<'EOF'\n[Service]\nEnvironment=\"HTTP_PROXY=http://127.0.0.1:%d\"\nEnvironment=\"HTTPS_PROXY=http://127.0.0.1:%d\"\nEOF\nsudo systemctl daemon-reload && sudo systemctl restart docker", port, port)
 }
 
 func localProxyDockerRestoreCommand() string {
-	return "sudo rm -f /etc/systemd/system/docker.service.d/motty-proxy.conf\nsudo systemctl daemon-reload && sudo systemctl restart docker"
+	return "sudo rm -f /etc/systemd/system/docker.service.d/OpenTerm-proxy.conf\nsudo systemctl daemon-reload && sudo systemctl restart docker"
 }

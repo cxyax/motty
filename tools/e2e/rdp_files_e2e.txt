@@ -14,7 +14,7 @@
 # Run, with the server's address, port, account and password in place of the words in
 # capitals (the file holds no secret):
 #
-#   go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
 #   sed -e "s/RDP_HOST/${RDP_HOST:?}/" -e "s/RDP_PORT/${RDP_PORT:?}/" \
 #       -e "s/RDP_USER/${RDP_USER:?}/" -e "s/RDP_PASSWORD/${RDP_PASSWORD:?}/" \
 #       tools/e2e/rdp_files_e2e.txt > /tmp/rdp-files-run.txt

@@ -59,18 +59,18 @@ const catalog: {
   /** Replaces the kind's name when the file is more specific than its format. */
   label?: { en: string; zh: string };
 }[] = [
-  { key: 'motty-darwin-arm64.dmg', platform: 'macos', kind: 'dmg', arch: 'arm64' },
-  { key: 'motty-darwin-amd64.dmg', platform: 'macos', kind: 'dmg', arch: 'amd64' },
-  { key: 'motty-darwin-arm64.zip', platform: 'macos', kind: 'zip', arch: 'arm64' },
-  { key: 'motty-darwin-amd64.zip', platform: 'macos', kind: 'zip', arch: 'amd64' },
-  { key: 'motty-windows-amd64-setup.exe', platform: 'windows', kind: 'exe', arch: 'amd64' },
-  { key: 'motty-windows-arm64-setup.exe', platform: 'windows', kind: 'exe', arch: 'arm64' },
-  { key: 'motty-windows-amd64.zip', platform: 'windows', kind: 'zip', arch: 'amd64', label: portable },
-  { key: 'motty-windows-arm64.zip', platform: 'windows', kind: 'zip', arch: 'arm64', label: portable },
+  { key: 'OpenTerm-darwin-arm64.dmg', platform: 'macos', kind: 'dmg', arch: 'arm64' },
+  { key: 'OpenTerm-darwin-amd64.dmg', platform: 'macos', kind: 'dmg', arch: 'amd64' },
+  { key: 'OpenTerm-darwin-arm64.zip', platform: 'macos', kind: 'zip', arch: 'arm64' },
+  { key: 'OpenTerm-darwin-amd64.zip', platform: 'macos', kind: 'zip', arch: 'amd64' },
+  { key: 'OpenTerm-windows-amd64-setup.exe', platform: 'windows', kind: 'exe', arch: 'amd64' },
+  { key: 'OpenTerm-windows-arm64-setup.exe', platform: 'windows', kind: 'exe', arch: 'arm64' },
+  { key: 'OpenTerm-windows-amd64.zip', platform: 'windows', kind: 'zip', arch: 'amd64', label: portable },
+  { key: 'OpenTerm-windows-arm64.zip', platform: 'windows', kind: 'zip', arch: 'arm64', label: portable },
   { key: 'motty_amd64.deb', platform: 'linux', kind: 'deb', arch: 'amd64' },
   { key: 'motty_arm64.deb', platform: 'linux', kind: 'deb', arch: 'arm64' },
-  { key: 'motty-linux-amd64.tar.gz', platform: 'linux', kind: 'targz', arch: 'amd64' },
-  { key: 'motty-linux-arm64.tar.gz', platform: 'linux', kind: 'targz', arch: 'arm64' },
+  { key: 'OpenTerm-linux-amd64.tar.gz', platform: 'linux', kind: 'targz', arch: 'amd64' },
+  { key: 'OpenTerm-linux-arm64.tar.gz', platform: 'linux', kind: 'targz', arch: 'arm64' },
 ];
 
 const archLabel = (platform: Platform, arch: 'arm64' | 'amd64'): string => {

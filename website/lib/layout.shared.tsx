@@ -1,3 +1,4 @@
+/** 文档站导航共享品牌入口及上游项目链接。 */
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
 import { zhCN } from '@fumadocs/language/zh-cn';
 import { uiTranslations } from 'fumadocs-ui/i18n';
@@ -14,9 +15,9 @@ function Logo() {
   return (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo-light.svg" alt="Motty" className="h-6 w-auto dark:hidden" />
+      <img src="/logo-light.svg" alt="OpenTerm" className="h-6 w-auto dark:hidden" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo-dark.svg" alt="Motty" className="hidden h-6 w-auto dark:block" />
+      <img src="/logo-dark.svg" alt="OpenTerm" className="hidden h-6 w-auto dark:block" />
     </>
   );
 }
@@ -26,9 +27,8 @@ export function baseOptions(locale: string): BaseLayoutProps {
   return {
     nav: {
       title: <Logo />,
-      url: `/${lang}`,
+      url: `/${lang}/docs`,
     },
-    githubUrl: 'https://github.com/t8y2/motty',
     links: [
       {
         type: 'main',
@@ -37,18 +37,8 @@ export function baseOptions(locale: string): BaseLayoutProps {
       },
       {
         type: 'main',
-        text: lang === 'zh' ? '下载' : 'Download',
-        url: `/${lang}/download`,
-      },
-      {
-        type: 'main',
-        text: lang === 'zh' ? '更新日志' : 'Changelog',
-        url: `/${lang}/changelog`,
-      },
-      {
-        type: 'main',
-        text: lang === 'zh' ? '对比' : 'Compare',
-        url: `/${lang}/compare`,
+        text: lang === 'zh' ? 'Motty 上游' : 'Motty upstream',
+        url: 'https://github.com/t8y2/motty',
       },
     ],
   };

@@ -153,7 +153,7 @@ function publishedDates(): Promise<Map<string, string>> {
     const dates = new Map<string, string>();
     try {
       const response = await fetch('https://api.github.com/repos/t8y2/motty/releases?per_page=100', {
-        headers: { accept: 'application/vnd.github+json', 'user-agent': 'motty-website-build' },
+        headers: { accept: 'application/vnd.github+json', 'user-agent': 'OpenTerm-website-build' },
         signal: AbortSignal.timeout(10_000),
       });
       if (!response.ok) return dates;

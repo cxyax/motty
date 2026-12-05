@@ -1,3 +1,5 @@
+// OpenTerm 对此文件作了修改。
+
 package workbench
 
 import (
@@ -201,11 +203,20 @@ func keyMessagesIn(messages i18n.Messages) keyMessages {
 }
 
 func (state *State) restoreIdentities(paths []string) {
+	// 先恢复文件路径，确保首次开窗前保存配置也能保留用户登记的密钥。
+	var secrets passwordReader
+	if !state.secrets.startupPending && state.secrets.vault != nil {
+		secrets = state.secrets.vault
+	}
 	clear(state.identities)
-	state.identities = append(state.identities[:0], decodeIdentities(paths, state.keyMessages(), state.secrets.vault)...)
+	state.identities = append(state.identities[:0], decodeIdentities(paths, state.keyMessages(), secrets)...)
 	state.nextIdentityID = uint32(len(state.identities)) + 1
 	if len(state.identities) > 0 {
 		state.selectedIdentityID = state.identities[0].ID
+	}
+	if state.secrets.startupPending {
+		state.refreshIdentityCount()
+		return
 	}
 	state.reloadStoredIdentities()
 }

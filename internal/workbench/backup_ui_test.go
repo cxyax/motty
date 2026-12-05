@@ -332,7 +332,7 @@ func TestWebDAVFormTestSaysWhatIsWrongAndClearsTheStatusLine(t *testing.T) {
 func TestWebDAVFormTestNamesAFolderTheServerWillNotMake(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
-		case r.Method == "PROPFIND" && r.URL.Path == "/dav/motty":
+		case r.Method == "PROPFIND" && r.URL.Path == "/dav/OpenTerm":
 			w.WriteHeader(http.StatusNotFound)
 		case r.Method == "PROPFIND":
 			w.WriteHeader(http.StatusMultiStatus)
@@ -344,7 +344,7 @@ func TestWebDAVFormTestNamesAFolderTheServerWillNotMake(t *testing.T) {
 	state, _, _ := backupTestState(t)
 	davTestForm(t, state, server, "s3cret")
 	waitFor(t, state, func() bool { return !state.form.testRunning })
-	if !strings.Contains(state.form.dialogError, `"motty"`) || !strings.Contains(state.form.dialogError, "409") {
+	if !strings.Contains(state.form.dialogError, `"OpenTerm"`) || !strings.Contains(state.form.dialogError, "409") {
 		t.Fatalf("the test did not name the missing folder: %q", state.form.dialogError)
 	}
 }
@@ -1002,7 +1002,7 @@ func TestTheBackupPageAndTheFormPaintTheirControls(t *testing.T) {
 // row.
 func syncFailure() string {
 	host := strings.Repeat("a-very-long-server-name.", 5) + "example.invalid"
-	return `Get "http://` + host + `/e2e/motty/backup.mottybak": dial tcp: lookup ` + host + `: no such host`
+	return `Get "http://` + host + `/e2e/OpenTerm/backup.mottybak": dial tcp: lookup ` + host + `: no such host`
 }
 
 // TestTheSyncDialogShowsALongFailureWhole guards the reason a sync could not go
@@ -1035,7 +1035,7 @@ func TestTheSyncDialogShowsALongFailureWhole(t *testing.T) {
 // with them rather than ending them with an ellipsis.
 func TestSettingsShowsALongSyncFailureWhole(t *testing.T) {
 	state, _, _ := backupTestState(t)
-	state.sync = syncState{kind: syncWebDAV, url: "https://dav.example.com/dav", user: "e2e", path: "motty/backup.mottybak"}
+	state.sync = syncState{kind: syncWebDAV, url: "https://dav.example.com/dav", user: "e2e", path: "OpenTerm/backup.mottybak"}
 	state.sync.err = syncFailure()
 	_, texts := paintedTexts(state)
 	if !contains(texts, "no such host") {

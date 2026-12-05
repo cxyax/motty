@@ -29,7 +29,7 @@ def verify() -> None:
         root = Path(scratch)
         binary = root / "motty-head"
         server_binary = root / "e2esshd"
-        subprocess.run(["go", "build", "-tags", "vivahead,dev", "-o", str(binary), "./cmd/motty"], cwd=ROOT, check=True)
+        subprocess.run(["go", "build", "-tags", "vivahead,dev", "-o", str(binary), "./cmd/OpenTerm"], cwd=ROOT, check=True)
         subprocess.run(["go", "build", "-o", str(server_binary), "."], cwd=ROOT / "tools/e2esshd", check=True)
         port = free_loopback_port()
         env = dict(os.environ, TMPDIR=str(root))

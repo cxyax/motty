@@ -4,7 +4,7 @@
 # never ahead. A push to main, a tag, or a deleted ref syncs at once; the
 # schedule repairs anything a run missed.
 #
-# Needs CNB_TOKEN, an access token with write access to dbxio.com/motty, as a
+# Needs CNB_TOKEN, an access token with write access to dbxio.com/OpenTerm, as a
 # repository secret. The destination is fixed here, so a fork never publishes.
 name: Sync CNB
 
@@ -34,7 +34,7 @@ jobs:
     name: Push refs to CNB
     # Mirror destinations are fixed to the upstream repository; forks must not
     # publish their refs there, even with the secrets mirrored.
-    if: github.repository == 't8y2/motty'
+    if: github.repository == 't8y2/OpenTerm'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

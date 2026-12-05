@@ -10,7 +10,7 @@
 # in memory, so the vault here is not the operating system's keychain.
 #
 #   go build -o /tmp/fakes3 ./tools/fakes3 && /tmp/fakes3 19000 &
-#   go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
 #   export MOTTY_LANG=en
 #   MOTTY_DATA_DIR=/tmp/cs-a python3 tools/headless_drive.py "$(mktemp -d)" tools/e2e/cloudsync_e2e.txt
 #   MOTTY_DATA_DIR=/tmp/cs-b python3 tools/headless_drive.py "$(mktemp -d)" tools/e2e/cloudsync_e2e_b.txt

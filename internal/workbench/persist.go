@@ -1,3 +1,5 @@
+// OpenTerm 对此文件作了修改。
+
 package workbench
 
 import (
@@ -48,6 +50,8 @@ type savedState struct {
 	// InterfaceThemes 分别持久化夜间与日间窗口配色，旧配置缺省时使用内建主题。
 	InterfaceThemes *[2]*interfaceThemeChoice `json:"interface_themes,omitempty"`
 	IconColor                  string                  `json:"icon_color,omitempty"`
+	// LastCustomIconColor 是本机上次应用的 Logo 色值，供切换模板后再次使用。
+	LastCustomIconColor string `json:"last_custom_icon_color,omitempty"`
 	TerminalTransparency       int                     `json:"terminal_transparency,omitempty"`
 	Corners                    string                  `json:"corners,omitempty"`
 	BackgroundOutputAlerts     bool                    `json:"background_output_alerts,omitempty"`
@@ -765,6 +769,9 @@ func (state *State) snapshot() savedState {
 		Forwards:                   make([]savedForward, 0, len(state.forwards)),
 		Proxies:                    make([]savedProxy, 0, len(state.proxies)),
 		Sessions:                   make([]savedSession, 0, len(state.sessions)),
+	}
+	if state.lastCustomIconColor.isCustom() {
+		saved.LastCustomIconColor = state.lastCustomIconColor.saved()
 	}
 	if state.localProxyPortSet {
 		saved.LocalProxyPort = int(state.localProxyPort)
@@ -1816,6 +1823,8 @@ func (state *State) restoreWindowAppearance(saved savedState) {
 	if saved.InterfaceThemes != nil {
 		state.interfaceThemes.profiles = *saved.InterfaceThemes
 	}
+	// 先还原备用色，再应用当前选择；未设置过的配置沿用科技蓝。
+	state.lastCustomIconColor = iconColorFromString(saved.LastCustomIconColor)
 	state.setIconColor(iconColorFromString(saved.IconColor))
 	state.syncNativeAppearance()
 	// The theme setAppearance builds copies the metrics by value, so the saved

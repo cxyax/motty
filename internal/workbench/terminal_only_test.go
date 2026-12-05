@@ -75,7 +75,7 @@ func TestClosingTheLastTerminalOnlyTabClosesTheWindow(t *testing.T) {
 // second one.
 func TestHiddenTerminalOnlyWindowComesBackOnATerminal(t *testing.T) {
 	options := testOptions(t)
-	options.CloseWindow = func() {} // hidden to the status area, as cmd/motty does
+	options.CloseWindow = func() {} // hidden to the status area, as cmd/OpenTerm does
 	state := newTestState(t, options)
 	closeShells(t, state)
 	state.closeConfirmOff = true

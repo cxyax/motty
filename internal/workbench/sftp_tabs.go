@@ -445,7 +445,7 @@ func (w *sftpWindow) declareFileManagerContent(c ui.C, bounds gfx.Rect, parts bo
 
 // declareSFTPWorkspace 为各类端点提供唯一的双栏工作区外壳，统一页面标题、可用空间和操作日志。
 func (state *State) declareSFTPWorkspace(c ui.C, bounds gfx.Rect, w *sftpWindow, contents func(gfx.Rect)) {
-	barHeight := state.declareSFTPConnectionBar(c, bounds.Width, w)
+	barHeight := state.declareSFTPConnectionBar(c, w)
 	// 正文占满工具栏和日志之间的空间，宿主只需提供与当前端点有关的内容。
 	available := bounds
 	available.Y += barHeight
@@ -457,6 +457,11 @@ func (state *State) declareSFTPWorkspace(c ui.C, bounds gfx.Rect, w *sftpWindow,
 // declareFileManagerOverlays 将主机目录、SSH 标签和独立窗口的右键菜单与确认框交给同一个会话。
 func (w *sftpWindow) declareFileManagerOverlays(c ui.C, bounds gfx.Rect) {
 	if w.view.worker == nil && !w.disconnected {
+		// A connection can drop while its native window is editing an address.
+		// Keep the dialog visible and cancellable even over the connecting view.
+		if w.window != nil && w.quickConnect != nil {
+			w.owner.declareSFTPQuickDialog(c, w.quickConnect)
+		}
 		return
 	}
 	if w.bookmark.open {
@@ -471,6 +476,9 @@ func (w *sftpWindow) declareFileManagerOverlays(c ui.C, bounds gfx.Rect) {
 	w.declareHeaderMenus(c, &w.ui.headerAnchor)
 	w.declareProfileQuickMenu(c)
 	w.owner.declareSFTPFileProperties(c, bounds, &w.fileProperties)
+	if w.window != nil && w.quickConnect != nil {
+		w.owner.declareSFTPQuickDialog(c, w.quickConnect)
+	}
 }
 
 // paintSFTPTab paints what the workbench page's declaration leaves to the

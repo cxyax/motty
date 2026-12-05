@@ -43,7 +43,7 @@ cleanup.
 | Command | Result |
 | --- | --- |
 | `VIVA_HEADLESS=1 go test -tags vivahead ./... -count=1` | PASS; workbench 138.202s |
-| `VIVA_HEADLESS=1 go test -tags vivahead,dev ./cmd/motty ./internal/workbench -count=1` | PASS; workbench 137.447s |
+| `VIVA_HEADLESS=1 go test -tags vivahead,dev ./cmd/OpenTerm ./internal/workbench -count=1` | PASS; workbench 137.447s |
 | `VIVA_HEADLESS=1 go test -race -tags vivahead ./internal/workbench -run '^Test(HostFilter\|HostGroup\|NestedHostGroup\|HostMenu\|HostCatalogTree)' -count=1` | PASS; 33.244s |
 | `go vet -tags vivahead,dev ./...` | PASS |
 | `git diff --check` | PASS |

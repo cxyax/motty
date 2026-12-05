@@ -23,7 +23,7 @@ const processFixture = `    1 root      0.1  0.2    10-02:03:04 /sbin/init
 
 const processIdentityFixture = "boot 12345678-1234-1234-1234-123456789abc\n1 101\n2211 221101\n3000 300001\n"
 
-var processGuardMarker = regexp.MustCompile(`motty-guard-[0-9a-f]{32}:`)
+var processGuardMarker = regexp.MustCompile(`OpenTerm-guard-[0-9a-f]{32}:`)
 var processGuardAction = regexp.MustCompile(`\n(kill -(TERM|KILL|HUP) ([0-9]+)|renice (-?[0-9]+) -p ([0-9]+)) 2>&1\n`)
 var processEnvironmentPID = regexp.MustCompile(`(?m)^pid=([0-9]+)$`)
 
@@ -67,12 +67,12 @@ func (server *remoteServer) run(_ context.Context, command string, _ int) ([]byt
 	defer server.mu.Unlock()
 	server.commands = append(server.commands, command)
 	switch {
-	case strings.HasPrefix(command, "# motty-process-identities\n"):
+	case strings.HasPrefix(command, "# OpenTerm-process-identities\n"):
 		if server.identities != "" {
 			return []byte(server.identities), nil
 		}
 		return []byte(processIdentityFixture), nil
-	case strings.HasPrefix(command, "# motty-process-environment\n"):
+	case strings.HasPrefix(command, "# OpenTerm-process-environment\n"):
 		if err := server.failures["environment"]; err != nil {
 			if server.environmentFailure != "" {
 				return []byte(server.environmentFailure), err
@@ -103,11 +103,11 @@ func (server *remoteServer) run(_ context.Context, command string, _ int) ([]byt
 		}
 		const boot = "12345678-1234-1234-1234-123456789abc"
 		return []byte(
-			"motty-env-before " + boot + " " + ticks + "\n" +
+			"OpenTerm-env-before " + boot + " " + ticks + "\n" +
 				base64.StdEncoding.EncodeToString([]byte(environment)) +
-				"\nmotty-env-after " + boot + " " + ticks + "\n",
+				"\nOpenTerm-env-after " + boot + " " + ticks + "\n",
 		), nil
-	case strings.HasPrefix(command, "# motty-process-command\n"):
+	case strings.HasPrefix(command, "# OpenTerm-process-command\n"):
 		if err := server.failures["command"]; err != nil {
 			if server.commandFailure != "" {
 				return []byte(server.commandFailure), err
@@ -148,11 +148,11 @@ func (server *remoteServer) run(_ context.Context, command string, _ int) ([]byt
 		}
 		const boot = "12345678-1234-1234-1234-123456789abc"
 		return []byte(
-			"motty-command-before " + boot + " " + ticks + "\n" +
+			"OpenTerm-command-before " + boot + " " + ticks + "\n" +
 				base64.StdEncoding.EncodeToString([]byte(processCommand)) +
-				"\nmotty-command-after " + boot + " " + ticks + "\n",
+				"\nOpenTerm-command-after " + boot + " " + ticks + "\n",
 		), nil
-	case strings.HasPrefix(command, "# motty-process-guard\n"):
+	case strings.HasPrefix(command, "# OpenTerm-process-guard\n"):
 		marker, action := processGuardMarker.FindString(command), processGuardAction.FindStringSubmatch(command)
 		if marker == "" || len(action) != 6 {
 			return nil, errors.New("malformed guard protocol")
@@ -234,7 +234,7 @@ func (server *remoteServer) run(_ context.Context, command string, _ int) ([]byt
 	// The engine probe names the container CLI: its chain prints the name
 	// instead of running a subcommand, so it is matched on that print rather
 	// than on the wrapper every container command shares.
-	case command == "motty-container-runtime", strings.HasPrefix(command, "# motty-container-runtime"):
+	case command == "OpenTerm-container-runtime", strings.HasPrefix(command, "# OpenTerm-container-runtime"):
 		return []byte("docker\n"), nil
 	case strings.HasPrefix(command, "kill -"), strings.HasPrefix(command, "renice "), strings.Contains(command, "docker "):
 		for fragment, err := range server.failures {
@@ -695,7 +695,7 @@ func TestRemoteToolsReadFromOldHostCannotReplaceNewHostRows(t *testing.T) {
 	b.term.live = true
 	startA, releaseA := make(chan struct{}), make(chan struct{})
 	world.conns[0].runCommand = func(_ context.Context, command string, _ int) ([]byte, error) {
-		if strings.HasPrefix(command, "# motty-process-identities\n") {
+		if strings.HasPrefix(command, "# OpenTerm-process-identities\n") {
 			return nil, errors.New("identity unavailable")
 		}
 		close(startA)
@@ -950,7 +950,7 @@ func TestRemoteToolsReadsContainersWithOneEngineProbe(t *testing.T) {
 	state.openRemoteTools(session)
 	waitFor(t, state, func() bool { return !state.remote.loading })
 	probes := server.countCommands(func(command string) bool {
-		return strings.HasPrefix(command, "# motty-container-runtime")
+		return strings.HasPrefix(command, "# OpenTerm-container-runtime")
 	})
 	if probes != 1 {
 		t.Fatalf("%d engine probes for one containers read: %q", probes, server.commands)

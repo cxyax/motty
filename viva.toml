@@ -1,14 +1,15 @@
+# OpenTerm adapts the product metadata in this manifest.
 # Used by `viva package` and `viva build` (see ../viva/docs/decisions/0017-build-and-package-commands.md).
 #   viva package --format app,dmg                     # macOS bundle and disk image
 #   viva package --target windows --arch amd64         # NSIS installer (not on Apple Silicon: see the ADR)
 #   viva package --target linux --arch amd64 --format tar.gz,deb
 [app]
-name = "Motty"
+name = "OpenTerm"
 id = "dev.motty.app"
 version = "0.4.54"
-executable = "motty"
-package = "./cmd/motty"
-icon = "assets/icon.png"
+executable = "OpenTerm"
+package = "./cmd/OpenTerm"
+icon = "assets/icon-mark.png"
 # Links the system hands to the program (see docs/decisions/0028 in ../viva).
 url_schemes = ["ssh", "telnet", "sftp", "xshell", "xftp", "jms"]
 
@@ -23,17 +24,17 @@ out = "build/dist"
 
 [mac]
 category = "public.app-category.developer-tools"
-copyright = "Motty"
+copyright = "Based on Motty. Copyright 2026 Motty contributors."
 entitlements = "assets/macos.entitlements"
 
 [mac.info]
-NSMicrophoneUsageDescription = "Motty requests microphone access for programs running in a local terminal or for remote desktop sessions with microphone forwarding enabled."
+NSMicrophoneUsageDescription = "OpenTerm requests microphone access for programs running in a local terminal or for remote desktop sessions with microphone forwarding enabled."
 
 [mac.dmg]
 background = "assets/dmg-background.png"
 
 [windows]
-publisher = "Motty"
+publisher = "OpenTerm"
 
 [linux]
 category = "System"

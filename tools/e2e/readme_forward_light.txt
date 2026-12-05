@@ -1,7 +1,7 @@
 # The README's light port-forwarding shot (assets/readme-forward-light.png):
 # local and proxy rules through saved hosts, in the light appearance.
 #
-#   go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
 #   MOTTY_LANG=en python3 tools/headless_drive.py "$(mktemp -d)" tools/e2e/readme_forward_light.txt
 #
 # The host catalog is the same fixture as readme_hosts.txt, so the rules point at

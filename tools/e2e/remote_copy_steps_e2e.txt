@@ -5,7 +5,7 @@
 #   cd tools/e2esshd && go build -o /tmp/e2esshd . && /tmp/e2esshd 2232 &
 #   /tmp/e2esshd 2233 &
 #   printf 'demo\n' > <first server's sftp root>/server-copy-demo.txt
-#   go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
 #   MOTTY_LANG=en python3 tools/headless_drive.py "$(mktemp -d)" \
 #     tools/e2e/remote_copy_steps_e2e.txt
 click "Search"

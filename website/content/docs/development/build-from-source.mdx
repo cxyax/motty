@@ -1,49 +1,43 @@
 ---
 title: Build from source
-description: Requirements, the headless build and packaging.
+description: Requirements, development startup, headless build and packaging.
 ---
+
 ## Requirements
 
-- Go 1.26 or newer.
+- Go 1.27 or newer, as specified by this checkout's `go.mod`.
 - The Viva framework checked out beside this repository as `../viva`. Viva is a
-  separate project with its own licence and is not vendored.
+  separate project with its own licence.
 - macOS with Metal and the Xcode command-line tools, Windows 10/11, or Linux with
   X11.
 
 ## Run
 
-```sh
-git clone https://github.com/t8y2/motty
-git clone https://github.com/vivaui/viva
-cd motty
-go run ./cmd/motty
-```
-
-## Test
+From the OpenTerm checkout, with Viva in the adjacent `../viva` directory:
 
 ```sh
-gofmt -l .
-go vet ./...
-go test ./...
-go test -race ./...
+make run
 ```
+
+The development executable is `build/dev/OpenTerm`, and the startup log is
+`build/dev/OpenTerm.log`. `make dev` watches the source and restarts after
+changes. A plain release-mode run uses `go run ./cmd/OpenTerm`.
 
 ## Headless build and end-to-end scripts
 
 ```sh
-go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
 python3 tools/headless_drive.py /tmp/motty-home tools/e2e/host_menu_move_e2e.txt
 ```
 
-`tools/README.md` describes the headless driver, the loopback SSH fixture and the
-end-to-end scripts.
+`tools/README.md` describes the headless driver, the loopback SSH fixture and
+the end-to-end scripts.
 
 ## Package
 
-Packaging goes through Viva:
+From the OpenTerm checkout, run Viva's packager against the current directory:
 
 ```sh
-cd ../viva
-go run ./cmd/viva package -C ../motty --format app,dmg
-go run ./cmd/viva package -C ../motty --target linux --arch amd64 --format tar.gz,deb
+go -C ../viva run ./cmd/viva package -C "$PWD" --format app,dmg
+go -C ../viva run ./cmd/viva package -C "$PWD" --target linux --arch amd64 --format tar.gz,deb
 ```

@@ -1,3 +1,5 @@
+// OpenTerm 对此文件作了修改。
+
 package workbench
 
 import (
@@ -13,7 +15,7 @@ import (
 func TestIconColorsPreserveArtworkAndCacheEachChoice(t *testing.T) {
 	original := bytes.Clone(AppIcon().RGBA)
 	ids := map[uint64]bool{}
-	for color := iconMint; color < iconColorCount; color++ {
+	for color := range iconColorCount {
 		art := color.artwork()
 		preview := color.previewBitmap()
 		if art.window.Size != AppIcon().Size || len(art.window.RGBA) != len(original) {
@@ -24,13 +26,13 @@ func TestIconColorsPreserveArtworkAndCacheEachChoice(t *testing.T) {
 				t.Fatalf("%s changed the icon's alpha", color.saved())
 			}
 		}
-		if color != iconMint && bytes.Equal(art.window.RGBA, original) {
+		if color != iconBlue && bytes.Equal(art.window.RGBA, original) {
 			t.Fatalf("%s did not recolor the mark", color.saved())
 		}
 		if preview.Width == 0 || len(preview.Pix) == 0 {
 			t.Fatalf("%s has no effect preview", color.saved())
 		}
-		if color != iconMint && bytes.Equal(preview.Pix, iconMint.previewBitmap().Pix) {
+		if color != iconBlue && bytes.Equal(preview.Pix, iconBlue.previewBitmap().Pix) {
 			t.Fatalf("%s still previews the default color", color.saved())
 		}
 		if !bytes.Equal(art.window.RGBA[:4], original[:4]) {
@@ -50,9 +52,48 @@ func TestIconColorsPreserveArtworkAndCacheEachChoice(t *testing.T) {
 		t.Fatal("recoloring modified the original artwork")
 	}
 	for _, name := range []string{"", "unknown", "BLUE"} {
-		if iconColorFromString(name) != iconMint {
+		if iconColorFromString(name) != iconBlue {
 			t.Fatalf("%q did not fall back to the original icon", name)
 		}
+	}
+}
+
+// TestCustomLogoColorsSurvivePresetSwitches 验证自选色与预设可独立恢复，未设置时使用科技蓝。
+func TestCustomLogoColorsSurvivePresetSwitches(t *testing.T) {
+	options := freshOptions(t)
+	options.StatePath = filepath.Join(filepath.Dir(options.KnownHostsPath), "config.db")
+	state := newTestState(t, options)
+	if state.iconColor != iconBlue {
+		t.Fatal("新配置未使用科技蓝")
+	}
+
+	// 黑、白和低饱和色也应有独立的预览、字标和持久化色值。
+	for _, rgb := range []gfx.Color{gfx.RGB(0, 0, 0), gfx.RGB(255, 255, 255), gfx.RGB(118, 130, 125)} {
+		custom := customIconColor(rgb)
+		state.openIconColorPicker()
+		state.iconColorChoice = custom
+		state.confirmIconColor()
+		if state.iconColor != custom || iconColorFromString(custom.saved()) != custom || custom.customRGB() != rgb {
+			t.Fatalf("自选色未完整应用或无法恢复 %s", custom.saved())
+		}
+		if bytes.Equal(custom.previewBitmap().Pix, iconBlue.previewBitmap().Pix) ||
+			bytes.Equal(custom.artwork().light.Pix, iconBlue.artwork().light.Pix) {
+			t.Fatalf("预览或字标仍显示原来的科技蓝 %s", custom.saved())
+		}
+	}
+
+	// 先验证当前自选色可跨重启恢复，再验证切换模板后仍记得它。
+	custom := state.iconColor
+	next := newTestState(t, options)
+	if next.iconColor != custom || next.lastCustomIconColor != custom {
+		t.Fatalf("重启后未恢复自选色 %s", custom.saved())
+	}
+	next.openIconColorPicker()
+	next.iconColorChoice = iconMint
+	next.confirmIconColor()
+	reopened := newTestState(t, options)
+	if reopened.iconColor != iconMint || reopened.lastCustomIconColor != custom {
+		t.Fatal("切换模板后未同时保留当前模板和上次自选色")
 	}
 }
 
@@ -60,8 +101,8 @@ func TestChinaRedReplacesSkyAndKeepsPixelFormats(t *testing.T) {
 	if iconColorFromString("red") != iconRed || iconColorFromString("sky") != iconRed || iconRed.saved() != "red" {
 		t.Fatal("China red was not selected or migrated from a test build's sky blue")
 	}
-	rgba := []byte{98, 206, 136, 255, 80, 80, 80, 128}
-	bgra := []byte{136, 206, 98, 255, 80, 80, 80, 128}
+	rgba := []byte{98, 136, 206, 255, 80, 80, 80, 128}
+	bgra := []byte{206, 136, 98, 255, 80, 80, 80, 128}
 	iconRed.recolor(rgba, false)
 	iconRed.recolor(bgra, true)
 	if !bytes.Equal(rgba, []byte{206, 40, 17, 255, 80, 80, 80, 128}) ||
@@ -77,7 +118,7 @@ func TestLogoColorSettingsUpdateNativeIconsAndSurviveRestart(t *testing.T) {
 	options.SetAppIcon = func(icon app.WindowIcon) { native = append(native, icon) }
 	first := newTestState(t, options)
 	first.Click(hitSettings)
-	for color := iconBlue; color < iconColorCount; color++ {
+	for color := iconMint; color < iconColorCount; color++ {
 		first.Click(hitSettingsIconColorChoose)
 		clickSettingsChoice(t, first, first.iconColorLabel(color))
 		if first.iconColorChoice != color || len(native) != int(color)-1 {

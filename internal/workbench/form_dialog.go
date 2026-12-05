@@ -23,6 +23,7 @@ var (
 	hitFormSubmit    = tree.ID(formDialogHits, "form-submit")
 	hitFormTest      = tree.ID(formDialogHits, "form-test")
 	hitFormBack      = tree.ID(formDialogHits, "form-back")
+	hitFormBrowse    = tree.ID(formDialogHits, "form-browse")
 	hitFormCancel    = tree.ID(formDialogHits, "form-cancel")
 	hitFormClose     = tree.ID(formDialogHits, "form-close")
 	hitFormCheckbox  = tree.ID(formDialogHits, "form-checkbox")
@@ -64,6 +65,11 @@ type formDialog struct {
 	backLabel          string
 	back               func(*State, *formDialog)
 	danger             bool
+	// browse opens a native picker over this form; canceling it must leave
+	// the editor and its selection intact. Unlike back, it does not navigate.
+	browseLabel string
+	browse      func(*State)
+	focusFirst  bool
 	// test, if set, gives the form a button that tries what the fields say
 	// without saving them. It starts its network work and returns "" at once;
 	// its result comes back on the window thread.
@@ -153,6 +159,13 @@ func (state *State) clickForm(id gfx.ID) {
 	case hitFormTest:
 		if message := state.startFormTest(); message != "" {
 			state.form.dialogError = message
+		}
+	case hitFormBrowse:
+		if state.form.browse != nil {
+			state.form.browse(state)
+			if state.modal == modalForm {
+				state.form.focusFirst = true
+			}
 		}
 	case hitFormBack:
 		if state.form.back != nil {
@@ -295,6 +308,10 @@ func (state *State) declareFormDialog(c ui.C) {
 	if form.count > 0 {
 		initial = hitFormFieldList.At(0)
 	}
+	if form.focusFirst {
+		c.Canvas().RequestFocus(initial)
+		form.focusFirst = false
+	}
 	viewport := dialogViewport(c)
 	bodyHeight := form.bodyHeight(c.Theme()) + state.formProblemHeight(c.Canvas(), form.formProblem())
 	height := dialogContentHeight(c.Canvas(), *c.Theme(), viewport, formWidth, form.description, bodyHeight)
@@ -307,6 +324,9 @@ func (state *State) declareFormDialog(c ui.C) {
 	dialog.Footer(func() {
 		actions := []components.ButtonAction{
 			{ID: hitFormCancel, Label: state.messages.Cancel, Variant: components.ButtonSecondary},
+		}
+		if form.browse != nil {
+			actions = append(actions, components.ButtonAction{ID: hitFormBrowse, Label: form.browseLabel, Variant: components.ButtonOutline})
 		}
 		if form.back != nil {
 			actions = append(actions, components.ButtonAction{ID: hitFormBack, Label: form.backLabel, Variant: components.ButtonOutline})

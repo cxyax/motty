@@ -4,7 +4,7 @@
 # real VNC server and no fonts on the machine running it.
 #
 #   go build -o /tmp/vncfixture ./tools/e2e/vncfixture && /tmp/vncfixture 5901 &
-#   go build -tags vivahead -o /tmp/motty-head ./cmd/motty
+#   go build -tags vivahead -o /tmp/motty-head ./cmd/OpenTerm
 #   MOTTY_LANG=en python3 tools/headless_drive.py "$(mktemp -d)" tools/e2e/readme_desktop.txt
 #
 # The fixture speaks RFB 3.8 with no authentication and answers every update

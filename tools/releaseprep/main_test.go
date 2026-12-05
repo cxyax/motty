@@ -77,7 +77,7 @@ func (f *fakeRepo) standard(releases, runs string) {
 	f.gh["run list --workflow tests.yml --commit "+headSHA+" --limit 1 --json status,conclusion,url"] = runs
 	f.files[manifestFile] = "name = \"Motty\"\nversion = \"0.1.6\"\n"
 	f.files[versionFile] = "package buildinfo\n\n// Version is the release version of this build.\nconst Version = \"0.1.6\"\n"
-	f.files[updateFile] = "package update\n\nimport \"motty/internal/buildinfo\"\n\n// Current is the version of this build.\nconst Current = buildinfo.Version\n"
+	f.files[updateFile] = "package update\n\nimport \"OpenTerm/internal/buildinfo\"\n\n// Current is the version of this build.\nconst Current = buildinfo.Version\n"
 	f.files["docs/releases/0.1.7.md"] = "Motty 0.1.7：something\n\n## 新功能\n"
 	f.git["status --porcelain"] = "?? docs/releases/0.1.7.md"
 }

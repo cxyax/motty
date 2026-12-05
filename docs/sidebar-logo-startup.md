@@ -52,7 +52,7 @@ claim. The runtime painter gains no persistent field or cache. The diagnostic
 `app.Label` remains 184 bytes on arm64 because its new flag uses existing padding.
 Viva's idle-driver test verifies no added goroutines and no work after settling.
 
-Native stripped Motty builds (`go build -trimpath -ldflags='-s -w' ./cmd/motty`)
+Native stripped Motty builds (`go build -trimpath -ldflags='-s -w' ./cmd/OpenTerm`)
 are 21,416,818 bytes before and after. Motty's warmed paint allocation test also
 passes. No new dependency, poller, timer, background worker, or frame request is
 introduced.

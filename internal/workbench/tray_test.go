@@ -1,3 +1,5 @@
+// OpenTerm 对此文件作了修改。
+
 package workbench
 
 import (
@@ -124,8 +126,8 @@ func TestTrayMenuListsEverySessionOfEveryWindowGroupingSplitWorkspaces(t *testin
 	if servers == nil || len(servers.Submenu) != 2 || servers.Submenu[0].Title != "Production" || servers.Submenu[1].Title != "Staging" {
 		t.Fatalf("servers group = %+v", servers)
 	}
-	tail := lines[len(lines)-6:]
-	want := []string{"---", "New local terminal", "Show " + buildinfo.ProductName, "Check for Updates…", "---", "Quit " + buildinfo.ProductName}
+	want := []string{"---", "New local terminal", "Show " + buildinfo.ProductName, "---", "Quit " + buildinfo.ProductName}
+	tail := lines[len(lines)-len(want):]
 	for index := range want {
 		if tail[index] != want[index] {
 			t.Fatalf("footer = %q, want %q", tail, want)
@@ -232,7 +234,7 @@ func TestTrayMenuWithoutSavedHostsOrWorkspacesHasNoConnectionSections(t *testing
 	tray := NewTray(nil)
 	tray.Add(state, &fakeTrayWindow{})
 	lines := menuTitles(tray.Menu(), "")
-	want := []string{"No open sessions", "---", "New local terminal", "Show " + buildinfo.ProductName, "Check for Updates…", "---", "Quit " + buildinfo.ProductName}
+	want := []string{"No open sessions", "---", "New local terminal", "Show " + buildinfo.ProductName, "---", "Quit " + buildinfo.ProductName}
 	if len(lines) != len(want) {
 		t.Fatalf("menu = %q", lines)
 	}

@@ -1,8 +1,13 @@
+// OpenTerm 对此文件作了修改。
+
 package workbench
 
 import (
 	"errors"
+	"fmt"
+	"os"
 	"path/filepath"
+	"runtime"
 
 	"github.com/vivaui/viva/app"
 	"motty/internal/buildinfo"
@@ -29,16 +34,29 @@ func (store systemKeystore) service(name string) string {
 }
 
 func (store systemKeystore) Store(service, account string, secret []byte) error {
+	defer observeStartupKeychain()()
 	return keystoreError(app.StoreSecret(store.service(service), account, secret))
 }
 
 func (store systemKeystore) Load(service, account string) ([]byte, error) {
+	defer observeStartupKeychain()()
 	secret, err := app.LoadSecret(store.service(service), account)
 	return secret, keystoreError(err)
 }
 
 func (store systemKeystore) Delete(service, account string) error {
+	defer observeStartupKeychain()()
 	return keystoreError(app.DeleteSecret(store.service(service), account))
+}
+
+// observeStartupKeychain 通知开发启动器暂停首窗计时，返回函数在系统钥匙串调用结束时恢复计时。
+func observeStartupKeychain() func() {
+	if !buildinfo.Development || runtime.GOOS != "darwin" || os.Getenv("MOTTY_DEV_OBSERVE_KEYCHAIN") != "1" {
+		return func() {}
+	}
+	// 阶段信号只走开发启动管道，避免把账户或密钥条目写入日志。
+	fmt.Fprintln(os.Stderr, "OpenTerm-dev: keychain begin")
+	return func() { fmt.Fprintln(os.Stderr, "OpenTerm-dev: keychain end") }
 }
 
 func keyService(service string) string {

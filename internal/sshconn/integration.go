@@ -15,7 +15,7 @@ const shellIntegrationProbe = `printf '\036motty-shell:%s\037\n' "$SHELL"`
 // script, and the family for callers that type commands into it. It runs on a
 // command session opened after the interactive shell, never before it.
 const shellProbe = shellIntegrationProbe + `
-echo "motty-shell:$PSVersionTable$FISH_VERSION"`
+echo "OpenTerm-shell:$PSVersionTable$FISH_VERSION"`
 
 // ProbeShell learns the server's login shell over a command session. It must be
 // called only after the interactive shell session is open: on the first session
@@ -60,12 +60,12 @@ func IntegrationArgs(shell, token string) []string {
 // OSC string: the terminal drops it while the script's echo is hidden, and
 // nothing else interprets it.
 func IntegrationReadyMarker(token string) []byte {
-	return []byte("\x1b]7777;motty-ready;" + token + "\x07")
+	return []byte("\x1b]7777;OpenTerm-ready;" + token + "\x07")
 }
 
 // integrationSuffix binds an OSC 133 report to the shell this connection
 // started. The terminal parser accepts a report only with this suffix.
-const integrationSuffix = ";motty="
+const integrationSuffix = ";OpenTerm="
 
 // IntegrationCommandStartMarker reports the start of a command line, as the
 // injected Bash and Zsh integration scripts print it. The token binds the
@@ -98,7 +98,7 @@ func (conn *Conn) UploadIntegration(ctx context.Context, shellPath, token, direc
 	}
 	var body string
 	if name == "bash" {
-		body = "_motty_runtime=$(mktemp -d \"${TMPDIR:-/tmp}/motty-inject.XXXXXXXX\") || _motty_runtime=\n" +
+		body = "_motty_runtime=$(mktemp -d \"${TMPDIR:-/tmp}/OpenTerm-inject.XXXXXXXX\") || _motty_runtime=\n" +
 			start + bashHooks(directoryReportFunction, false) + "\n" + firstPromptEraseBash + "\n"
 	} else {
 		body = start + zshIntegration(directoryReportFunction) + "\n" + firstPromptEraseZsh + "\n"
@@ -107,7 +107,7 @@ func (conn *Conn) UploadIntegration(ctx context.Context, shellPath, token, direc
 	body = strings.ReplaceAll(body, "__MOTTY_SUFFIX__", integrationSuffix+token)
 	// One command: create a private directory, print its path, and write the
 	// script from stdin. The path is the only output.
-	upload := `d=$(mktemp -d "${TMPDIR:-/tmp}/motty-shell.XXXXXXXX") || exit 1; chmod 700 "$d"; printf '%s\n' "$d"; umask 077; cat > "$d/init"`
+	upload := `d=$(mktemp -d "${TMPDIR:-/tmp}/OpenTerm-shell.XXXXXXXX") || exit 1; chmod 700 "$d"; printf '%s\n' "$d"; umask 077; cat > "$d/init"`
 	probes := conn.probeState()
 	probes.begin()
 	output, err := conn.RunCommandInput(ctx, upload, []byte(body), 4096)
@@ -126,7 +126,7 @@ func (conn *Conn) UploadIntegration(ctx context.Context, shellPath, token, direc
 // terminal matches it when the line's echo arrives only after its hidden window
 // has closed (a link that delivered the line past the window's deadline), so
 // the echo is still recognized as ours and not shown.
-const integrationEchoTag = ": motty-"
+const integrationEchoTag = ": OpenTerm-"
 
 // IntegrationEchoTag identifies the activation line's echo: the same token
 // binds it to this shell, as the ready marker does. A shell echoes the tag as
@@ -140,7 +140,7 @@ func IntegrationEchoTag(token string) []byte { return []byte(integrationEchoTag 
 // function named rm would otherwise stand in for deleting the private
 // directory (issue #1814).
 func integrationActivation(name, token, file, dir string) string {
-	ready := "printf '\\033]7777;motty-ready;" + token + "\\007'"
+	ready := "printf '\\033]7777;OpenTerm-ready;" + token + "\\007'"
 	// One line, read while history is off: sourcing, cleanup, dropping the one
 	// guard line the shell recorded, restoring the user's history, and the ready
 	// marker. Bash may prompt between physical lines, so keeping the install on
@@ -234,7 +234,7 @@ func startScript(name, report, suffix string, forceTrap bool) string {
 	script := `if [ -n "${2-}" ]; then cd -- "$2" 2>/dev/null; fi
 _motty_umask=$(umask)
 umask 077
-_motty_dir=$(mktemp -d "${TMPDIR:-/tmp}/motty-shell.XXXXXXXX") || { umask "$_motty_umask"; exec "$1" -l; }
+_motty_dir=$(mktemp -d "${TMPDIR:-/tmp}/OpenTerm-shell.XXXXXXXX") || { umask "$_motty_umask"; exec "$1" -l; }
 # command: this shell inherits the user's exported rm function, if any.
 trap 'command rm -rf -- "$_motty_dir"' 0
 trap 'exit 129' HUP
@@ -388,7 +388,7 @@ __motty_home_report() {
     [[ -n '__MOTTY_INPUT_TOKEN__' ]] || return 0
     local _motty_path=
     __motty_encode_path "$1"
-    printf '\033]777;motty-home;__MOTTY_INPUT_TOKEN__;%s\007' "$_motty_path"
+    printf '\033]777;OpenTerm-home;__MOTTY_INPUT_TOKEN__;%s\007' "$_motty_path"
 }
 `
 
@@ -422,8 +422,8 @@ __motty_home_report() {
 // spaces wrap and the redrawn prompt lands on the next row, leaving the old
 // one behind. The option is put back before the prompt after it.
 const (
-	firstPromptEraseBash = `_motty_first_prompt_erase='\[\e]7777;motty-first-prompt\a\r\e[2K\]'; _motty_first_prompt=1`
-	firstPromptEraseZsh  = `_motty_first_prompt_erase=$'%{\e]7777;motty-first-prompt\a\r\033[2K%}'; _motty_first_prompt=1; ` + firstPromptSPOffZsh
+	firstPromptEraseBash = `_motty_first_prompt_erase='\[\e]7777;OpenTerm-first-prompt\a\r\e[2K\]'; _motty_first_prompt=1`
+	firstPromptEraseZsh  = `_motty_first_prompt_erase=$'%{\e]7777;OpenTerm-first-prompt\a\r\033[2K%}'; _motty_first_prompt=1; ` + firstPromptSPOffZsh
 )
 
 // firstPromptSPOffZsh keeps PROMPT_SP off for the next prompt only; the

@@ -1,8 +1,5 @@
-// Command packages renders the Homebrew cask and the Scoop manifest for a
-// published release from its SHA256SUMS file. It writes files only; packages.yml
-// is what commits them to the tap and the bucket.
-//
-//	go run ./tools/packages -version 0.2.9 -sums /tmp/SHA256SUMS -out /tmp/packages
+// OpenTerm 对此文件作了修改。
+
 package main
 
 import (
@@ -14,16 +11,18 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"motty/internal/buildinfo"
 )
 
 const (
 	// repository is where the packages the manifests name are published. A
 	// release tag is v<version>, and every asset carries the version too.
-	repository = "t8y2/motty"
+	repository = "t8y2/OpenTerm"
 	// homepage is what the package managers show for the project.
 	homepage = "https://motty.page/"
 	// name and description are what both package managers show.
-	name        = "Motty"
+	name        = buildinfo.TerminalProgram
 	description = "SSH client with terminal, SFTP, port forwarding and an AI assistant"
 	license     = "Apache-2.0"
 
@@ -33,8 +32,8 @@ const (
 	macOSMinimum = "12.0"
 	macOSSymbol  = ":monterey"
 
-	caskFile     = "Casks/motty.rb"
-	manifestFile = "motty.json"
+	caskFile     = "Casks/OpenTerm.rb"
+	manifestFile = "OpenTerm.json"
 )
 
 var versionPattern = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
@@ -50,7 +49,7 @@ func run(args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("packages", flag.ContinueOnError)
 	version := flags.String("version", "", "release version, with or without a leading v, for example 0.2.9")
 	sumsPath := flags.String("sums", "", "SHA256SUMS file of the release")
-	outDir := flags.String("out", "", "directory to write Casks/motty.rb and motty.json into")
+	outDir := flags.String("out", "", "directory to write Casks/OpenTerm.rb and OpenTerm.json into")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -144,10 +143,10 @@ func (files downloads) all() []asset {
 // carry.
 func packagesOf(version string, sums map[string]string) (downloads, error) {
 	files := downloads{
-		dmgARM64: asset{"motty-" + version + "-darwin-arm64.dmg", sums["motty-"+version+"-darwin-arm64.dmg"]},
-		dmgAMD64: asset{"motty-" + version + "-darwin-amd64.dmg", sums["motty-"+version+"-darwin-amd64.dmg"]},
-		zipARM64: asset{"motty-" + version + "-windows-arm64.zip", sums["motty-"+version+"-windows-arm64.zip"]},
-		zipAMD64: asset{"motty-" + version + "-windows-amd64.zip", sums["motty-"+version+"-windows-amd64.zip"]},
+		dmgARM64: asset{"OpenTerm-" + version + "-darwin-arm64.dmg", sums["OpenTerm-"+version+"-darwin-arm64.dmg"]},
+		dmgAMD64: asset{"OpenTerm-" + version + "-darwin-amd64.dmg", sums["OpenTerm-"+version+"-darwin-amd64.dmg"]},
+		zipARM64: asset{"OpenTerm-" + version + "-windows-arm64.zip", sums["OpenTerm-"+version+"-windows-arm64.zip"]},
+		zipAMD64: asset{"OpenTerm-" + version + "-windows-amd64.zip", sums["OpenTerm-"+version+"-windows-amd64.zip"]},
 	}
 	var missing []string
 	for _, file := range files.all() {

@@ -1,7 +1,10 @@
+// OpenTerm 对此文件作了修改。
+
 package workbench
 
 import (
 	"github.com/vivaui/viva/gfx"
+	"github.com/vivaui/viva/text"
 	"github.com/vivaui/viva/ui"
 )
 
@@ -122,6 +125,9 @@ func (state *State) settingsCategoryName(category settingsCategory) string {
 // the top is set here rather than left to either of them.
 func (state *State) openSettingsCategory(category settingsCategory) {
 	state.openSettings()
+	// 从工具栏直达分类时退出旧搜索，避免结果页遮住目标分类。
+	state.settings.search = text.Editor{}
+	state.settings.jump = ""
 	state.selectSettingsCategory(category)
 	state.settingsScroll = 0
 }

@@ -1,7 +1,8 @@
+# OpenTerm 对此文件作了修改。
 .PHONY: dev run devcheck head gtk check test-dev race race-workbench race-heavy race-rest audit
 
 RACE_PACKAGES = \
-	./cmd/motty \
+	./cmd/OpenTerm \
 	./internal/ai/agent \
 	./internal/ai/cli \
 	./internal/ai/gate \
@@ -59,7 +60,7 @@ RACE_REST = $(filter-out $(RACE_WORKBENCH) $(RACE_HEAVY),$(RACE_PACKAGES))
 # -tags dev to reach them repeated about 3200 release tests for 37 dev ones, so
 # the names are read from the files the tag compiles: a dev test added there
 # joins the run without a list to maintain.
-DEV_TEST_FILES = $(shell grep -rlE '^//go:build.*[[:space:]]dev([[:space:]]|$$)' --include='*_test.go' cmd/motty internal/workbench)
+DEV_TEST_FILES = $(shell grep -rlE '^//go:build.*[[:space:]]dev([[:space:]]|$$)' --include='*_test.go' cmd/OpenTerm internal/workbench)
 DEV_TEST_NAMES = $(shell grep -h '^func Test' $(DEV_TEST_FILES) | sed -E 's/^func (Test[A-Za-z0-9_]+).*/\1/')
 DEV_TEST_PATTERN = ^($(shell echo '$(DEV_TEST_NAMES)' | tr ' ' '|'))$$
 
@@ -70,14 +71,14 @@ run:
 	tools/dev.sh --once
 
 # One iteration after a file-panel change: drop the cached test results and the
-# previous development build, test the panel, then launch motty-dev.
+# previous development build, test the panel, then launch OpenTerm.
 devcheck:
 	tools/dev_check.sh
 
 # The headless build used to iterate the interface includes the dev-tagged
 # component gallery; the release build does not.
 head:
-	go build -tags vivahead,dev -o /tmp/motty-head ./cmd/motty
+	go build -tags vivahead,dev -o /tmp/motty-head ./cmd/OpenTerm
 
 # Viva's only GTK shell is GTK 3, selected by the upstream tag vivagtk; there
 # is no GTK 1 or 2 backend and the tag carries no version suffix. That shell is
@@ -86,7 +87,8 @@ head:
 # run time.
 gtk:
 	@test "$$(go env GOOS)" = linux || { echo "make gtk: the GTK shell is Linux only"; exit 2; }
-	go build -tags vivagtk -o /tmp/motty-gtk ./cmd/motty
+	@mkdir -p build/gtk
+	go build -tags vivagtk -o build/gtk/OpenTerm ./cmd/OpenTerm
 
 # The plain build is the one that ships; the dev build adds the component gallery
 # (see internal/workbench/debug.go), so both are vetted and tested.
@@ -110,7 +112,7 @@ check:
 # buys nothing but build-tag compilation that vet has done.
 test-dev:
 	@test -n '$(DEV_TEST_NAMES)' || { echo "test-dev: no //go:build dev test files found"; exit 2; }
-	go test -tags dev -count=1 -run '$(DEV_TEST_PATTERN)' ./cmd/motty ./internal/workbench
+	go test -tags dev -count=1 -run '$(DEV_TEST_PATTERN)' ./cmd/OpenTerm ./internal/workbench
 
 # The detector is slow and multiplies the memory the tests hold, so one package
 # runs at a time (-p 1) and CI spreads the list over parallel jobs instead. A

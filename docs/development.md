@@ -1,6 +1,6 @@
 # Development builds
 
-Motty has two kinds of build: the release build, which is what users install,
+OpenTerm has two kinds of build: the release build, which is what users install,
 and the development build, which you run while changing the code. This page
 covers how to launch one, where its data lives, how it is signed on macOS, and
 which storage format it writes.
@@ -13,10 +13,10 @@ Build and launch one development binary with:
 make run
 ```
 
-The binary is built with `-tags dev`, so its window and tray say `Motty Dev`
-and its Dock icon carries a red `DEV` badge. The logo and wordmark inside the
-window are the release ones, so the interface itself looks like what ships and
-the running copy is still told apart at a glance.
+The development executable is `build/dev/OpenTerm` and the launch log is
+`build/dev/OpenTerm.log`. Both development and release run as `OpenTerm`.
+The macOS Dock shows the brand icon in the selected Logo color. The window
+sidebar and About page also show the OpenTerm wordmark.
 
 Use `make dev` to rebuild and restart when a Go file in this repository or
 `../viva` changes. Watch mode needs `fswatch`; one-shot mode does not.
@@ -66,18 +66,18 @@ intentional. Portable development builds use `motty-dev-data`, not
 
 On macOS the standard entry creates or reuses a private local development
 signing identity under
-`~/Library/Application Support/motty/development-signing`. The first access
-may require one system Keychain authorization. Subsequent content-different
-rebuilds reuse that authorization while the same identity and unlocked Keychain
-remain available. This does not bypass a locked Keychain, a changed ACL or an
+`~/Library/Application Support/OpenTerm/development-signing`, separate from
+Motty's identity. The first access may require Keychain authorization. Rebuilds
+reuse that authorization while the same identity and unlocked Keychain remain
+available. This does not bypass a locked Keychain, a changed ACL or an
 explicit identity change. A signing or verification failure stops the launch
 instead of silently running an unsigned build.
 
 Use an explicit certificate without creating the default identity with
 `MOTTY_DEV_SIGN_IDENTITY='Developer ID Application: …' make run`. Use
 `MOTTY_DEV_SIGN_IDENTITY=none make run` only for an intentional unsigned run;
-the entry warns that Keychain authorization may repeat. `go run ./cmd/motty`
-is release behaviour, while `go run -tags dev ./cmd/motty` bypasses the signing
+the entry warns that Keychain authorization may repeat. `go run ./cmd/OpenTerm`
+is release behaviour, while `go run -tags dev ./cmd/OpenTerm` bypasses the signing
 helper and is intended only for diagnosis.
 
 ## Storage compatibility

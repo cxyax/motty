@@ -1,17 +1,17 @@
 ---
 title: Architecture
-description: What Motty owns, what Viva owns, and where the code lives.
+description: What OpenTerm owns, what Viva owns, and where the code lives.
 ---
-Motty owns SSH, authentication, SFTP, terminal emulation, forwarding,
+OpenTerm owns SSH, authentication, SFTP, terminal emulation, forwarding,
 remote-desktop protocols, persistence and product workflows.
 
 [Viva](https://github.com/vivaui/viva) owns windowing, input, text and IME, focus,
 layout, components and rendering. Reusable desktop capabilities go into Viva rather
-than being duplicated in Motty.
+than being duplicated in OpenTerm.
 
 | Path | Contents |
 | --- | --- |
-| `cmd/motty` | application entry point, headless mode and MCP bridge |
+| `cmd/OpenTerm` | application entry point, headless mode and MCP bridge |
 | `internal/sshconn` | SSH dialling, host keys, authentication, proxies and jump routes |
 | `internal/term` | terminal emulator and parser |
 | `internal/rfb`, `internal/desktop/vnc` | VNC protocol and desktop backend |
@@ -30,4 +30,4 @@ capabilities in Viva instead.
 
 ## Licence
 
-Apache License 2.0. The Motty name and logo are not licensed under it.
+Apache License 2.0. The OpenTerm name and logo are not licensed under it.

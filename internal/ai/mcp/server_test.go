@@ -80,7 +80,7 @@ func (b *fakeBackend) Remove(context.Context, tools.SFTPRemoveArgs) error {
 
 func newServer(t testing.TB, g gate.Gate, mut func(*Config)) (*Server, *httptest.Server) {
 	t.Helper()
-	cfg := Config{Token: testToken, Gate: func() gate.Gate { return g }, ServerName: "motty", Version: "1"}
+	cfg := Config{Token: testToken, Gate: func() gate.Gate { return g }, ServerName: "OpenTerm", Version: "1"}
 	if mut != nil {
 		mut(&cfg)
 	}
@@ -162,7 +162,7 @@ func TestHandshakeAndEveryToolKind(t *testing.T) {
 		ServerInfo      struct{ Name string }
 		Instructions    string
 	}
-	if err := json.Unmarshal(r.Result, &init); err != nil || init.ProtocolVersion != "2025-03-26" || init.ServerInfo.Name != "motty" || init.Instructions == "" {
+	if err := json.Unmarshal(r.Result, &init); err != nil || init.ProtocolVersion != "2025-03-26" || init.ServerInfo.Name != "OpenTerm" || init.Instructions == "" {
 		t.Fatalf("init: %s %v", r.Result, err)
 	}
 	r = rpc(t, ts.URL, `{"jsonrpc":"2.0","id":2,"method":"initialize","params":{"protocolVersion":"1999-01-01"}}`)

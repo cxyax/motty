@@ -1,6 +1,9 @@
+# OpenTerm
+
 <div align="center">
   <p>English | <a href="README.zh-CN.md">简体中文</a> | <a href="README.ja.md">日本語</a></p>
 
+  <p><small>Motty upstream community, project badges and screenshots</small></p>
   <p>
     <a href="https://qm.qq.com/cgi-bin/qm/qr?k=&group_code=1131573299"><img src="assets/badge-qq.svg" alt="QQ 群 1131573299" /></a>
     <a href="https://docs.qq.com/doc/DVXBGYnFFdm9UWkVP"><img src="assets/badge-wechat.svg" alt="微信群" /></a>
@@ -20,12 +23,11 @@
   <p><sub>A real session: the file panel, a shell following a deploy log, and the assistant reading the same terminal.</sub></p>
 </div>
 
-Motty is a desktop SSH client. The terminal, the SFTP panel, port forwards,
+OpenTerm is a desktop SSH client based on Motty. The terminal, the SFTP panel, port forwards,
 remote desktops and an AI assistant share one window, so a session does not
 need a second app for files or a browser tab for a screen.
 
-The full documentation lives at <https://motty.page/en/docs>; this file covers
-the project, the packages and how to build it.
+The upstream Motty documentation covers the shared features. [Motty documentation](https://motty.page/en/docs)
 
 <table>
   <tr>
@@ -62,7 +64,7 @@ the project, the packages and how to build it.
   </tr>
 </table>
 
-## Why Motty?
+## Why OpenTerm?
 
 <table>
   <tr>
@@ -103,6 +105,10 @@ check is off by default and asks GitHub Releases when you turn it on.
 
 ## Install
 
+To run OpenTerm, build this checkout. [Build from source](#build-from-source)
+
+### Upstream Motty packages
+
 Download the package for your platform from the
 [releases page](https://github.com/t8y2/motty/releases):
 
@@ -121,7 +127,7 @@ not signed. AUR and `.AppImage` are not available yet.
 Through a package manager:
 
 ```sh
-brew install --cask t8y2/tap/motty
+brew install --cask t8y2/tap/OpenTerm
 ```
 
 If Homebrew asks you to trust the tap first, run `brew trust t8y2/tap` once.
@@ -162,25 +168,25 @@ all of them are configurable.
 | New window | Command+Shift+N | Control+Shift+N |
 
 On Windows, choose the local shell from the dropdown in **Settings → Terminal
-→ Local shell**, below **Inline suggestions**. Motty detects installed shells
+→ Local shell**, below **Inline suggestions**. OpenTerm detects installed shells
 such as PowerShell, CMD and Git Bash from PATH and common installation folders,
 and lists each installed WSL distribution as its own entry. A tab or side-bar
 row shows the shell's own mark, and a distribution shows its logo. The file
 panel opens inside a WSL terminal's distribution, through the distribution's
 `\\wsl.localhost` share, and follows the folder the shell reports; the resource
 monitor samples the distribution itself. Choose the distribution here, rather
-than typing `wsl` into PowerShell: only a shell Motty starts itself can report
+than typing `wsl` into PowerShell: only a shell OpenTerm starts itself can report
 its folder. The choice stays on this computer and applies to new or reconnected
 local terminals.
 
-From a shell or file manager, run `motty --dir "my project"` to open a local
+From a shell or file manager, run `OpenTerm --dir "my project"` to open a local
 terminal in that folder. Relative paths start in the caller's working directory.
-Use `motty --local-shell=powershell --dir "my project"` to pick a shell.
-If the directory is omitted or no longer exists, Motty uses the usual starting
-folder. If a regular Motty instance is already running, it opens the terminal
+Use `OpenTerm --local-shell=powershell --dir "my project"` to pick a shell.
+If the directory is omitted or no longer exists, OpenTerm uses the usual starting
+folder. If a regular OpenTerm instance is already running, it opens the terminal
 in a new window. Add `--reuse-window` to open a tab in the most recently
-opened Motty window and bring it forward, for example
-`motty --reuse-window --dir "my project"`. With no running copy, this opens
+opened OpenTerm window and bring it forward, for example
+`OpenTerm --reuse-window --dir "my project"`. With no running copy, this opens
 the first window as usual.
 
 ## Features
@@ -234,7 +240,7 @@ list.
 
 ### Hosts and authentication
 
-Host keys are verified against Motty's own `known_hosts` before credentials are
+Host keys are verified against OpenTerm's own `known_hosts` before credentials are
 sent. Authentication covers agent keys, identity files, OpenSSH user
 certificates (the `-cert.pub` companion of a key file is picked up the way
 OpenSSH pairs them), PuTTY `.ppk` files (versions 2 and 3, Argon2id included),
@@ -248,7 +254,7 @@ default.
 
 Hardware security keys (`sk-ssh-ed25519`, `sk-ecdsa-sha2-nistp256`) authenticate
 through OpenSSH's agent and `ssh-sk-helper`. For a connection that uses one,
-Motty starts a short-lived agent, loads the key with `ssh-add`, and shows its
+OpenTerm starts a short-lived agent, loads the key with `ssh-add`, and shows its
 PIN or passphrase prompt in the window; the key list marks it as a security
 key. See [security keys](docs/security-keys.md) for the requirements and limits.
 
@@ -258,9 +264,10 @@ vault and filled automatically. Saved passwords and key passphrases go into an
 AES-256-GCM vault, kept under the host they belong to; the vault key lives in the
 system secret store, or in a key file beside the vault where there is none (and
 in a portable copy).
-Electerm and Netcatty imports can save readable SSH passwords with explicit
-consent; re-import only fills missing passwords. SecureCRT, FinalShell, Xterminal and XPipe store
-their saved passwords encrypted, so those imports carry connections only.
+Electerm, Netcatty and **Xterminal SSH text** exports can carry readable SSH
+passwords. Saving them requires confirmation; re-import only fills missing
+passwords. Imports from SecureCRT, FinalShell, XPipe and the Xterminal data
+folder carry connections only.
 
 OpenSSH config import and sync retain per-host `ServerAliveInterval`,
 `ServerAliveCountMax`, `IdentitiesOnly` and configured identity files. An explicit
@@ -307,7 +314,7 @@ editor's own URL scheme. Pick the editor under **Settings > Files**, which lists
 the editors installed on this computer; until one is picked the menu item stays
 hidden. A server is opened under the alias your SSH config gives that very host
 (same address, user and port), or as `user@host`; a host reached through a jump
-host that only Motty keeps is refused, because the editor's own ssh would not use
+host that only OpenTerm keeps is refused, because the editor's own ssh would not use
 it.
 
 The attached file panel can follow the SSH terminal's folder automatically for
@@ -345,9 +352,9 @@ also run commands in that terminal, with a risk classification and an approval
 gate. In Ask mode the assistant can ask to switch to Agent when a request needs
 a tool; approving the switch retries the request in Agent mode, and the choice
 is remembered. A run command is shown as the command itself with an accent mark
-in the terminal's left margin; Motty hides its capture wrapper and marker from
+in the terminal's left margin; OpenTerm hides its capture wrapper and marker from
 the screen and from its own command history, though the remote shell's own
-history is outside Motty's control.
+history is outside OpenTerm's control.
 
 Secrets are redacted before terminal text reaches a model — key files,
 assignments, embedded URL credentials and well-known token formats — and
@@ -358,7 +365,7 @@ conversations can be renamed.
 
 An optional MCP server exposes the same tools to external agents. It is off by
 default, loopback-only, bearer-token protected, and supports observe and ask
-modes. `motty mcp-serve` is the same idea without the window: an agent starts it
+modes. `OpenTerm mcp-serve` is the same idea without the window: an agent starts it
 over stdio and it works on the hosts you opened to agents, with no port and no
 token. Both MCP servers offer background jobs: `terminal_start` returns a job id
 at once, `terminal_poll` reads what it printed by offset, and `terminal_stop`
@@ -395,17 +402,16 @@ provide that version, select **native proxy** in its WebDAV policy instead.
 
 Requirements:
 
-- Go 1.26 or newer.
+- Go 1.27 or newer.
 - The Viva framework checked out beside this repository as `../viva`. Viva is a
   separate project with its own licence and is not vendored.
 - macOS with Metal and Xcode command-line tools, Windows 10/11, or Linux with
   X11.
 
+From the root of this OpenTerm checkout, run
+
 ```sh
-git clone https://github.com/t8y2/motty
-git clone https://github.com/vivaui/viva
-cd motty
-go run ./cmd/motty
+go run ./cmd/OpenTerm
 ```
 
 Tests and the headless build:
@@ -416,25 +422,25 @@ go vet ./...
 go test ./...
 go test -race ./...
 
-go build -tags vivahead -o /tmp/motty-head ./cmd/motty
-python3 tools/headless_drive.py /tmp/motty-home tools/e2e/host_menu_move_e2e.txt
+go build -tags vivahead -o /tmp/OpenTerm-head ./cmd/OpenTerm
+python3 tools/headless_drive.py /tmp/OpenTerm-home tools/e2e/host_menu_move_e2e.txt
 ```
 
 `tools/README.md` describes the headless driver, fixtures and end-to-end
 scripts. Packaging goes through Viva:
 
 ```sh
-cd ../viva
-go run ./cmd/viva package -C ../motty --format app,dmg
-go run ./cmd/viva package -C ../motty --target linux --arch amd64 --format tar.gz,deb
+go -C ../viva run ./cmd/viva package -C "$PWD" --format app,dmg
+go -C ../viva run ./cmd/viva package -C "$PWD" --target linux --arch amd64 --format tar.gz,deb
 ```
 
 ### Development builds
 
-`make run` builds and launches one development binary: the window and tray say
-`Motty Dev` and its Dock icon carries a red `DEV` badge, while the interface
-itself looks like what ships. `make dev` rebuilds and restarts on change and
-needs `fswatch`. Development data lives in `motty-dev` with its own
+`make run` builds and launches `build/dev/OpenTerm`. Startup output is in
+`build/dev/OpenTerm.log`. The process is named `OpenTerm` in both development
+and release builds. The macOS Dock shows the brand icon in the selected Logo
+color. `make dev` rebuilds and restarts on change and needs `fswatch`.
+Development data lives in `motty-dev` with its own
 system-secret namespace, so a development build and a release build run side by
 side without touching each other. See
 [docs/development.md](docs/development.md) for the macOS development signing
@@ -449,7 +455,7 @@ identity, `MOTTY_DATA_DIR`, profile import, and the storage epoch 23 rules.
 - AI provider keys are in the vault. Terminal context is redacted by default, and
   agent commands pass through the approval gate.
 - The MCP server is off by default, loopback-only and bearer-token protected.
-- Motty has no analytics. The optional update check contacts GitHub Releases and
+- OpenTerm has no analytics. The optional update check contacts GitHub Releases and
   is off by default.
 
 The approval gate is a safety control, not a sandbox. Do not point an agent at a
@@ -461,19 +467,19 @@ issues.
 
 ## Architecture
 
-Motty is written in Go on [Viva](https://github.com/vivaui/viva), which draws
+OpenTerm is written in Go on [Viva](https://github.com/vivaui/viva), which draws
 through Metal, Direct3D and Vulkan. There is no Electron runtime, no embedded
 browser and no JavaScript layer, and a window that is not being touched does
 not paint.
 
-Motty owns SSH, authentication, SFTP, terminal emulation, forwarding,
+OpenTerm owns SSH, authentication, SFTP, terminal emulation, forwarding,
 remote-desktop protocols, persistence and product workflows. Viva owns windowing,
 input, text/IME, focus, layout, components and rendering. Reusable desktop
 capabilities go into Viva rather than being duplicated here.
 
 | Path | Contents |
 | --- | --- |
-| `cmd/motty` | application entry point, headless mode, MCP bridge and `mcp-serve` |
+| `cmd/OpenTerm` | application entry point, headless mode, MCP bridge and `mcp-serve` |
 | `internal/sshconn` | SSH dialling, host keys, authentication, proxies and jump routes |
 | `internal/term` | terminal emulator and parser |
 | `internal/rfb`, `internal/desktop/vnc` | VNC protocol and desktop backend |
@@ -487,7 +493,7 @@ capabilities go into Viva rather than being duplicated here.
 
 ## Troubleshooting
 
-Motty keeps `motty.log` and, after an abnormal exit, a `crash-*.log` in the
+OpenTerm keeps `motty.log` and, after an abnormal exit, a `crash-*.log` in the
 `logs` folder of its data directory (`%APPDATA%\motty\logs` on Windows,
 `~/Library/Application Support/motty/logs` on macOS, `~/.config/motty/logs` on
 Linux). Attach both to a bug report. When a crash leaves `crash.log` empty, the
@@ -495,7 +501,7 @@ process died before Go could write anything — see
 [docs/troubleshooting.md](docs/troubleshooting.md) for Windows Error Reporting
 dumps and the `VIVA_SOFTWARE_RENDERING=1` / `VIVA_ACCESSIBILITY=0` bisection.
 
-## Community
+## Upstream Motty community
 
 Questions and bug reports are welcome in any of these places.
 
@@ -528,13 +534,16 @@ go test -race ./...
 Keep SSH, protocol and product logic in this repository. A capability that
 belongs to the desktop framework should be proposed in Viva instead.
 
-## Contributors
+## Upstream Motty contributors
 
 <a href="https://github.com/t8y2/motty/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=t8y2/motty&max=300&columns=15" alt="Contributors" />
 </a>
 
 ## License
+
+OpenTerm is a modified distribution of Motty. The artwork attribution for the
+OpenTerm logo is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Motty is released under the [Apache License, Version 2.0](LICENSE). See
 [NOTICE](NOTICE) for the copyright and third-party notice. The Motty name and
@@ -543,7 +552,7 @@ own licences.
 
 ## Acknowledgements
 
-Motty is built on [Viva](https://github.com/vivaui/viva). Its RDP core is a modified
+OpenTerm is built on [Viva](https://github.com/vivaui/viva). Its RDP core is a modified
 copy of [gopher-rdp](https://github.com/bouncyball-git/gopher-rdp), MIT licensed;
 the licence and a list of changes are in `internal/rdpcore/`. Interface icons
 come from Lucide, Simple Icons, SVG Logos, Skill Icons, Devicon, selfh.st/icons,

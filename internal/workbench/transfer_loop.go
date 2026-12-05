@@ -227,7 +227,7 @@ func (loop *transferLoop) drainFeed() bool {
 func (loop *transferLoop) feed(rx []byte) {
 	if len(rx) > 0 {
 		if loop.trace {
-			log.Printf("motty: zmodem: session %d %s read %d bytes %s", loop.id, time.Now().Format("15:04:05.000"), len(rx), zmodemHexPrefix(rx))
+			log.Printf("OpenTerm: zmodem: session %d %s read %d bytes %s", loop.id, time.Now().Format("15:04:05.000"), len(rx), zmodemHexPrefix(rx))
 		}
 		loop.engine.Feed(rx)
 	}
@@ -241,10 +241,10 @@ func (loop *transferLoop) writeOut() {
 		return
 	}
 	if loop.trace {
-		log.Printf("motty: zmodem: session %d %s write %d bytes %s", loop.id, time.Now().Format("15:04:05.000"), len(out), zmodemHexPrefix(out))
+		log.Printf("OpenTerm: zmodem: session %d %s write %d bytes %s", loop.id, time.Now().Format("15:04:05.000"), len(out), zmodemHexPrefix(out))
 	}
 	if !loop.shell.Write(out) {
-		log.Printf("motty: zmodem: session %d: the shell refused %d bytes", loop.id, len(out))
+		log.Printf("OpenTerm: zmodem: session %d: the shell refused %d bytes", loop.id, len(out))
 		loop.engine.Abort(errTransferOutputRefused)
 	}
 }

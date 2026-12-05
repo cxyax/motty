@@ -199,7 +199,7 @@ func (state *State) choosePairDevice(side int, p *pairDevicePicker, item pairDev
 	}
 }
 
-// declarePairPicker 在栏内显示主机目录，并将手动连接交给共用的顶部连接栏。
+// declarePairPicker 在栏内显示主机目录；手动地址统一由快速连接弹窗处理。
 func (state *State) declarePairPicker(c ui.C, p *pairDevicePicker, side int, width float32, label string) {
 	m := state.messages
 	scope := tree.Sub(pairPaneHits, gfx.Index(side))
@@ -213,13 +213,6 @@ func (state *State) declarePairPicker(c ui.C, p *pairDevicePicker, side int, wid
 			if ui.Button(c, m.ConnRetry).Small().Ghost().Icon(lucideIcons[iconRefresh]).IconOnly().Tooltip(m.ConnRetry).Clicked() {
 				c.After(w.resumeFileConnection)
 			}
-		}
-		button := ui.Button(c, m.PairManualLink).Small().Ghost().Icon(lucideIcons[iconLink]).Tooltip(m.PairManualLink)
-		if width < 340 {
-			button = button.IconOnly().Size(28, 28)
-		}
-		if button.Clicked() {
-			c.After(func() { state.openSFTPQuick(p.origin, side) })
 		}
 	})
 	fieldID := sftpConnectionFields.At(5 + side)

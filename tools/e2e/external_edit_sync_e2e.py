@@ -36,7 +36,7 @@ def verify():
         root = Path(scratch)
         binary = Path(os.environ.get("MOTTY_HEAD", str(root / "motty-head")))
         if "MOTTY_HEAD" not in os.environ:
-            subprocess.run(["go", "build", "-tags", "vivahead", "-o", str(binary), "./cmd/motty"], cwd=ROOT, check=True)
+            subprocess.run(["go", "build", "-tags", "vivahead", "-o", str(binary), "./cmd/OpenTerm"], cwd=ROOT, check=True)
         server_binary = root / "e2esshd"
         subprocess.run(["go", "build", "-o", str(server_binary), "."], cwd=ROOT / "tools/e2esshd", check=True)
         port = free_port()
