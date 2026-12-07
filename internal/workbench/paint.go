@@ -3117,7 +3117,8 @@ func (state *State) declareHostTreeRowConfigured(c ui.C, d *hostRowDrawer, rowWi
 	pal, canvas := state.pal, c.Canvas()
 	cols := hostRowColumnsFor(rowWidth, left, state.hostFields, state.hostList.notesAvailable)
 	status, _ := state.hostStatus(host)
-	checkMargin := 46 - 10 - components.CheckboxExtent(state.Theme())
+	checkLead := state.chrome.headerPlan.checkLead
+	checkMargin := 46 - checkLead - components.CheckboxExtent(state.Theme())
 	protocolLabel := state.hostProtocolTagLabel(host)
 	var tagList [maxHostTags]string
 	tagCount := 0
@@ -3129,9 +3130,9 @@ func (state *State) declareHostTreeRowConfigured(c ui.C, d *hostRowDrawer, rowWi
 			ui.Row(c).Width(cols.firstWidth).Shrink(0).Items(ui.Center).Children(func() {
 				checkWidth, checkHeight := components.CheckboxHitExtent(state.Theme())
 				if state.hostSort.enabled {
-					d.grip = ui.Slot(c).Size(checkWidth, checkHeight).MarginSides(0, checkMargin, 0, hostCheckLead)
+					d.grip = ui.Slot(c).Size(checkWidth, checkHeight).MarginSides(0, checkMargin, 0, checkLead)
 				} else {
-					d.check = ui.Slot(c).Size(checkWidth, checkHeight).MarginSides(0, checkMargin, 0, hostCheckLead)
+					d.check = ui.Slot(c).Size(checkWidth, checkHeight).MarginSides(0, checkMargin, 0, checkLead)
 					state.declareHostRowCheck(c, d.check, hitHostCheckList.At(int(host.ID)), state.hostPrivacySemanticLabel(host), state.hostSelected(host.ID))
 				}
 				d.avatar = ui.Slot(c).Size(hostAvatarSize, hostAvatarSize).MarginSides(0, 12, 0, 3)
