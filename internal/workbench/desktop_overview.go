@@ -66,16 +66,16 @@ type desktopOverviewState struct {
 	result string
 }
 
-// selectedDesktopHosts 判断当前主机多选是否可以一起进入桌面总览。
-func (state *State) selectedDesktopHosts() bool {
+// selectedDesktopHosts 判断给定主机选区是否可以一起进入桌面总览。
+func (state *State) selectedDesktopHosts(ids []uint32) bool {
 	// 混选其他协议时保留主机目录原有的工作区操作。
-	for _, id := range state.hostSelections {
+	for _, id := range ids {
 		host, ok := state.hostByID(id)
 		if !ok || !workspaceRDP.accepts(host) {
 			return false
 		}
 	}
-	return len(state.hostSelections) != 0
+	return len(ids) != 0
 }
 
 // openDesktopBroadcast 在受管理的 RDP 工作区中拦截广播动作，显式打开目标选择弹窗。

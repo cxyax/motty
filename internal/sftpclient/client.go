@@ -1,4 +1,3 @@
-// Package sftpclient owns OpenTerm's remote-file transport and bounded worker.
 package sftpclient
 
 import (

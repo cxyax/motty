@@ -63,6 +63,8 @@ type savedState struct {
 	HiddenNav                  []string                `json:"hidden_nav,omitempty"`
 	NavOrder                   []string                `json:"nav_order,omitempty"`
 	TerminalOnly               bool                    `json:"terminal_only,omitempty"`
+	HideAppNavigation          bool                    `json:"hide_app_navigation,omitempty"`
+	RDPFloatingHosts           bool                    `json:"rdp_floating_hosts,omitempty"`
 	VerticalTabsAutoHide       bool                    `json:"vertical_tabs_auto_hide,omitempty"`
 	VerticalTabsGrouping       bool                    `json:"vertical_tabs_grouping,omitempty"`
 	VerticalTabsWidth          float32                 `json:"vertical_tabs_width,omitempty"`
@@ -99,6 +101,7 @@ type savedState struct {
 	TerminalCursorProgram      bool                    `json:"terminal_cursor_program,omitempty"`
 	ConnectionTimeoutSeconds   int                     `json:"connection_timeout_seconds,omitempty"`
 	DefaultSSHPort             int                     `json:"default_ssh_port,omitempty"`
+	DefaultSSHUsername         string                  `json:"default_ssh_username,omitempty"`
 	ConnectionKeepAliveSeconds int                     `json:"connection_keepalive_seconds,omitempty"`
 	// ConnectionKeepAliveOff records the user's "off" choice. The interval
 	// above cannot: zero is dropped from the file, so it would be
@@ -188,27 +191,31 @@ type savedState struct {
 	// PanelDocks is the edge each side panel is docked to (ADR 0036). Its
 	// presence, even empty, marks a file written by a build whose panels have
 	// edges of their own; a file without it is migrated once (migratePanelDocks).
-	PanelDocks             *savedPanelDocks `json:"panel_docks,omitempty"`
-	SFTPPanelWidth         float32          `json:"sftp_panel_width,omitempty"`
-	SFTPWindowOrder        string           `json:"sftp_window_order,omitempty"`
-	SFTPOpenMode           string           `json:"sftp_open_mode,omitempty"`
-	FilePreviewMB          int              `json:"file_preview_mb,omitempty"`
-	SFTPColumns            string           `json:"sftp_columns,omitempty"`
-	SFTPDownloadDirectory  string           `json:"sftp_download_directory,omitempty"`
-	SFTPDownloadByHostDate bool             `json:"sftp_download_by_host_date,omitempty"`
-	SFTPTransferFilter     int              `json:"sftp_transfer_filter,omitempty"`
-	DefaultEditor          string           `json:"default_editor,omitempty"` // this computer's editor for remote folders
-	CustomEditorPath       string           `json:"custom_editor_path,omitempty"`
-	Toolbars               *savedToolbars   `json:"toolbars,omitempty"`
-	UpdateCheck            string           `json:"update_check,omitempty"`
-	UpdateSource           string           `json:"update_source,omitempty"`
-	CloseAction            string           `json:"close_action,omitempty"`
-	KeepWindowsOnExit      string           `json:"keep_windows_on_exit,omitempty"`
-	RelaunchAction         string           `json:"relaunch_action,omitempty"`
-	TrayHintShown          bool             `json:"tray_hint_shown,omitempty"`
-	TrayIconOff            bool             `json:"tray_icon_off,omitempty"`
-	UpdateSkipped          string           `json:"update_skipped,omitempty"`
-	SFTPBookmarks          []savedBookmark  `json:"sftp_bookmarks,omitempty"`
+	PanelDocks     *savedPanelDocks `json:"panel_docks,omitempty"`
+	SFTPPanelWidth float32          `json:"sftp_panel_width,omitempty"`
+	// SFTPDefaultSort 保存双栏文件列表的初始排序方式。
+	SFTPDefaultSort        int    `json:"sftp_default_sort,omitempty"`
+	SFTPWindowOrder        string `json:"sftp_window_order,omitempty"`
+	SFTPOpenMode           string `json:"sftp_open_mode,omitempty"`
+	FilePreviewMB          int    `json:"file_preview_mb,omitempty"`
+	SFTPColumns            string `json:"sftp_columns,omitempty"`
+	SFTPDownloadDirectory  string `json:"sftp_download_directory,omitempty"`
+	SFTPDownloadByHostDate bool   `json:"sftp_download_by_host_date,omitempty"`
+	// TerminalReceiveQuiet 表示将终端接收的文件直接保存到下载目录。
+	TerminalReceiveQuiet bool            `json:"terminal_receive_quiet,omitempty"`
+	SFTPTransferFilter   int             `json:"sftp_transfer_filter,omitempty"`
+	DefaultEditor        string          `json:"default_editor,omitempty"` // this computer's editor for remote folders
+	CustomEditorPath     string          `json:"custom_editor_path,omitempty"`
+	Toolbars             *savedToolbars  `json:"toolbars,omitempty"`
+	UpdateCheck          string          `json:"update_check,omitempty"`
+	UpdateSource         string          `json:"update_source,omitempty"`
+	CloseAction          string          `json:"close_action,omitempty"`
+	KeepWindowsOnExit    string          `json:"keep_windows_on_exit,omitempty"`
+	RelaunchAction       string          `json:"relaunch_action,omitempty"`
+	TrayHintShown        bool            `json:"tray_hint_shown,omitempty"`
+	TrayIconOff          bool            `json:"tray_icon_off,omitempty"`
+	UpdateSkipped        string          `json:"update_skipped,omitempty"`
+	SFTPBookmarks        []savedBookmark `json:"sftp_bookmarks,omitempty"`
 	// SFTPPairLinks 保存双栏传输页收藏的服务器地址，可包含初始目录。
 	SFTPPairLinks      []string            `json:"sftp_pair_links,omitempty"`
 	SFTPLocalBookmarks []string            `json:"sftp_local_bookmarks,omitempty"`
@@ -250,15 +257,16 @@ type savedState struct {
 	// device last reconciled its table against. A build that changes a default
 	// migrates the chords still holding the old one once, and records that it
 	// did, so a chord the user later sets back to the old default stays put.
-	ShortcutDefaultsGeneration int                 `json:"shortcut_defaults_generation,omitempty"`
-	Shortcuts                  []savedShortcut     `json:"shortcuts,omitempty"`
-	Workspace                  string              `json:"workspace,omitempty"`
-	ActiveSession              int                 `json:"active_session,omitempty"`
-	HostCatalogVersion         int                 `json:"host_catalog_version"`
-	Hosts                      []savedHost         `json:"hosts"`
-	HostGroups                 []savedHostGroup    `json:"host_groups,omitempty"`
-	WorkspaceTemplates         []WorkspaceTemplate `json:"workspace_templates,omitempty"`
-	IdentityFiles              []string            `json:"identity_files,omitempty"`
+	ShortcutDefaultsGeneration int                  `json:"shortcut_defaults_generation,omitempty"`
+	Shortcuts                  []savedShortcut      `json:"shortcuts,omitempty"`
+	GlobalToggleShortcut       *savedGlobalShortcut `json:"global_toggle_shortcut,omitempty"`
+	Workspace                  string               `json:"workspace,omitempty"`
+	ActiveSession              int                  `json:"active_session,omitempty"`
+	HostCatalogVersion         int                  `json:"host_catalog_version"`
+	Hosts                      []savedHost          `json:"hosts"`
+	HostGroups                 []savedHostGroup     `json:"host_groups,omitempty"`
+	WorkspaceTemplates         []WorkspaceTemplate  `json:"workspace_templates,omitempty"`
+	IdentityFiles              []string             `json:"identity_files,omitempty"`
 	// AgentHosts are the catalog ids of the hosts an agent may use without a
 	// window. AgentHostMode records the last bulk choice and the default for new
 	// hosts. Both belong to this computer, not to the hosts that sync.
@@ -283,6 +291,7 @@ type savedState struct {
 	SyncExcluded           []syncCategory   `json:"sync_excluded,omitempty"`
 	HostView               string           `json:"host_view,omitempty"`
 	HostOrder              string           `json:"host_order,omitempty"`
+	HiddenHostFields       []string         `json:"hidden_host_fields,omitempty"`
 	HostSideWidth          float32          `json:"host_side_width,omitempty"`
 	HostTreeOpen           bool             `json:"host_tree_open,omitempty"`
 	HostsPanelOpen         bool             `json:"hosts_panel_open,omitempty"`
@@ -646,6 +655,8 @@ func (state *State) snapshot() savedState {
 		HiddenNav:                  state.hiddenNav.savedKeys(),
 		NavOrder:                   state.navOrderKeys(),
 		TerminalOnly:               state.terminalOnly,
+		HideAppNavigation:          state.appNavigation.hide,
+		RDPFloatingHosts:           state.rdpFloatingHosts,
 		VerticalTabsAutoHide:       state.verticalTabs.autoHide,
 		VerticalTabsGrouping:       state.verticalTabs.grouping,
 		VerticalTabsWidth:          state.verticalTabs.width,
@@ -685,6 +696,7 @@ func (state *State) snapshot() savedState {
 		TerminalCursorProgram:      state.terminalCursorProgram,
 		ConnectionTimeoutSeconds:   int(state.connectionTimeout / time.Second),
 		DefaultSSHPort:             state.defaultSSHPort,
+		DefaultSSHUsername:         state.defaultSSHUsername,
 		ConnectionKeepAliveSeconds: int(state.connectionKeepAlive / time.Second),
 		ConnectionKeepAliveOff:     state.connectionKeepAlive == 0,
 		ConnectionReconnect:        state.connectionReconnect.String(),
@@ -757,11 +769,13 @@ func (state *State) snapshot() savedState {
 		SFTPLocalShowHidden:        state.sftpLocalShowHidden,
 		SFTPPanelWidth:             state.sftpPanelWidth,
 		SFTPPairLinks:              slices.Clone(state.pairLinks),
+		SFTPDefaultSort:            state.sftpDefaultSort,
 		SFTPWindowOrder:            state.sftpWindowOrder.String(),
 		SFTPOpenMode:               state.sftpOpenMode.String(),
 		FilePreviewMB:              state.filePreviewMB,
 		SFTPColumns:                state.sftpColumns.String(),
 		SFTPDownloadDirectory:      savedSFTPDownloadDirectory(state.sftpDownloadDirectory),
+		TerminalReceiveQuiet:       state.terminalReceiveQuiet && state.sftpDownloadDirectory != "",
 		SFTPDownloadByHostDate:     state.sftpDownloadByHostDate,
 		SFTPTransferFilter:         state.transfers.filter,
 		DefaultEditor:              string(state.defaultEditor),
@@ -778,6 +792,7 @@ func (state *State) snapshot() savedState {
 		ShortcutVersion:            shortcutSchemaVersion,
 		ShortcutDefaultsGeneration: shortcutDefaultsGeneration,
 		Shortcuts:                  make([]savedShortcut, 0, shortcutActionCount-1),
+		GlobalToggleShortcut:       savedGlobalToggleShortcut(state.globalToggleShortcut),
 		Workspace:                  state.workspaceName(),
 		HostCatalogVersion:         hostCatalogSchemaVersion,
 		Hosts:                      make([]savedHost, 0, len(state.hosts)),
@@ -943,6 +958,7 @@ func (state *State) snapshot() savedState {
 	saved.SyncExcluded = state.syncScope.excludedCopy()
 	saved.HostView = state.hostView.saved()
 	saved.HostOrder = state.hostOrder.saved()
+	saved.HiddenHostFields = state.hostFields.hidden()
 	saved.HostSideWidth = state.hostSide.width
 	saved.HostTreeOpen = state.hostSide.open
 	saved.HostsPanelOpen = state.hostsPanel.open
@@ -1188,6 +1204,10 @@ func (state *State) restore(saved savedState) {
 func (state *State) restoreSettings(saved savedState) {
 	state.restoreLocal(saved)
 	state.restoreShared(saved)
+	// Restore the global toggle shortcut after both local and shared tables are
+	// loaded so an upgrade from a file without this key leaves any existing
+	// in-app or snippet binding intact if it already uses the default chord.
+	state.restoreGlobalToggleShortcut(saved.GlobalToggleShortcut)
 	state.restoreBackground(saved.Background)
 	// The cursor shape and whether a program may change it reach the terminals
 	// this window already has, not only the ones opened later.
@@ -1251,6 +1271,10 @@ func (state *State) restoreLocal(saved savedState) {
 	state.hiddenNav = hiddenNavPages(saved.HiddenNav)
 	state.setNavOrder(saved.NavOrder)
 	state.setTerminalOnly(saved.TerminalOnly)
+	if state.appNavigation.hide != saved.HideAppNavigation {
+		state.appNavigation = appNavigationState{hide: saved.HideAppNavigation}
+	}
+	state.rdpFloatingHosts = saved.RDPFloatingHosts
 	state.setVerticalTabsAutoHide(saved.VerticalTabsAutoHide)
 	state.setVerticalTabsGrouping(saved.VerticalTabsGrouping)
 	state.setVerticalTabsWidth(saved.VerticalTabsWidth)
@@ -1384,6 +1408,7 @@ func (state *State) restoreShared(saved savedState) {
 		}
 	}
 	state.hostOrder = hostOrderFromString(saved.HostOrder)
+	state.hostFields = hostListFieldsFromHidden(saved.HiddenHostFields)
 	state.hiddenHostTags = normalizeHiddenHostTags(saved.HiddenHostTags)
 	state.customHostTags = normalizeCustomHostTags(saved.CustomHostTags)
 	if state.hostOrder != hostOrderManual {
@@ -1403,6 +1428,10 @@ func (state *State) restoreShared(saved savedState) {
 	state.defaultSSHPort = saved.DefaultSSHPort
 	if !validSSHPort(state.defaultSSHPort) {
 		state.defaultSSHPort = defaultPort
+	}
+	if username := strings.TrimSpace(saved.DefaultSSHUsername); username != state.defaultSSHUsername {
+		state.defaultSSHUsername = username
+		state.sshUsernameField.SetText(username)
 	}
 	state.connectionReconnect = reconnectPolicyFromString(saved.ConnectionReconnect)
 	state.closeOnEnd = closeOnEndPolicyFromString(saved.CloseOnEnd)

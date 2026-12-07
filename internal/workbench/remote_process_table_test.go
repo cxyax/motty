@@ -14,7 +14,7 @@ func TestRemoteProcessTableFillsTheViewportAfterScrolling(t *testing.T) {
 		rows[index] = remoteRow{
 			key: fmt.Sprintf("process-%02d", index),
 			cells: [remoteMaxColumns]string{
-				fmt.Sprint(3000 + index), "OpenTerm", "0.0", "0.0", "00:01",
+				fmt.Sprint(3000 + index), "OpenTerm", "0.0", "0.0", "00:01", "",
 				fmt.Sprintf("/tmp/OpenTerm-probe-%02d", index),
 			},
 		}
@@ -67,7 +67,7 @@ func TestRemoteTableScrollbarStaysVisibleAtRest(t *testing.T) {
 		rows[index] = remoteRow{
 			key: fmt.Sprintf("process-%02d", index),
 			cells: [remoteMaxColumns]string{
-				fmt.Sprint(3000 + index), "OpenTerm", "0.0", "0.0", "00:01",
+				fmt.Sprint(3000 + index), "OpenTerm", "0.0", "0.0", "00:01", "",
 				fmt.Sprintf("/tmp/OpenTerm-probe-%02d", index),
 			},
 		}

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"os"
 	"strings"
 	"time"
 
@@ -22,6 +23,52 @@ type deviceCLI struct {
 	// readyAt is when the command line takes input again: what was typed
 	// while it attached to a second one is lost, as on a console attach.
 	readyAt time.Time
+	// logs makes the device print an asynchronous kernel record after every
+	// prompt, the way printk does on a board whose console is idle: the first
+	// record continues the prompt's own line and the next one starts below it.
+	// Off unless E2E_DEVICE_CLI_LOGS=1.
+	logs bool
+	// paging is the console's More pager, on until `screen-length 0 temporary`
+	// turns it off for the session, as VRP does.
+	paging bool
+}
+
+// deviceCPU and deviceMemory are the readings a VRP switch gives the resource
+// monitor. They are fixed so a test can compare what the
+// monitor shows with what the device reported.
+const (
+	deviceCPU = `CPU Usage Stat. Cycle: 60 (Second)
+CPU Usage            : 23%  Max: 71%
+CPU Usage Details:
+  System CPU Usage : 15%
+  User CPU Usage   : 8%`
+
+	deviceMemory = `Memory utilization statistics at 2026-11-30 10:00:00+08:00
+System Total Memory Is: 1598029824 bytes
+Total Memory Used Is: 188593436 bytes
+Memory Using Percentage Is: 12%`
+
+	deviceInterfaceCount = 24
+)
+
+// deviceInterfaceText is the switch's port listing, each port with the last
+// 300 seconds' rates and its byte totals.
+func deviceInterfaceText() string {
+	var b strings.Builder
+	for port := 1; port <= deviceInterfaceCount; port++ {
+		fmt.Fprintf(&b, "GigabitEthernet1/0/%d current state : UP\r\n", port)
+		fmt.Fprintf(&b, "Line protocol current state : UP\r\n")
+		fmt.Fprintf(&b, "Switch Port, PVID : 1, TPID : 8100(Hex), The Maximum Frame Length is 9216\r\n")
+		fmt.Fprintf(&b, "Last 300 seconds input rate %d bits/sec, %d packets/sec\r\n", port*1000000, port*100)
+		fmt.Fprintf(&b, "Last 300 seconds output rate %d bits/sec, %d packets/sec\r\n", port*500000, port*50)
+		fmt.Fprintf(&b, "Input peak rate %d bits/sec,Record time: 2026-11-30 10:00:00\r\n", port*1200000)
+		fmt.Fprintf(&b, "Output peak rate %d bits/sec,Record time: 2026-11-30 10:00:00\r\n", port*600000)
+		fmt.Fprintf(&b, "Input: %d packets, %d bytes\r\n", port*1000, port*1000000)
+		fmt.Fprintf(&b, "Unicast: 0, Multicast: 0\r\n")
+		fmt.Fprintf(&b, "Output: %d packets, %d bytes\r\n", port*500, port*2000000)
+		fmt.Fprintf(&b, "Unicast: 0, Multicast: 0\r\n")
+	}
+	return b.String()
 }
 
 // deviceInput is the client's bytes in order, each with when it arrived.
@@ -78,6 +125,10 @@ const (
 	// over to its application CLI, before and after `enable`.
 	deviceAttachedView
 	deviceAttachedPrivView
+	// deviceInitramfsView is the prompt after a reboot: a different host and a
+	// different prompt in every character, which a console command must still
+	// recognize as the device waiting again.
+	deviceInitramfsView
 )
 
 func (view deviceView) prompt() string {
@@ -90,14 +141,17 @@ func (view deviceView) prompt() string {
 		return "asa> "
 	case deviceAttachedPrivView:
 		return "asa# "
+	case deviceInitramfsView:
+		return "localhost:/#"
 	}
 	return "<switch>"
 }
 
 func serveDeviceCLI(channel ssh.Channel) {
-	device := &deviceCLI{channel: channel}
+	device := &deviceCLI{channel: channel, logs: os.Getenv("E2E_DEVICE_CLI_LOGS") == "1", paging: true}
 	device.input.start(channel)
-	fmt.Fprint(channel, "\r\nInfo: The max number of VTY users is 5.\r\n"+device.view.prompt())
+	fmt.Fprint(channel, "\r\nInfo: The max number of VTY users is 5.\r\n")
+	device.prompt()
 	var line []byte
 	for {
 		b, at, err := device.input.next()
@@ -123,7 +177,7 @@ func serveDeviceCLI(channel ssh.Channel) {
 			if !device.run(command) {
 				return
 			}
-			fmt.Fprint(channel, device.view.prompt())
+			device.prompt()
 		case 0x7f, 0x08:
 			if len(line) > 0 {
 				line = line[:len(line)-1]
@@ -140,6 +194,18 @@ func serveDeviceCLI(channel ssh.Channel) {
 	}
 }
 
+// prompt draws the command line and, when logs are on, the asynchronous kernel
+// records that keep arriving on an idle console. The first record starts on the
+// prompt's own line, as printk does when it writes without a leading newline.
+func (device *deviceCLI) prompt() {
+	fmt.Fprint(device.channel, device.view.prompt())
+	if !device.logs {
+		return
+	}
+	fmt.Fprint(device.channel, "[   48.035383] usb 1-1: new high-speed USB device number 2 using xhci_hcd\r\n")
+	fmt.Fprint(device.channel, "[   48.041767] usb 1-1: New USB device found, idVendor=1d6b, idProduct=0002\r\n")
+}
+
 // run answers one command line and reports whether the session stays open.
 func (device *deviceCLI) run(command string) bool {
 	switch {
@@ -148,6 +214,25 @@ func (device *deviceCLI) run(command string) bool {
 		fmt.Fprint(device.channel, time.Date(2026, 11, 30, 10, 4, 5, 0, time.UTC).Format("2006-01-02 15:04:05")+"\r\nMonday\r\nTime Zone(Default Zone Name) : UTC+00:00\r\n")
 	case command == "display interface brief":
 		device.paginate(24)
+	case command == "display cpu-usage":
+		fmt.Fprint(device.channel, deviceCPU+"\r\n")
+	case command == "display memory-usage":
+		fmt.Fprint(device.channel, deviceMemory+"\r\n")
+	case command == "display interface":
+		device.printPaged(deviceInterfaceText())
+	case command == "screen-length 0 temporary":
+		// The per-session switch a monitor sends before a long listing; it
+		// changes nothing that outlives the console.
+		device.paging = false
+	case command == "reboot":
+		// A board that reboots: the console shows the shutdown and the kernel
+		// coming up, then waits at a prompt that shares no text with the old
+		// one.
+		fmt.Fprint(device.channel, "The system is going down for reboot NOW!\r\n")
+		fmt.Fprint(device.channel, "[    0.000000] Booting Linux on physical CPU 0x0\r\n")
+		fmt.Fprint(device.channel, "[    0.000000] Linux version 5.15.0 (builder@board)\r\n")
+		fmt.Fprint(device.channel, "[    1.234567] initramfs: mounted rootfs\r\n")
+		device.view = deviceInitramfsView
 	case command == "display hang":
 		// A command that does not return in time. A device console must report
 		// the timeout without sending Ctrl-C: on some devices that closes the
@@ -197,6 +282,33 @@ func (device *deviceCLI) run(command string) bool {
 		device.errorAt()
 	}
 	return true
+}
+
+// printPaged prints a command's text a page at a time, as a device does when
+// paging is on. A space shows the next page; q stops before the rest.
+func (device *deviceCLI) printPaged(text string) {
+	text = strings.TrimSuffix(text, "\r\n")
+	lines := strings.Split(text, "\r\n")
+	if !device.paging {
+		for _, line := range lines {
+			fmt.Fprint(device.channel, line+"\r\n")
+		}
+		return
+	}
+	const perPage = 24
+	for first := 0; first < len(lines); first += perPage {
+		last := min(first+perPage, len(lines))
+		for _, line := range lines[first:last] {
+			fmt.Fprint(device.channel, line+"\r\n")
+		}
+		if last == len(lines) {
+			return
+		}
+		fmt.Fprint(device.channel, "  ---- More ----")
+		if !device.nextPage() {
+			return
+		}
+	}
 }
 
 // paginate prints interfaces a page at a time, as a device does when paging is

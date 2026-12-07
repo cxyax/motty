@@ -89,6 +89,7 @@ func (state *State) newPairLocalDirectory(side int, dir string) {
 	view.localTree = &sftpWindow{owner: state, view: view, activeLocal: true}
 	view.localTree.directoryTree[0].enabled = state.sftpDirectoryTree
 	view.lfolder.showHidden = state.sftpLocalShowHidden
+	view.lfolder.sortOrder, view.lfolder.sortChosen = sftpDefaultOrders[state.sftpDefaultSort], true
 	session := &Session{ID: state.nextSessionID, HostID: localHostID, Title: state.messages.SFTPWindow.Local, files: view}
 	state.nextSessionID++
 	state.setPairEndpoint(side, pairEndpoint{kind: pairLocal, view: view, localSession: session})
@@ -164,11 +165,17 @@ func (state *State) copyPairSelection(side int) {
 		state.copyPairLocalPaths(target.view, paths)
 		return
 	case source.kind == pairLocal:
+		var batch []uint64
 		for _, e := range entries {
-			if e.LinkBroken || state.queueSFTPUploadTo(target.view, joinSFTPPath(true, from, e.Name), e.IsDir() && !e.IsLink(), to) == 0 {
-				rejected++
+			if e.LinkBroken {
+				continue
+			}
+			if id := state.queueSFTPUploadTo(target.view, joinSFTPPath(true, from, e.Name), e.IsDir() && !e.IsLink(), to); id != 0 {
+				batch = append(batch, id)
 			}
 		}
+		target.view.recordUploadBatch(batch)
+		rejected = len(entries) - len(batch)
 	case target.kind == pairLocal:
 		w := source.view.detached
 		queued := w.queueDownloads(entries, from, to)

@@ -161,6 +161,9 @@ type sftpView struct {
 	// journal 标识本次文件连接的会话日志，与终端日志分开持有。
 	journal        *Session
 	conflictPrompt transferBatch
+	conflictAuto   map[uint64]transferAutoDecision
+	uploadBatchSeq uint64
+	uploadBatches  map[uint64]uploadBatchRef
 
 	// localTree 持有独立本机端点的目录树和后台读取，不创建窗口或服务器连接。
 	localTree *sftpWindow
@@ -375,6 +378,31 @@ func (state *State) openSFTP(session *Session) {
 			start = state.localPanelStart(session)
 		}
 		state.listLocal(view, start)
+		return
+	}
+	if session != nil && session.host.Protocol == protocolADB && session.conn != nil && session.phase == sshconn.PhaseConnected {
+		if session.files == nil {
+			view := &sftpView{busy: true, operation: sftpclient.OperationList, approximate: true}
+			view.adoptHistory(saved)
+			view.startListingStatus(state.messages.SFTPLoading)
+			view.sftpFolder.showHidden = state.sftpShowHidden
+			view.lfolder.showHidden = state.sftpLocalShowHidden
+			view.transferServer, view.transferAddress = session.Title, session.Address
+			view.transferHost = transferHostFor(session)
+			view.selected, view.lfolder.selected = -1, -1
+			view.openFiles = session.conn.OpenSFTP
+			view.worker = sftpclient.NewWorker(view.openFiles, state.notifyFor(session))
+			session.files = view
+			state.listSFTP(view, saved[1].path)
+			return
+		}
+		if session.files.worker == nil {
+			session.files.openFiles = session.conn.OpenSFTP
+			session.files.worker = sftpclient.NewWorker(session.files.openFiles, state.notifyFor(session))
+			if session.files.path != "" {
+				state.refreshSFTPDirectory(session.files, session.files.path)
+			}
+		}
 		return
 	}
 	if session == nil || !session.hasServer() || session.conn == nil || session.phase != sshconn.PhaseConnected {
@@ -1887,11 +1915,15 @@ func (state *State) queuePickedSFTPUploads(view *sftpView, localPaths []string, 
 		return
 	}
 	var firstError string
+	var batch []uint64
 	for _, localPath := range localPaths {
 		if id := state.queueSFTPUpload(view, localPath, recursive); id == 0 && firstError == "" {
 			firstError = view.errorText
+		} else if id != 0 {
+			batch = append(batch, id)
 		}
 	}
+	view.recordUploadBatch(batch)
 	view.errorText = firstError
 }
 
@@ -3287,7 +3319,9 @@ func (state *State) pumpSFTP(session *Session) {
 						view.status = state.messages.SFTPCanceled
 					} else if errors.Is(result.Err, sftpclient.ErrDestinationExists) {
 						state.refreshSFTPTransfers(view)
-						state.showTransferConflict(view)
+						if !state.applyPendingTransferConflicts(view, result.TransferID) {
+							state.showTransferConflict(view)
+						}
 					} else {
 						view.errorText = state.formatSFTPError(result.Err)
 					}
@@ -3319,6 +3353,7 @@ func (state *State) pumpSFTP(session *Session) {
 					}
 				}
 				state.refreshSFTPTransfers(view)
+				state.applyPendingTransferConflicts(view, 0)
 				continue
 			}
 			if result.Operation == sftpclient.OperationRemoveFile || result.Operation == sftpclient.OperationRemoveDirectory {

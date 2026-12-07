@@ -236,7 +236,7 @@ func (walker *sftpSizeWalker) walk(ctx context.Context, root string) (result sft
 			return sftpSizeResult{files: -1, text: err.Error(), incomplete: true, textFinal: true}
 		}
 		reader = remote
-		if sftpclient.IsSCP(remote) {
+		if sftpclient.IsApproximate(remote) {
 			parallel = 1
 		}
 	}

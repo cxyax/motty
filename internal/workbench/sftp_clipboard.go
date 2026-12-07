@@ -266,13 +266,17 @@ func (state *State) pasteSFTPClipboard(view *sftpView) bool {
 		w.queueLocalPaths(paths, folder.path)
 		return true
 	}
+	var batch []uint64
 	for _, local := range paths {
 		info, err := os.Stat(local)
 		if err != nil {
 			continue
 		}
-		state.queueSFTPUploadTo(view, local, info.IsDir(), folder.path)
+		if id := state.queueSFTPUploadTo(view, local, info.IsDir(), folder.path); id != 0 {
+			batch = append(batch, id)
+		}
 	}
+	view.recordUploadBatch(batch)
 	return true
 }
 
@@ -346,12 +350,16 @@ func (w *sftpWindow) pasteClipboard() {
 // queueLocalPaths queues the local files and folders at paths for upload into
 // targetDir, as dropping those paths on that side does.
 func (w *sftpWindow) queueLocalPaths(paths []string, targetDir string) {
+	var batch []uint64
 	for _, location := range paths {
 		info, err := os.Lstat(location)
 		if err != nil {
 			w.notices.show(w.owner.messages.SFTPWindow.Title, err.Error(), components.ToastError)
 			continue
 		}
-		w.queueEntries(true, []sftpclient.Entry{{Name: filepath.Base(location), Mode: info.Mode()}}, filepath.Dir(location), targetDir)
+		ids := w.queueEntries(true, []sftpclient.Entry{{Name: filepath.Base(location), Mode: info.Mode()}}, filepath.Dir(location), targetDir)
+		batch = append(batch, ids...)
 	}
+	// 系统剪贴板或拖放中的文件可来自不同目录，但共享本次操作的冲突决定。
+	w.view.recordUploadBatch(batch)
 }

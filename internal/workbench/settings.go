@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/text"
 	"github.com/vivaui/viva/ui"
@@ -679,6 +680,7 @@ func (state *State) applyLanguage() {
 	state.refreshForwards()
 	state.refreshProxies()
 	state.refreshSnippets()
+	state.refreshGlobalShortcutError()
 	for index := range state.sessions {
 		state.sessions[index].reconnectText = ""
 		state.describe(&state.sessions[index])
@@ -1143,6 +1145,29 @@ func (state *State) commitSSHPortEdit() {
 	}
 	if port != state.defaultSSHPort {
 		state.defaultSSHPort = port
+		state.save()
+	}
+}
+
+// sshDefaultUsernameInput saves committed text on the window thread.
+func (state *State) sshDefaultUsernameInput(input *app.TextInput) *app.TextInput {
+	editor := input.Editor
+	tracked := *input
+	tracked.Editor = nil
+	tracked.State = app.TextStateOf(editor)
+	tracked.OnEvent = func(event app.TextEvent) (app.TextState, error) {
+		event.Apply(editor)
+		if !editor.CompositionActive() {
+			state.saveDefaultSSHUsername(editor.String())
+		}
+		return app.TextStateOf(editor), nil
+	}
+	return &tracked
+}
+
+func (state *State) saveDefaultSSHUsername(value string) {
+	if username := strings.TrimSpace(value); username != state.defaultSSHUsername {
+		state.defaultSSHUsername = username
 		state.save()
 	}
 }

@@ -125,6 +125,12 @@ func (state *State) broadcastOn() bool {
 }
 
 func (state *State) broadcastInput(source uint32, input, logical []byte, typing, unknown bool) {
+	state.forEachBroadcastPeer(source, func(peer *Session) {
+		state.sendWorkspaceKeys(peer, input, logical, typing, unknown)
+	})
+}
+
+func (state *State) forEachBroadcastPeer(source uint32, send func(*Session)) {
 	workspaceID, _, ok := state.deck.PaneForSession(layoutcore.SessionID(source))
 	if !ok {
 		return
@@ -135,10 +141,12 @@ func (state *State) broadcastInput(source uint32, input, logical []byte, typing,
 		}
 		for index := range state.sessions {
 			peer := &state.sessions[index]
-			if peer.ID == source || !state.broadcastReaches(peer.ID) || workspaceSessionState(peer) != workspacePaneConnected {
+			if peer.ID == source || peer.term == nil || peer.host.isDesktop() || !state.broadcastReaches(peer.ID) || workspaceSessionState(peer) != workspacePaneConnected {
 				continue
 			}
-			state.sendWorkspaceKeys(peer, input, logical, typing, unknown)
+			if !peer.term.transferHoldsInput {
+				send(peer)
+			}
 		}
 		return
 	}
@@ -150,8 +158,10 @@ func (state *State) broadcastInput(source uint32, input, logical []byte, typing,
 		if uint32(pane.SessionID) == source {
 			continue
 		}
-		if peer, ok := state.sessionByIDPointer(uint32(pane.SessionID)); ok && !peer.host.isDesktop() && workspaceSessionState(peer) == workspacePaneConnected {
-			state.sendWorkspaceKeys(peer, input, logical, typing, unknown)
+		if peer, ok := state.sessionByIDPointer(uint32(pane.SessionID)); ok && peer.term != nil && !peer.host.isDesktop() && workspaceSessionState(peer) == workspacePaneConnected {
+			if !peer.term.transferHoldsInput {
+				send(peer)
+			}
 		}
 	}
 }

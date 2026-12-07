@@ -406,6 +406,9 @@ type Messages struct {
 	TrayHintTitle string
 	TrayHintBody  string
 
+	// Optional app navigation and its window-bar button.
+	HideAppNavigation, HideAppNavigationDescription, ShowAppNavigation string
+
 	// Settings workspace.
 	SettingsTitle                      string
 	SettingsDescription                string
@@ -543,6 +546,8 @@ type Messages struct {
 	SettingsConnectionTimeout              string
 	SettingsDefaultSSHPort                 string
 	SettingsDefaultSSHPortDescription      string
+	SettingsDefaultSSHUsername             string
+	SettingsDefaultSSHUsernameDescription  string
 	SettingsConnectionTimeoutDescription   string
 	SettingsConnectionKeepAlive            string
 	SettingsConnectionKeepAliveOff         string
@@ -600,6 +605,7 @@ type Messages struct {
 	SettingsSSHAgent                       string
 	SettingsSSHAgentDescription            string
 	SettingsSSHAgentUsingFmt               string
+	SettingsSSHAgentMissing                string
 	SettingsSSHAgentSystem                 string
 	SettingsSSHAgentCustom                 string
 	SettingsSSHAgentCustomTitle            string
@@ -619,6 +625,7 @@ type Messages struct {
 	TipSFTPClose                           string
 	TipFiles                               string
 	TipFilesLocal                          string
+	TipFilesDevice                         string
 	SFTPInsertPath                         string
 	MenuCut                                string
 	MenuCopy                               string
@@ -668,6 +675,13 @@ type Messages struct {
 	ShortcutsInvalid                     string
 	ShortcutsAcceptInvalid               string
 	ShortcutsTabNumberInvalid            string
+	ShortcutsGlobalGroup                 string
+	ShortcutGlobalToggle                 string
+	ShortcutGlobalToggleDescription      string
+	ShortcutsGlobalCaptureDescription    string
+	ShortcutsGlobalInvalid               string
+	ShortcutsGlobalUnsupported           string
+	ShortcutsGlobalRegisterFailedFmt     string
 	ShortcutCommandPalette               string
 	ShortcutFind                         string
 	ShortcutFilesPath                    string
@@ -777,6 +791,13 @@ type Messages struct {
 	HostPasswordNotCarried  string
 	FieldGroup              string
 	FieldGroupPlaceholder   string
+
+	// HostAgentHintFmt is the SSH agent help icon's tooltip on the host form:
+	// which agent the SSH Agent choice will use, and where it is changed.
+	HostAgentHintFmt     string
+	HostAgentSystemUnset string
+	HostAgentCustom      string
+
 	// Encoding is the remote charset of a connection's shell; see the searchable
 	// picker in the New/Edit Host dialog.
 	FieldEncoding                        string
@@ -1591,9 +1612,10 @@ type Messages struct {
 	SFTPDownloadKeepBoth               string
 
 	// Opt-in remote resource monitoring in the terminal info bar.
-	StatsMeasuring   string
-	StatsUnsupported string
-	StatsUnavailable string
+	StatsMeasuring      string
+	StatsUnsupported    string
+	StatsUnavailable    string
+	StatsCommandRefused string
 
 	// Terminal find bar.
 	TerminalFindLabel        string

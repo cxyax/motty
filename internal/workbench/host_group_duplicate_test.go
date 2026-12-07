@@ -241,7 +241,8 @@ func TestAGroupMoveStoresTheFoldedName(t *testing.T) {
 	fillHostForm(state, "Production", "")
 	state.hostActionIDs = []uint32{state.hosts[0].ID}
 	state.hostGroupCopy = false
-	if !state.applyHostGroup("Team / Prod") {
+	applied, err := state.applyHostGroup("Team / Prod")
+	if err != nil || !applied {
 		t.Fatalf("the move was refused: status=%q", state.status)
 	}
 	if got := state.hosts[0].Group; got != "Team/Prod" {
@@ -266,7 +267,7 @@ func TestAGroupMoveOrCopyClearsTheChecks(t *testing.T) {
 	state.hostSelections = []uint32{alpha}
 	state.hostActionIDs = []uint32{alpha}
 	state.hostGroupCopy = false
-	if !state.applyHostGroup("Dev") {
+	if applied, err := state.applyHostGroup("Dev"); err != nil || !applied {
 		t.Fatal("the move was refused")
 	}
 	if len(state.hostSelections) != 0 || len(state.hostActionIDs) != 0 {
@@ -275,7 +276,7 @@ func TestAGroupMoveOrCopyClearsTheChecks(t *testing.T) {
 
 	state.hostSelections = []uint32{beta}
 	state.hostActionIDs = []uint32{beta}
-	if !state.applyHostGroup("Ops") {
+	if applied, err := state.applyHostGroup("Ops"); err != nil || !applied {
 		t.Fatal("the second move was refused")
 	}
 	if host, _ := state.hostByID(alpha); host.Group != "Dev" {
@@ -285,7 +286,7 @@ func TestAGroupMoveOrCopyClearsTheChecks(t *testing.T) {
 	state.hostSelections = []uint32{beta}
 	state.hostActionIDs = []uint32{beta}
 	state.hostGroupCopy = true
-	if !state.applyHostGroup("Lab") {
+	if applied, err := state.applyHostGroup("Lab"); err != nil || !applied {
 		t.Fatal("the copy was refused")
 	}
 	if len(state.hostSelections) != 0 || len(state.hostActionIDs) != 0 {

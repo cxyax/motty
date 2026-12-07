@@ -24,7 +24,7 @@ jobs:
         working-directory: OpenTerm
     env:
       # Keep in sync with the pin in tests.yml.
-      VIVA_REF: 1f97d6f26d4bc66f7572df1c8f9e8f470864271a
+      VIVA_REF: 315b76a7aae4cb3c5703c2c3c2dd817c86aa0b35
       GOWORK: 'off'
     steps:
       - uses: actions/checkout@v7

@@ -295,6 +295,7 @@ func scanLocalListing(dir string, items []os.DirEntry) localListing {
 			continue
 		}
 		entry := sftpclient.Entry{Name: item.Name(), Size: info.Size(), Mode: info.Mode(), ModTime: info.ModTime()}
+		entry.CreatedTime = localCreationTime(dir, info)
 		if target, isLink, err := sftpclient.ReadLocalLink(filepath.Join(dir, item.Name()), info); isLink {
 			entry.Mode |= os.ModeSymlink
 			if err == nil {
@@ -578,9 +579,13 @@ func (state *State) sendLocalSelection(view *sftpView) {
 	if remoteDir == "" {
 		return
 	}
+	var batch []uint64
 	for _, row := range selectedSFTPRows(view) {
-		state.queueSFTPUploadTo(view, filepath.Join(view.lfolder.path, row.entry.Name), row.entry.IsDir() && !row.entry.IsLink(), remoteDir)
+		if id := state.queueSFTPUploadTo(view, filepath.Join(view.lfolder.path, row.entry.Name), row.entry.IsDir() && !row.entry.IsLink(), remoteDir); id != 0 {
+			batch = append(batch, id)
+		}
 	}
+	view.recordUploadBatch(batch)
 }
 
 // downloadHere fetches the selected server items into the local folder on show
